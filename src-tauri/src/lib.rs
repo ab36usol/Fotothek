@@ -11,7 +11,9 @@ pub mod fehler;
 pub mod hinzufuegen;
 pub mod metadaten;
 pub mod protokoll;
+pub mod schlagwoerter;
 pub mod sortierung;
+pub mod suche;
 pub mod vorschau;
 
 use serde::{Deserialize, Serialize};
@@ -301,6 +303,90 @@ fn album_titelfoto_setzen(zustand: State<'_, Zustand>, album: i64, foto: Option<
 }
 
 // ---------------------------------------------------------------------------
+// Schlagwörter, Favoriten, Suche
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn schlagwoerter(zustand: State<'_, Zustand>) -> Result<Vec<schlagwoerter::Schlagwort>, Fehler> {
+    zustand.kern()?.bib.schlagwoerter()
+}
+
+#[tauri::command]
+fn schlagwoerter_der_fotos(
+    zustand: State<'_, Zustand>,
+    fotos: Vec<i64>,
+) -> Result<Vec<schlagwoerter::SchlagwortInAuswahl>, Fehler> {
+    zustand.kern()?.bib.schlagwoerter_der_fotos(&fotos)
+}
+
+#[derive(Serialize)]
+struct Vergeben {
+    id: i64,
+    neu: usize,
+}
+
+#[tauri::command]
+fn schlagwort_vergeben(zustand: State<'_, Zustand>, fotos: Vec<i64>, name: String) -> Result<Vergeben, Fehler> {
+    let (id, neu) = zustand.kern()?.bib.schlagwort_vergeben(&fotos, &name)?;
+    Ok(Vergeben { id, neu })
+}
+
+#[tauri::command]
+fn schlagwort_entfernen(
+    zustand: State<'_, Zustand>,
+    fotos: Vec<i64>,
+    schlagwort: i64,
+) -> Result<Vec<schlagwoerter::SchlagwortEintrag>, Fehler> {
+    zustand.kern()?.bib.schlagwort_entfernen(&fotos, schlagwort)
+}
+
+#[tauri::command]
+fn schlagwort_loeschen(
+    zustand: State<'_, Zustand>,
+    schlagwort: i64,
+) -> Result<Vec<schlagwoerter::SchlagwortEintrag>, Fehler> {
+    zustand.kern()?.bib.schlagwort_loeschen(schlagwort)
+}
+
+#[tauri::command]
+fn schlagwort_eintraege_zurueck(
+    zustand: State<'_, Zustand>,
+    eintraege: Vec<schlagwoerter::SchlagwortEintrag>,
+) -> Result<(), Fehler> {
+    zustand.kern()?.bib.schlagwort_eintraege_zurueck(&eintraege)
+}
+
+#[tauri::command]
+fn schlagwort_umbenennen(zustand: State<'_, Zustand>, schlagwort: i64, name: String) -> Result<i64, Fehler> {
+    zustand.kern()?.bib.schlagwort_umbenennen(schlagwort, &name)
+}
+
+#[tauri::command]
+fn favorit_setzen(zustand: State<'_, Zustand>, fotos: Vec<i64>, an: bool) -> Result<usize, Fehler> {
+    zustand.kern()?.bib.favorit_setzen(&fotos, an)
+}
+
+#[tauri::command]
+fn fotos_abfragen(zustand: State<'_, Zustand>, abfrage: suche::Abfrage) -> Result<Vec<FotoKurz>, Fehler> {
+    zustand.kern()?.bib.fotos_abfragen(&abfrage)
+}
+
+#[tauri::command]
+fn filter_auswahl(zustand: State<'_, Zustand>) -> Result<suche::FilterAuswahl, Fehler> {
+    zustand.kern()?.bib.filter_auswahl()
+}
+
+#[tauri::command]
+fn alle_sortierung(zustand: State<'_, Zustand>) -> Result<suche::AlleSortierung, Fehler> {
+    zustand.kern()?.bib.alle_sortierung()
+}
+
+#[tauri::command]
+fn alle_sortierung_setzen(zustand: State<'_, Zustand>, sortierung: suche::AlleSortierung) -> Result<(), Fehler> {
+    zustand.kern()?.bib.alle_sortierung_setzen(sortierung)
+}
+
+// ---------------------------------------------------------------------------
 // Lokales Bild-Protokoll „foto“: liefert Bilder nur über ihre Nummer aus,
 // nie über beliebige Pfade.  v-<id> = Vorschaubild, o-<id> = Original
 // ---------------------------------------------------------------------------
@@ -385,7 +471,19 @@ pub fn run() {
             album_eintraege_zurueck,
             album_reihenfolge_setzen,
             album_sortierung_setzen,
-            album_titelfoto_setzen
+            album_titelfoto_setzen,
+            schlagwoerter,
+            schlagwoerter_der_fotos,
+            schlagwort_vergeben,
+            schlagwort_entfernen,
+            schlagwort_loeschen,
+            schlagwort_eintraege_zurueck,
+            schlagwort_umbenennen,
+            favorit_setzen,
+            fotos_abfragen,
+            filter_auswahl,
+            alle_sortierung,
+            alle_sortierung_setzen
         ])
         .run(tauri::generate_context!())
         .expect("Fotothek konnte nicht starten");

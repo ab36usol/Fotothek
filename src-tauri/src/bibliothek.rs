@@ -38,6 +38,8 @@ pub struct FotoKurz {
     pub id: i64,
     pub zeit: String,
     pub v: u8,
+    /// Favorit (Herz)
+    pub fav: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -54,6 +56,8 @@ pub struct FotoDetails {
     pub kamera: Option<Kameradaten>,
     /// Alben, in denen das Foto ist
     pub alben: Vec<crate::alben::AlbumKurz>,
+    pub favorit: bool,
+    pub schlagwoerter: Vec<crate::schlagwoerter::SchlagwortKurz>,
 }
 
 /// Was man braucht, um eine Bilddatei zu finden.
@@ -149,6 +153,7 @@ fn kameradaten_schreiben(db: &Connection, foto_id: i64, g: &Gelesen, datei_geaen
         alle,
         g.xmp,
     ])?;
+    crate::schlagwoerter::automatisch_vergeben(db, foto_id, &k.stichwoerter)?;
     Ok(())
 }
 
@@ -204,6 +209,11 @@ impl Bibliothek {
             Ok(n) => crate::protokoll::schreiben(&format!("{n} gelöschte Alben endgültig entfernt")),
             Err(e) => crate::protokoll::schreiben(&format!("Gelöschte Alben entfernen: {e}")),
         }
+        match bib.automatische_schlagwoerter_nachtragen() {
+            Ok(0) => {}
+            Ok(n) => crate::protokoll::schreiben(&format!("Stichwörter von {n} Fotos als Schlagwörter übernommen")),
+            Err(e) => crate::protokoll::schreiben(&format!("Automatische Schlagwörter: {e}")),
+        }
         Ok(bib)
     }
 
@@ -256,6 +266,25 @@ impl Bibliothek {
 
     pub fn vorschau_pfad(&self, sha256: &str) -> PathBuf {
         self.wurzel.join(VORSCHAU_ORDNER).join(&sha256[0..2]).join(format!("{sha256}.jpg"))
+    }
+
+    // ---------- Einstellungen ----------
+
+    pub fn einstellung(&self, schluessel: &str) -> Ergebnis<Option<String>> {
+        let db = self.db();
+        Ok(db
+            .query_row("SELECT wert FROM einstellungen WHERE schluessel = ?1", [schluessel], |r| r.get(0))
+            .optional()?)
+    }
+
+    pub fn einstellung_setzen(&self, schluessel: &str, wert: &str) -> Ergebnis<()> {
+        let db = self.db();
+        db.execute(
+            "INSERT INTO einstellungen (schluessel, wert) VALUES (?1, ?2)
+             ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert",
+            params![schluessel, wert],
+        )?;
+        Ok(())
     }
 
     // ---------- Abfragen ----------
@@ -344,11 +373,11 @@ impl Bibliothek {
     pub fn alle_fotos(&self) -> Ergebnis<Vec<FotoKurz>> {
         let db = self.db();
         let mut st = db.prepare_cached(
-            "SELECT id, aufnahme_zeit, vorschau FROM fotos
+            "SELECT id, aufnahme_zeit, vorschau, favorit FROM fotos
              WHERE im_papierkorb_seit IS NULL
              ORDER BY aufnahme_zeit DESC, id DESC",
         )?;
-        let zeilen = st.query_map([], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)? }))?;
+        let zeilen = st.query_map([], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)? }))?;
         Ok(zeilen.collect::<Result<Vec<_>, _>>()?)
     }
 
@@ -362,7 +391,7 @@ impl Bibliothek {
             let db = self.db();
             db.query_row(
                 "SELECT id, aufnahme_zeit, zeit_aus_aufnahme, breite, hoehe, original_name, groesse, endung,
-                        hinzugefuegt_am
+                        hinzugefuegt_am, favorit
                  FROM fotos WHERE id = ?1",
                 [id],
                 |r| {
@@ -376,14 +405,17 @@ impl Bibliothek {
                         groesse: r.get::<_, i64>(6)? as u64,
                         endung: r.get(7)?,
                         hinzugefuegt_am: r.get(8)?,
+                        favorit: r.get(9)?,
                         kamera: None,
                         alben: Vec::new(),
+                        schlagwoerter: Vec::new(),
                     })
                 },
             )?
         };
         d.kamera = self.kameradaten(id)?;
         d.alben = self.alben_von_foto(id)?;
+        d.schlagwoerter = self.schlagwoerter_von_foto(id)?;
         Ok(d)
     }
 

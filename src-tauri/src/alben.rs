@@ -188,6 +188,23 @@ impl Baum {
     }
 }
 
+/// Für die Suche: je Foto die Wege aller (sichtbaren) Alben, in denen es steckt –
+/// z. B. „Urlaub Italien › Lucca“, damit ein Foto aus Lucca auch unter „Italien“ gefunden wird.
+pub(crate) fn album_wege_je_foto(db: &Connection) -> Ergebnis<HashMap<i64, Vec<String>>> {
+    let baum = Baum::laden(db)?;
+    let wege: HashMap<i64, String> = baum.namen.keys().map(|&id| (id, baum.pfad(id))).collect();
+    let mut st = db.prepare_cached("SELECT foto_id, album_id FROM album_fotos")?;
+    let z = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+    let mut aus: HashMap<i64, Vec<String>> = HashMap::new();
+    for e in z {
+        let (foto, album) = e?;
+        if let Some(w) = wege.get(&album) {
+            aus.entry(foto).or_default().push(w.clone());
+        }
+    }
+    Ok(aus)
+}
+
 fn platzhalter(n: usize) -> String {
     vec!["?"; n].join(",")
 }
@@ -421,7 +438,8 @@ impl Bibliothek {
         let alben = if mit_unteralben { Baum::laden(&db)?.mit_nachkommen(album_id) } else { vec![album_id] };
         let mut st = db.prepare_cached(
             "SELECT f.id, f.aufnahme_zeit, f.vorschau, af.position, f.original_name, af.hinzugefuegt_am,
-                    k.hersteller, k.modell, k.objektiv, k.brennweite, k.blende, k.belichtungszeit, k.iso, k.bewertung
+                    k.hersteller, k.modell, k.objektiv, k.brennweite, k.blende, k.belichtungszeit, k.iso, k.bewertung,
+                    f.favorit
              FROM album_fotos af
              JOIN fotos f ON f.id = af.foto_id
              LEFT JOIN foto_kameradaten k ON k.foto_id = f.id
@@ -436,7 +454,7 @@ impl Bibliothek {
                 let modell: Option<String> = r.get(7)?;
                 let objektiv: Option<String> = r.get(8)?;
                 Ok(SortierFoto {
-                    kurz: FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)? },
+                    kurz: FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(14)? },
                     position: r.get(3)?,
                     name: r.get(4)?,
                     hinzugefuegt: r.get(5)?,
