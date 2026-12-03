@@ -7,7 +7,7 @@
   import Hourglass from "@lucide/svelte/icons/hourglass";
   import ImageOff from "@lucide/svelte/icons/image-off";
   import Check from "@lucide/svelte/icons/check";
-  import { onDestroy } from "svelte";
+  import { onDestroy, type Snippet } from "svelte";
   import { vorschauAdresse, type FotoKurz } from "../lib/api";
   import { zerlegen, monatsTitel, tagesTitel, datumKurz } from "../lib/datum";
   import { T } from "../lib/texte";
@@ -27,6 +27,8 @@
     sortieren?: boolean;
     /** Foto an `von` an die Einfügestelle `nach` (0 … Anzahl) verschieben */
     onverschieben?: (von: number, nach: number) => void;
+    /** Bereich über den Fotos, der mitrollt (z. B. Unteralben) */
+    kopf?: Snippet;
   }
 
   let {
@@ -41,6 +43,7 @@
     onalleauswaehlen,
     sortieren = false,
     onverschieben,
+    kopf,
   }: Props = $props();
 
   type Zeile =
@@ -57,6 +60,9 @@
   let scrollY = $state(0);
   let scroller: HTMLDivElement | undefined = $state();
   let kaputt = $state(new Set<number>());
+  let kopfHoehe = $state(0);
+  /** Oberkante der ersten Zeile */
+  const oben = $derived(OBEN + (kopf ? kopfHoehe : 0));
 
   const spalten = $derived(Math.max(2, Math.floor((breite - 2 * RAND + ABSTAND) / (168 * faktor + ABSTAND))));
   const kachel = $derived(Math.max(60, (breite - 2 * RAND - (spalten - 1) * ABSTAND) / spalten));
@@ -67,7 +73,7 @@
     const hMonat = Math.round(76 * faktor);
     const hTag = Math.round(52 * faktor);
     const hFotos = kachel + ABSTAND;
-    let y = OBEN;
+    let y = oben;
     if (!gruppieren) {
       for (let s = 0; s < fotos.length; s += spalten) {
         const e = Math.min(fotos.length, s + spalten);
@@ -129,11 +135,11 @@
     const zi = aufbau.zeileVonFoto[index];
     const zeile = aufbau.zeilen[zi];
     if (!zeile) return;
-    // Überschriften (Monat/Tag) direkt über der Zeile mit anzeigen
-    let oben = zeile.y;
-    for (let i = zi - 1; i >= 0 && aufbau.zeilen[i].art !== "fotos"; i--) oben = aufbau.zeilen[i].y;
-    oben -= 8;
-    if (oben < scroller.scrollTop) scroller.scrollTop = Math.max(0, oben);
+    // Überschriften (Monat/Tag) direkt über der Zeile mit anzeigen; bei der ersten Zeile auch den Kopf
+    let ziel = zeile.y;
+    for (let i = zi - 1; i >= 0 && aufbau.zeilen[i].art !== "fotos"; i--) ziel = aufbau.zeilen[i].y;
+    ziel = zi === 0 || ziel <= oben ? 0 : ziel - 8;
+    if (ziel < scroller.scrollTop) scroller.scrollTop = Math.max(0, ziel);
     else if (zeile.y + zeile.h > scroller.scrollTop + hoehe) scroller.scrollTop = zeile.y + zeile.h - hoehe + 16;
   }
 
@@ -160,6 +166,8 @@
   }
 
   function taste(e: KeyboardEvent) {
+    // Tasten in Knöpfen des Kopfbereichs gehören nicht dem Raster
+    if ((e.target as HTMLElement).closest(".kopfbereich")) return;
     if (fotos.length === 0) return;
     // Sortieren: Strg + Pfeil verschiebt das Foto
     if (sortieren && e.ctrlKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -292,7 +300,7 @@
     const r = scroller.getBoundingClientRect();
     const schritt = kachel + ABSTAND;
     const x = ziehen.x - r.left - RAND;
-    const y = ziehen.y - r.top + scroller.scrollTop - OBEN;
+    const y = ziehen.y - r.top + scroller.scrollTop - oben;
     const reihen = Math.ceil(fotos.length / spalten);
     const reihe = Math.min(reihen - 1, Math.max(0, Math.floor(y / schritt)));
     const inReihe = Math.min(spalten, fotos.length - reihe * spalten);
@@ -300,7 +308,7 @@
     einfuegen = {
       k: reihe * spalten + spalte,
       x: RAND + spalte * schritt - ABSTAND / 2 - 3,
-      y: OBEN + reihe * schritt,
+      y: oben + reihe * schritt,
     };
   }
 
@@ -339,6 +347,9 @@
   aria-multiselectable={auswahl !== null ? true : undefined}
 >
   <div class="innen" style:height="{aufbau.gesamtHoehe}px">
+    {#if kopf}
+      <div class="kopfbereich" bind:clientHeight={kopfHoehe}>{@render kopf()}</div>
+    {/if}
     {#each sichtbar as z (z.y)}
       {#if z.art === "monat"}
         <h2 class="monat" style:transform="translateY({z.y}px)" style:height="{z.h}px">{z.text}</h2>
@@ -411,6 +422,12 @@
   }
   .innen {
     position: relative;
+  }
+  .kopfbereich {
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 16px;
   }
   .monat,
   .tag,

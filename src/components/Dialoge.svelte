@@ -6,6 +6,7 @@
   import Check from "@lucide/svelte/icons/check";
   import Plus from "@lucide/svelte/icons/plus";
   import BookImage from "@lucide/svelte/icons/book-image";
+  import ArrowUpToLine from "@lucide/svelte/icons/arrow-up-to-line";
   import Dialog from "./Dialog.svelte";
   import Knopf from "./Knopf.svelte";
   import { zustand } from "../lib/zustand.svelte";
@@ -105,6 +106,32 @@
     zustand.albumSortieren(a.id, a.sortiert_nach, (e.currentTarget as HTMLInputElement).checked);
   }
 
+  // ---------- Verschieben ----------
+  const verschiebeAlbum = $derived(
+    zustand.verschiebenDialog !== null ? zustand.alben.find((a) => a.id === zustand.verschiebenDialog) ?? null : null,
+  );
+  /** Mögliche Ziele: alle Alben außer dem Album selbst und seinen Unteralben */
+  const verschiebeZiele = $derived.by(() => {
+    const a = verschiebeAlbum;
+    if (!a) return [];
+    const aus = new Set([a.id, ...zustand.nachkommen(a.id)]);
+    return zustand.baumListe.filter((e) => !aus.has(e.album.id));
+  });
+  let verschiebtGerade = $state(false);
+
+  async function verschiebenNach(ziel: number | null) {
+    const a = verschiebeAlbum;
+    if (!a || verschiebtGerade) return;
+    if (ziel === a.eltern) {
+      zustand.verschiebenDialog = null;
+      return;
+    }
+    verschiebtGerade = true;
+    const ok = await zustand.albumVerschieben(a.id, ziel);
+    verschiebtGerade = false;
+    if (ok) zustand.verschiebenDialog = null;
+  }
+
   async function wahlHinzufuegen() {
     const w = zustand.albumWahl;
     if (!w || gewaehlt.size === 0 || wahlLaeuft) return;
@@ -169,8 +196,8 @@
       <p>{T.alben.keineAlben}</p>
     {:else}
       <ul class="albenliste">
-        {#each zustand.alben as a (a.id)}
-          <li>
+        {#each zustand.baumListe as { album: a, tiefe } (a.id)}
+          <li style:margin-left="{tiefe * 28}px">
             <label class:an={gewaehlt.has(a.id)}>
               <input type="checkbox" checked={gewaehlt.has(a.id)} onchange={() => umschalten(a.id)} />
               <span class="mini">
@@ -217,6 +244,44 @@
         deaktiviert={gewaehlt.size === 0 || wahlLaeuft}
         onclick={wahlHinzufuegen}
       />
+    {/snippet}
+  </Dialog>
+{/if}
+
+{#if zustand.verschiebenDialog !== null && verschiebeAlbum}
+  {@const a = verschiebeAlbum}
+  <Dialog titel={T.alben.verschiebenTitel(a.name)} onabbrechen={() => (zustand.verschiebenDialog = null)} breit>
+    <p class="leise">{T.alben.verschiebenText}</p>
+    <ul class="zielliste">
+      <li>
+        <button type="button" class="ziel" class:an={a.eltern === null} disabled={verschiebtGerade} onclick={() => verschiebenNach(null)}>
+          <ArrowUpToLine size={26} aria-hidden={true} />
+          <span class="ziel-text">
+            <span class="ziel-name">{T.alben.ganzOben}</span>
+            <span class="ziel-info">{a.eltern === null ? T.alben.hierIstEs : T.alben.ganzObenText}</span>
+          </span>
+        </button>
+      </li>
+      {#each verschiebeZiele as { album: z, tiefe } (z.id)}
+        <li style:margin-left="{(tiefe + 1) * 28}px">
+          <button type="button" class="ziel" class:an={a.eltern === z.id} disabled={verschiebtGerade} onclick={() => verschiebenNach(z.id)}>
+            <span class="mini">
+              {#if z.titelfoto !== null && z.titel_v === 1}
+                <img src={vorschauAdresse(z.titelfoto)} alt="" />
+              {:else}
+                <BookImage size={26} aria-hidden={true} />
+              {/if}
+            </span>
+            <span class="ziel-text">
+              <span class="ziel-name">{z.name}</span>
+              {#if a.eltern === z.id}<span class="ziel-info">{T.alben.hierIstEs}</span>{/if}
+            </span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+    {#snippet knoepfe()}
+      <Knopf symbol={X} text={T.knoepfe.abbrechen} onclick={() => (zustand.verschiebenDialog = null)} />
     {/snippet}
   </Dialog>
 {/if}
@@ -327,13 +392,6 @@
     border-color: var(--akzent);
     background: var(--akzent-hell);
   }
-  input[type="checkbox"] {
-    width: 28px;
-    height: 28px;
-    flex: none;
-    accent-color: var(--akzent);
-    cursor: pointer;
-  }
   .mini {
     width: 48px;
     height: 48px;
@@ -359,6 +417,47 @@
   .anzahl {
     color: var(--text-leise);
     white-space: nowrap;
+  }
+  .zielliste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ziel {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 6px 14px;
+    border: 2px solid var(--linie);
+    border-radius: 12px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    font-size: var(--schrift);
+  }
+  .ziel:hover {
+    background: var(--hg-flaeche);
+  }
+  .ziel.an {
+    border-color: var(--akzent);
+    background: var(--akzent-hell);
+  }
+  .ziel-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ziel-name {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .ziel-info {
+    color: var(--text-leise);
   }
   .sortierliste {
     display: grid;

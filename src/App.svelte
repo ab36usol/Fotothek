@@ -24,6 +24,9 @@
   import Pencil from "@lucide/svelte/icons/pencil";
   import Trash from "@lucide/svelte/icons/trash";
   import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
+  import FolderInput from "@lucide/svelte/icons/folder-input";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
 
   import Knopf from "./components/Knopf.svelte";
   import FotoRaster from "./components/FotoRaster.svelte";
@@ -32,6 +35,8 @@
   import Fortschritt from "./components/Fortschritt.svelte";
   import Meldungen from "./components/Meldungen.svelte";
   import Dialoge from "./components/Dialoge.svelte";
+  import UnteralbenLeiste from "./components/UnteralbenLeiste.svelte";
+  import type { Album } from "./lib/api";
   import { zustand } from "./lib/zustand.svelte";
   import { T, mehrzahl } from "./lib/texte";
 
@@ -180,6 +185,13 @@
   const imAlbum = $derived(zustand.ansicht.art === "album");
   const auswahlModus = $derived(zustand.auswahl !== null);
   const zielAlbum = $derived(zustand.auswahlFuer !== null ? zustand.albumName(zustand.auswahlFuer) : null);
+  const elternAlbum = $derived(album?.eltern != null ? zustand.alben.find((a) => a.id === album.eltern) ?? null : null);
+  const unteralben = $derived(album ? zustand.kinder(album.id) : []);
+  const mitUnter = $derived(album !== null && zustand.mitUnteralben(album));
+  /** Fotos, die im Album gerade zu sehen sind */
+  const albumAnzahl = $derived(zustand.albumGeladen ? zustand.albumFotos.length : (album?.anzahl ?? 0));
+  /** In der Seitenleiste aufgeklappt: das offene Album und alle darüber */
+  const aufgeklappt = $derived(new Set(album ? zustand.pfad(album.id).map((a) => a.id) : []));
 
   const titel = $derived.by(() => {
     if (zielAlbum !== null) return T.auswahl.fuerAlbum(zielAlbum);
@@ -195,10 +207,17 @@
     if (auswahlModus) return album?.name ?? null;
     if (zustand.sortieren) return album?.name ?? null;
     if (zustand.ansicht.art === "album" && album) {
-      const anzahl = T.alben.anzahl(album.anzahl);
-      if (album.sortiert_nach === "eigene" || album.anzahl < 2) return anzahl;
-      const art = T.sortierung.arten[album.sortiert_nach];
-      return `${anzahl} · ${T.sortierung.untertitel(art.name, album.umgekehrt ? art.umgekehrt : art.normal)}`;
+      const teile: string[] = [];
+      if (unteralben.length === 0) teile.push(T.alben.anzahl(albumAnzahl));
+      else {
+        teile.push(T.alben.kachelText(albumAnzahl, unteralben.length).split(" · ")[0] + (mitUnter ? ` (${T.alben.mitUnteralben})` : ""));
+        teile.push(T.alben.anzahlUnteralben(unteralben.length));
+      }
+      if (album.sortiert_nach !== "eigene" && albumAnzahl >= 2) {
+        const art = T.sortierung.arten[album.sortiert_nach];
+        teile.push(T.sortierung.untertitel(art.name, album.umgekehrt ? art.umgekehrt : art.normal));
+      }
+      return teile.join(" · ");
     }
     if (zustand.ansicht.art === "alle" && zustand.geladen && zustand.fotos.length > 0)
       return mehrzahl(zustand.fotos.length, "Foto", "Fotos");
@@ -209,6 +228,45 @@
 </script>
 
 <svelte:window onkeydown={taste} />
+
+<!-- Ein Zweig der Album-Liste in der Seitenleiste (Unteralben eingerückt) -->
+{#snippet albumZweig(liste: Album[], tiefe: number)}
+  {#each liste as a (a.id)}
+    {@const aktiv = zustand.ansicht.art === "album" && zustand.ansicht.id === a.id}
+    {@const kinder = zustand.kinder(a.id)}
+    {@const offen = kinder.length > 0 && aufgeklappt.has(a.id)}
+    <li>
+      <button
+        type="button"
+        class="album-eintrag"
+        class:aktiv
+        aria-current={aktiv ? "page" : undefined}
+        aria-expanded={kinder.length > 0 ? offen : undefined}
+        title={a.name}
+        style:padding-left="{12 + tiefe * 18}px"
+        onclick={() => zustand.zeigen({ art: "album", id: a.id })}
+      >
+        <span class="eintrag-name">{a.name}</span>
+        {#if kinder.length > 0}
+          {#if offen}
+            <ChevronDown size={20} aria-hidden={true} />
+          {:else}
+            <ChevronRight size={20} aria-hidden={true} />
+          {/if}
+        {/if}
+      </button>
+      {#if offen}
+        <ul class="unterliste">
+          {@render albumZweig(kinder, tiefe + 1)}
+        </ul>
+      {/if}
+    </li>
+  {/each}
+{/snippet}
+
+{#snippet unterKopf()}
+  {#if album}<UnteralbenLeiste {album} />{/if}
+{/snippet}
 
 <div class="fenster">
   <nav class="leiste" aria-label={T.navigation.bereiche}>
@@ -238,21 +296,7 @@
     </button>
     {#if zustand.alben.length > 0}
       <ul class="albenliste" aria-label={T.navigation.albenListe}>
-        {#each zustand.alben as a (a.id)}
-          {@const aktiv = zustand.ansicht.art === "album" && zustand.ansicht.id === a.id}
-          <li>
-            <button
-              type="button"
-              class="album-eintrag"
-              class:aktiv
-              aria-current={aktiv ? "page" : undefined}
-              title={a.name}
-              onclick={() => zustand.zeigen({ art: "album", id: a.id })}
-            >
-              {a.name}
-            </button>
-          </li>
-        {/each}
+        {@render albumZweig(zustand.kinder(null), 0)}
       </ul>
     {/if}
   </nav>
@@ -261,7 +305,11 @@
     <header class="kopf">
       <div class="titel">
         {#if imAlbum && !auswahlModus && !zustand.sortieren}
-          <Knopf symbol={ArrowLeft} text={T.knoepfe.alleAlben} art="leise" onclick={() => zustand.zeigen({ art: "alben" })} />
+          {#if elternAlbum}
+            <Knopf symbol={ArrowLeft} text={elternAlbum.name} art="leise" onclick={() => zustand.zeigen({ art: "album", id: elternAlbum.id })} />
+          {:else}
+            <Knopf symbol={ArrowLeft} text={T.knoepfe.alleAlben} art="leise" onclick={() => zustand.zeigen({ art: "alben" })} />
+          {/if}
         {/if}
         <div class="titel-text">
           <h1>{titel}</h1>
@@ -298,13 +346,24 @@
           />
         {:else if imAlbum && album}
           <Knopf symbol={Plus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={() => zustand.auswahlStarten(album.id)} deaktiviert={beschaeftigt} />
-          {#if album.anzahl > 0}
+          {#if albumAnzahl > 0}
             <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
           {/if}
-          {#if album.anzahl > 1}
+          {#if albumAnzahl > 1}
             <Knopf symbol={ArrowUpDown} text={T.knoepfe.sortieren} onclick={() => (zustand.sortierDialog = album.id)} />
+          {/if}
+          {#if album.anzahl > 1}
             <Knopf symbol={ArrowLeftRight} text={T.knoepfe.reihenfolge} onclick={sortierenStarten} />
           {/if}
+          <Knopf
+            symbol={BookPlus}
+            text={T.knoepfe.neuesUnteralbum}
+            onclick={async () => {
+              const id = await zustand.neuesAlbum(album.id);
+              if (id !== null) zustand.zeigen({ art: "album", id });
+            }}
+          />
+          <Knopf symbol={FolderInput} text={T.knoepfe.verschieben} onclick={() => (zustand.verschiebenDialog = album.id)} />
           <Knopf symbol={Pencil} text={T.knoepfe.umbenennen} onclick={() => zustand.albumUmbenennen(album.id)} />
           <Knopf symbol={Trash} text={T.knoepfe.albumLoeschen} onclick={() => zustand.albumLoeschen(album.id)} />
         {:else if zustand.ansicht.art === "alle"}
@@ -334,7 +393,24 @@
       {:else if zustand.ansicht.art === "alben"}
         <AlbenUebersicht />
       {:else if zustand.ansicht.art === "album"}
-        {#if zustand.albumGeladen && zustand.albumFotos.length === 0}
+        {#if zustand.albumGeladen && zustand.albumFotos.length === 0 && album && unteralben.length > 0}
+          <!-- Keine Fotos direkt im Album, aber Unteralben -->
+          <div class="nur-unteralben">
+            <UnteralbenLeiste {album} />
+            <div class="leer klein">
+              {#if album.unteralben_zeigen}
+                <h2>{T.alben.albumLeerTitel}</h2>
+                <p>{T.alben.albumLeerText}</p>
+              {:else}
+                <h2>{T.alben.keineEigenenFotosTitel}</h2>
+                <p>{T.alben.keineEigenenFotosText}</p>
+              {/if}
+              <div class="leer-knoepfe">
+                <Knopf symbol={Plus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={() => zustand.auswahlStarten(album.id)} />
+              </div>
+            </div>
+          </div>
+        {:else if zustand.albumGeladen && zustand.albumFotos.length === 0}
           <div class="leer">
             <BookImage size={96} aria-hidden={true} strokeWidth={1.5} />
             <h2>{T.alben.albumLeerTitel}</h2>
@@ -357,6 +433,7 @@
             sortieren={zustand.sortieren}
             onverschieben={verschieben}
             onoeffnen={(i) => (zustand.grossansicht = i)}
+            kopf={unteralben.length > 0 && !auswahlModus && !zustand.sortieren ? unterKopf : undefined}
           />
         {/if}
       {:else if zustand.fotos.length === 0}
@@ -465,15 +542,43 @@
   .album-eintrag {
     width: 100%;
     min-height: 44px;
-    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px 0 12px;
     border: none;
     border-radius: 10px;
     background: transparent;
     text-align: left;
     cursor: pointer;
+  }
+  .eintrag-name {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .album-eintrag :global(svg) {
+    flex: none;
+    opacity: 0.8;
+  }
+  .unterliste {
+    list-style: none;
+    margin: 2px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nur-unteralben {
+    height: 100%;
+    overflow-y: auto;
+    padding: 0 var(--rand) 40px;
+  }
+  .leer.klein {
+    height: auto;
+    padding-top: 32px;
   }
   .inhalt {
     flex: 1;

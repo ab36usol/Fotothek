@@ -81,8 +81,12 @@ export const SORTIERUNGEN: Sortierung[] = [
 export interface Album {
   id: number;
   name: string;
-  /** Fotos im Album */
+  /** Übergeordnetes Album, null = ganz oben */
+  eltern: number | null;
+  /** Fotos direkt im Album */
   anzahl: number;
+  /** Fotos im Album und allen Unteralben zusammen (jedes einmal) */
+  anzahl_gesamt: number;
   /** Foto für die Kachel, null bei leerem Album */
   titelfoto: number | null;
   /** Vorschau-Zustand des Titelfotos (wie FotoKurz.v) */
@@ -90,6 +94,8 @@ export interface Album {
   erstellt_am: string;
   sortiert_nach: Sortierung;
   umgekehrt: boolean;
+  /** Auch die Fotos der Unteralben zeigen */
+  unteralben_zeigen: boolean;
 }
 
 export interface AlbumKurz {
@@ -99,6 +105,7 @@ export interface AlbumKurz {
 
 /** Für „Rückgängig“ nach dem Entfernen aus einem Album */
 export interface AlbumEintrag {
+  album_id: number;
   foto_id: number;
   position: number;
   hinzugefuegt_am: string;
@@ -110,7 +117,7 @@ export interface ZuAlbenErgebnis {
 }
 
 /** Kurze Fehlerkennung vom Programmkern */
-export type FehlerKennung = "allgemein" | "nicht_gefunden" | "neuere_version" | "name_leer" | "name_vorhanden";
+export type FehlerKennung = "allgemein" | "nicht_gefunden" | "neuere_version" | "name_leer" | "name_vorhanden" | "ziel_ungueltig";
 
 /** Ein Feld der Experten-Ansicht „Alle Kameradaten“. */
 export interface Feld {
@@ -168,15 +175,17 @@ export const api = {
     invoke<HinzufuegenErgebnis>("fotos_hinzufuegen", { pfade, album }),
 
   alben: () => invoke<Album[]>("alben"),
-  albumAnlegen: (name: string) => invoke<number>("album_anlegen", { name }),
+  albumAnlegen: (name: string, eltern: number | null = null) => invoke<number>("album_anlegen", { name, eltern }),
+  albumVerschieben: (album: number, eltern: number | null) => invoke<void>("album_verschieben", { album, eltern }),
+  albumUnteralbenZeigen: (album: number, zeigen: boolean) => invoke<void>("album_unteralben_zeigen", { album, zeigen }),
   albumUmbenennen: (album: number, name: string) => invoke<void>("album_umbenennen", { album, name }),
   albumLoeschen: (album: number) => invoke<void>("album_loeschen", { album }),
   albumWiederherstellen: (album: number) => invoke<void>("album_wiederherstellen", { album }),
   albumFotos: (album: number) => invoke<FotoKurz[]>("album_fotos", { album }),
   zuAlbenHinzufuegen: (alben: number[], fotos: number[]) => invoke<ZuAlbenErgebnis>("zu_alben_hinzufuegen", { alben, fotos }),
-  ausAlbumEntfernen: (album: number, fotos: number[]) => invoke<AlbumEintrag[]>("aus_album_entfernen", { album, fotos }),
-  albumEintraegeZurueck: (album: number, eintraege: AlbumEintrag[]) =>
-    invoke<void>("album_eintraege_zurueck", { album, eintraege }),
+  ausAlbumEntfernen: (album: number, fotos: number[], mitUnteralben: boolean) =>
+    invoke<AlbumEintrag[]>("aus_album_entfernen", { album, fotos, mitUnteralben }),
+  albumEintraegeZurueck: (eintraege: AlbumEintrag[]) => invoke<void>("album_eintraege_zurueck", { eintraege }),
   albumReihenfolgeSetzen: (album: number, fotos: number[]) => invoke<void>("album_reihenfolge_setzen", { album, fotos }),
   albumSortierungSetzen: (album: number, nach: Sortierung, umgekehrt: boolean) =>
     invoke<void>("album_sortierung_setzen", { album, nach, umgekehrt }),

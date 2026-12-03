@@ -5,6 +5,14 @@ export function mehrzahl(anzahl: number, einzahl: string, mehrzahlWort: string):
   return `${anzahl.toLocaleString("de-DE")} ${anzahl === 1 ? einzahl : mehrzahlWort}`;
 }
 
+function fotoAnzahl(n: number): string {
+  return n === 1 ? "1 Foto" : `${n.toLocaleString("de-DE")} Fotos`;
+}
+
+function unteralbenAnzahl(n: number): string {
+  return n === 1 ? "1 Unteralbum" : `${n.toLocaleString("de-DE")} Unteralben`;
+}
+
 export const T = {
   programmName: "Fotothek",
 
@@ -34,6 +42,8 @@ export const T = {
     auswahlAufheben: "Auswahl aufheben",
     zuAlbum: "Zu Album hinzufügen",
     neuesAlbum: "Neues Album",
+    neuesUnteralbum: "Neues Unteralbum",
+    verschieben: "Verschieben",
     umbenennen: "Umbenennen",
     albumLoeschen: "Album löschen",
     ausAlbumEntfernen: "Aus dem Album entfernen",
@@ -114,6 +124,8 @@ export const T = {
     /** Untertitel im Album, z. B. „nach Aufnahmedatum (neueste zuerst)“ */
     untertitel: (name: string, richtung: string) => `sortiert nach ${name} (${richtung})`,
     eigeneWirdGezeigt: "Ihre eigene Reihenfolge wird jetzt angezeigt. Sie können sie hier verändern.",
+    nurEigeneWirdGezeigt:
+      "Jetzt sehen Sie nur die Fotos direkt in diesem Album, in Ihrer eigenen Reihenfolge. Die Reihenfolge der Unteralben ändern Sie in den Unteralben selbst.",
     arten: {
       eigene: { name: "Eigene Reihenfolge", normal: "von Hand angeordnet", umgekehrt: "" },
       datum: { name: "Aufnahmedatum", normal: "älteste zuerst", umgekehrt: "neueste zuerst" },
@@ -137,7 +149,7 @@ export const T = {
   },
 
   alben: {
-    anzahl: (n: number) => (n === 0 ? "Noch leer" : n === 1 ? "1 Foto" : `${n.toLocaleString("de-DE")} Fotos`),
+    anzahl: (n: number) => (n === 0 ? "Noch leer" : fotoAnzahl(n)),
     leerTitel: "Noch keine Alben",
     leerText:
       "Mit Alben ordnen Sie Ihre Fotos – zum Beispiel „Urlaub 2024“ oder „Die Enkel“. Ein Foto kann in mehreren Alben sein, ohne doppelt Platz zu brauchen.",
@@ -149,7 +161,7 @@ export const T = {
     nameBeschriftung: "Name des Albums",
     namePlatzhalter: "zum Beispiel: Urlaub 2024",
     nameLeer: "Bitte geben Sie einen Namen ein.",
-    nameVorhanden: "Ein Album mit diesem Namen gibt es schon. Bitte wählen Sie einen anderen Namen.",
+    nameVorhanden: "Hier gibt es schon ein Album mit diesem Namen. Bitte wählen Sie einen anderen Namen.",
     loeschenFrage: (name: string) => `Album „${name}“ löschen?`,
     loeschenText: "Die Fotos bleiben in Ihrer Fotothek erhalten. Nur das Album verschwindet.",
     geloescht: (name: string) => `Das Album „${name}“ wurde gelöscht. Die Fotos sind weiter unter „Alle Fotos“.`,
@@ -185,6 +197,41 @@ export const T = {
     albumWeg: "Dieses Album gibt es nicht mehr.",
     ablegen: (name: string) => `Die Fotos kommen in Ihre Fotothek und in das Album „${name}“.`,
     titelbild: "Titelbild",
+
+    // ---- Unteralben ----
+    anzahlUnteralben: unteralbenAnzahl,
+    /** Kachel: „77 Fotos · 2 Unteralben“ */
+    kachelText: (fotos: number, unteralben: number) =>
+      unteralben === 0
+        ? fotos === 0
+          ? "Noch leer"
+          : fotoAnzahl(fotos)
+        : `${fotos === 0 ? "Keine Fotos" : fotoAnzahl(fotos)} · ${unteralbenAnzahl(unteralben)}`,
+    unteralbenTitel: "Unteralben",
+    unteralbenZeigen: "Auch die Fotos aus den Unteralben zeigen",
+    mitUnteralben: "mit Unteralben",
+    neuUnterTitel: (name: string) => `Neues Unteralbum in „${name}“`,
+    keineEigenenFotosTitel: "Hier liegen keine Fotos direkt",
+    keineEigenenFotosText:
+      "Die Fotos stecken in den Unteralben oben. Setzen Sie das Häkchen „Auch die Fotos aus den Unteralben zeigen“, um alle hier zu sehen.",
+    loeschenFrageMitUnter: (name: string, n: number) =>
+      n === 1 ? `Album „${name}“ und sein Unteralbum löschen?` : `Album „${name}“ und seine ${n} Unteralben löschen?`,
+    loeschenTextMitUnter: "Die Fotos bleiben in Ihrer Fotothek erhalten. Nur die Alben verschwinden.",
+    entfernenFrageMitUnter: (n: number, name: string) =>
+      n === 1
+        ? `1 Foto aus „${name}“ und seinen Unteralben entfernen?`
+        : `${n.toLocaleString("de-DE")} Fotos aus „${name}“ und seinen Unteralben entfernen?`,
+    verschiebenTitel: (name: string) => `Wohin soll „${name}“?`,
+    verschiebenText: "Wählen Sie das Album, in das es kommen soll. Unteralben und Fotos wandern mit.",
+    ganzOben: "Ganz oben",
+    ganzObenText: "als eigenes Album, nicht in einem anderen",
+    hierIstEs: "hier ist es jetzt",
+    verschoben: (name: string, ziel: string | null) =>
+      ziel === null ? `„${name}“ ist jetzt ein eigenes Album ganz oben.` : `„${name}“ ist jetzt in „${ziel}“.`,
+    nameVorhandenZiel: (ziel: string | null) =>
+      ziel === null
+        ? "Ganz oben gibt es schon ein Album mit diesem Namen. Bitte benennen Sie eines der beiden vorher um."
+        : `In „${ziel}“ gibt es schon ein Album mit diesem Namen. Bitte benennen Sie eines der beiden vorher um.`,
   },
 
   raster: {

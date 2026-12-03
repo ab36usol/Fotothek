@@ -1,9 +1,10 @@
 <script lang="ts">
   // Album-Übersicht: große Kacheln mit Titelbild, Name und Anzahl der Fotos.
+  // Gezeigt werden die Alben ganz oben; Unteralben sieht man im jeweiligen Album.
   import BookImage from "@lucide/svelte/icons/book-image";
   import BookPlus from "@lucide/svelte/icons/book-plus";
   import Knopf from "./Knopf.svelte";
-  import { vorschauAdresse } from "../lib/api";
+  import AlbumKachel from "./AlbumKachel.svelte";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
@@ -44,20 +45,8 @@
 {:else}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <ul class="kacheln" aria-label={T.navigation.alben} onkeydown={taste}>
-    {#each zustand.alben as a (a.id)}
-      <li>
-        <button type="button" class="album" onclick={() => zustand.zeigen({ art: "album", id: a.id })}>
-          <span class="bild">
-            {#if a.titelfoto !== null && a.titel_v === 1}
-              <img src={vorschauAdresse(a.titelfoto)} alt="" decoding="async" />
-            {:else}
-              <BookImage size={64} aria-hidden={true} strokeWidth={1.5} />
-            {/if}
-          </span>
-          <span class="name">{a.name}</span>
-          <span class="anzahl">{T.alben.anzahl(a.anzahl)}</span>
-        </button>
-      </li>
+    {#each zustand.kinder(null) as a (a.id)}
+      <li><AlbumKachel album={a} /></li>
     {/each}
   </ul>
 {/if}
@@ -73,57 +62,6 @@
     height: 100%;
     overflow-y: auto;
     align-content: start;
-  }
-  .album {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    padding: 0 0 8px;
-    border: none;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    border-radius: 14px;
-  }
-  .bild {
-    aspect-ratio: 4 / 3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 14px;
-    overflow: hidden;
-    background: var(--platzhalter);
-    color: var(--text-leise);
-    margin-bottom: 6px;
-  }
-  .bild img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.15s;
-  }
-  .album:hover .bild img {
-    transform: scale(1.03);
-  }
-  .album:hover .name {
-    text-decoration: underline;
-  }
-  .name {
-    font-size: var(--schrift-gross);
-    font-weight: 700;
-    padding: 0 4px;
-    overflow-wrap: anywhere;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .anzahl {
-    color: var(--text-leise);
-    padding: 0 4px;
   }
   .leer {
     height: 100%;

@@ -52,6 +52,12 @@ Abweichungen vom ursprünglichen Plan:
   Sortieren ist nur eine Ansicht: die eigene Reihenfolge (`album_fotos.position`) bleibt immer unverändert erhalten.
   „Reihenfolge ändern“ schaltet automatisch zurück auf die eigene Reihenfolge. Logik in `sortierung.rs` (für Etappe 3
   „Alle Fotos“ wiederverwendbar).
+- Nachtrag (Wunsch des Nutzers, 3.12.2026): Unteralben (z. B. „Urlaub Italien“ → „Lucca“, „Genua“), beliebig tief.
+  Migration 0005: `alben.eltern_id`, `alben.unteralben_zeigen`. Nur Verweise – kein Foto wird doppelt gespeichert.
+  Im Album oben die Unteralben als Kacheln, darunter die eigenen Fotos; Häkchen „Auch die Fotos aus den Unteralben
+  zeigen“ (pro Album gemerkt, jedes Foto nur einmal). Knöpfe „Neues Unteralbum“ und „Verschieben“ (auch nach ganz oben).
+  Namen nur unter Geschwistern eindeutig. Löschen nimmt Unteralben mit (ein „Rückgängig“ holt alle zurück).
+  Seitenleiste als Baum (klappt beim offenen Album auf), Übersicht zeigt nur die obersten Alben.
 
 ## Etappe 3 – Schlagwörter, Favoriten, Suche
 - Schlagwörter frei vergeben mit Vorschlägen beim Tippen, an mehrere Fotos gleichzeitig; Filter nach Schlagwort.

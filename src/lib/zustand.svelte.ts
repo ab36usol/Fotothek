@@ -82,6 +82,8 @@ class Zustand {
   albumWahl = $state<AlbumWahl | null>(null);
   /** Album, dessen Sortier-Fenster offen ist */
   sortierDialog = $state<number | null>(null);
+  /** Album, für das „Verschieben“ offen ist */
+  verschiebenDialog = $state<number | null>(null);
 
   meldungen = $state<Meldung[]>([]);
   private naechsteMeldung = 1;
@@ -94,6 +96,73 @@ class Zustand {
   aktuellesAlbum = $derived(
     this.ansicht.art === "album" ? this.alben.find((a) => a.id === (this.ansicht as { id: number }).id) ?? null : null,
   );
+
+  /** Unteralben je Album (null = ganz oben), nach Namen sortiert */
+  private kinderKarte = $derived.by(() => {
+    const ids = new Set(this.alben.map((a) => a.id));
+    const karte = new Map<number | null, Album[]>();
+    for (const a of this.alben) {
+      // Ein Album, dessen übergeordnetes Album fehlt, gilt als ganz oben
+      const platz = a.eltern !== null && ids.has(a.eltern) ? a.eltern : null;
+      const liste = karte.get(platz);
+      if (liste) liste.push(a);
+      else karte.set(platz, [a]);
+    }
+    return karte;
+  });
+
+  /** Unteralben eines Albums (null = Alben ganz oben) */
+  kinder(id: number | null): Album[] {
+    return this.kinderKarte.get(id) ?? [];
+  }
+
+  /** Das Album und alle Alben darüber, von oben nach unten */
+  pfad(id: number): Album[] {
+    const weg: Album[] = [];
+    const gesehen = new Set<number>();
+    let a = this.alben.find((x) => x.id === id);
+    while (a && !gesehen.has(a.id)) {
+      gesehen.add(a.id);
+      weg.unshift(a);
+      const eltern = a.eltern;
+      a = eltern === null ? undefined : this.alben.find((x) => x.id === eltern);
+    }
+    return weg;
+  }
+
+  /** Alle Unteralben (beliebig tief) eines Albums, ohne das Album selbst */
+  nachkommen(id: number): number[] {
+    const aus: number[] = [];
+    const stapel = [...this.kinder(id)];
+    while (stapel.length > 0) {
+      const a = stapel.pop()!;
+      if (aus.includes(a.id) || a.id === id) continue;
+      aus.push(a.id);
+      stapel.push(...this.kinder(a.id));
+    }
+    return aus;
+  }
+
+  /** Alle Alben in Baum-Reihenfolge mit Einrücktiefe (für Listen in Fenstern) */
+  baumListe = $derived.by(() => {
+    const aus: { album: Album; tiefe: number }[] = [];
+    const gesehen = new Set<number>();
+    const zweig = (liste: Album[], tiefe: number) => {
+      for (const a of liste) {
+        if (gesehen.has(a.id)) continue;
+        gesehen.add(a.id);
+        aus.push({ album: a, tiefe });
+        zweig(this.kinder(a.id), tiefe + 1);
+      }
+    };
+    zweig(this.kinder(null), 0);
+    return aus;
+  });
+
+  /** Zeigt das offene Album gerade auch die Fotos seiner Unteralben? */
+  mitUnteralben(album: Album): boolean {
+    return album.unteralben_zeigen && this.kinder(album.id).length > 0;
+  }
 
   async start() {
     try {
@@ -239,16 +308,16 @@ class Zustand {
   // ---------------------------------------------------------------- Alben bearbeiten
 
   /** Fragt nach dem Namen und legt das Album an. Liefert die neue Nummer (oder null bei Abbruch). */
-  neuesAlbum(): Promise<number | null> {
+  neuesAlbum(eltern: number | null = null): Promise<number | null> {
     return new Promise((fertig) => {
       this.namensFrage = {
-        titel: T.alben.neuTitel,
+        titel: eltern === null ? T.alben.neuTitel : T.alben.neuUnterTitel(this.albumName(eltern)),
         knopf: T.knoepfe.anlegen,
         vorgabe: "",
         abbrechen: () => fertig(null),
         speichern: async (name) => {
           try {
-            const neu = await api.albumAnlegen(name);
+            const neu = await api.albumAnlegen(name, eltern);
             await this.albenAktualisieren();
             fertig(neu);
             return null;
@@ -290,14 +359,23 @@ class Zustand {
 
   async albumLoeschen(id: number) {
     const name = this.albumName(id);
-    const ja = await this.fragen({ titel: T.alben.loeschenFrage(name), text: T.alben.loeschenText, ja: T.knoepfe.albumLoeschen });
+    const unter = this.nachkommen(id);
+    const eltern = this.alben.find((a) => a.id === id)?.eltern ?? null;
+    const ja = await this.fragen(
+      unter.length === 0
+        ? { titel: T.alben.loeschenFrage(name), text: T.alben.loeschenText, ja: T.knoepfe.albumLoeschen }
+        : { titel: T.alben.loeschenFrageMitUnter(name, unter.length), text: T.alben.loeschenTextMitUnter, ja: T.knoepfe.albumLoeschen },
+    );
     if (!ja) return;
     try {
       await api.albumLoeschen(id);
     } catch (e) {
       return this.fehlerMelden(e);
     }
-    if (this.ansicht.art === "album" && this.ansicht.id === id) this.zeigen({ art: "alben" });
+    // War das gelöschte Album (oder eines seiner Unteralben) offen → eine Ebene höher
+    if (this.ansicht.art === "album" && (this.ansicht.id === id || unter.includes(this.ansicht.id))) {
+      this.zeigen(eltern !== null && this.alben.some((a) => a.id === eltern) ? { art: "album", id: eltern } : { art: "alben" });
+    }
     await this.albenAktualisieren();
     this.melden([T.alben.geloescht(name)], "info", RUECKGAENGIG_MS, {
       text: T.knoepfe.rueckgaengig,
@@ -338,8 +416,11 @@ class Zustand {
   async ausAlbumEntfernen(album: number, fotos: number[]) {
     if (fotos.length === 0) return;
     const name = this.albumName(album);
+    const a = this.alben.find((x) => x.id === album);
+    // Zeigt das Album auch die Fotos der Unteralben, verschwinden sie dort ebenfalls
+    const mitUnter = a !== undefined && this.mitUnteralben(a);
     const ja = await this.fragen({
-      titel: T.alben.entfernenFrage(fotos.length, name),
+      titel: mitUnter ? T.alben.entfernenFrageMitUnter(fotos.length, name) : T.alben.entfernenFrage(fotos.length, name),
       text: T.alben.entfernenText(fotos.length),
       ja: T.knoepfe.ausAlbumEntfernen,
       symbol: "entfernen",
@@ -347,17 +428,18 @@ class Zustand {
     if (!ja) return;
     let weg;
     try {
-      weg = await api.ausAlbumEntfernen(album, fotos);
+      weg = await api.ausAlbumEntfernen(album, fotos, mitUnter);
     } catch (e) {
       return this.fehlerMelden(e);
     }
     if (this.auswahl !== null) this.auswahl = new Set();
     await this.albenAktualisieren();
-    this.melden([T.alben.entfernt(weg.length, name)], "info", RUECKGAENGIG_MS, {
+    const anzahl = new Set(weg.map((e) => e.foto_id)).size;
+    this.melden([T.alben.entfernt(anzahl, name)], "info", RUECKGAENGIG_MS, {
       text: T.knoepfe.rueckgaengig,
       ausfuehren: async () => {
         try {
-          await api.albumEintraegeZurueck(album, weg);
+          await api.albumEintraegeZurueck(weg);
           await this.albenAktualisieren();
           this.melden([T.alben.zurueckgeholt], "erfolg");
         } catch (e) {
@@ -377,15 +459,51 @@ class Zustand {
     await this.albenAktualisieren();
   }
 
+  /** Im Album auch die Fotos der Unteralben zeigen (an/aus). */
+  async unteralbenZeigen(album: number, zeigen: boolean) {
+    try {
+      await api.albumUnteralbenZeigen(album, zeigen);
+    } catch (e) {
+      return this.fehlerMelden(e);
+    }
+    await this.albenAktualisieren();
+  }
+
+  /** Album in ein anderes verschieben (null = ganz oben). */
+  async albumVerschieben(album: number, ziel: number | null): Promise<boolean> {
+    const name = this.albumName(album);
+    const zielName = ziel === null ? null : this.albumName(ziel);
+    try {
+      await api.albumVerschieben(album, ziel);
+    } catch (e) {
+      const k = kennung(e);
+      if (k === "name_vorhanden") this.melden([T.alben.nameVorhandenZiel(zielName)], "warnung", 0);
+      else this.fehlerMelden(e);
+      return false;
+    }
+    await this.albenAktualisieren();
+    this.melden([T.alben.verschoben(name, zielName)], "erfolg", 5000);
+    return true;
+  }
+
   /** „Reihenfolge ändern“: Dazu muss die eigene Reihenfolge zu sehen sein. */
   async sortierenStarten() {
     const album = this.aktuellesAlbum;
     if (!album) return;
     this.auswahl = null;
-    if (album.sortiert_nach !== "eigene") {
-      await this.albumSortieren(album.id, "eigene", false);
-      this.melden([T.sortierung.eigeneWirdGezeigt], "info", 6000);
+    // Die eigene Reihenfolge gibt es nur für die Fotos direkt im Album
+    const mitUnter = this.mitUnteralben(album);
+    if (mitUnter) {
+      try {
+        await api.albumUnteralbenZeigen(album.id, false);
+      } catch (e) {
+        return this.fehlerMelden(e);
+      }
     }
+    if (album.sortiert_nach !== "eigene") await this.albumSortieren(album.id, "eigene", false);
+    else if (mitUnter) await this.albenAktualisieren();
+    if (mitUnter) this.melden([T.sortierung.nurEigeneWirdGezeigt], "info", 8000);
+    else if (album.sortiert_nach !== "eigene") this.melden([T.sortierung.eigeneWirdGezeigt], "info", 6000);
     this.sortieren = true;
   }
 

@@ -124,3 +124,16 @@ img {
     animation: none !important;
   }
 }
+
+/* Häkchen-Kästchen überall groß und gut zu treffen */
+input[type="checkbox"] {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--akzent);
+  cursor: pointer;
+}
+input[type="checkbox"]:disabled {
+  cursor: default;
+}
