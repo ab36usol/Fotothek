@@ -5,6 +5,10 @@
   import X from "@lucide/svelte/icons/x";
   import Calendar from "@lucide/svelte/icons/calendar";
   import ImageOff from "@lucide/svelte/icons/image-off";
+  import Maximize from "@lucide/svelte/icons/maximize";
+  import Minimize from "@lucide/svelte/icons/minimize";
+  import { onDestroy } from "svelte";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import { api, originalAdresse, vorschauAdresse, type FotoDetails, type FotoKurz } from "../lib/api";
   import { datumLang } from "../lib/datum";
   import { T } from "../lib/texte";
@@ -58,10 +62,49 @@
     if (index < fotos.length - 1) index += 1;
   }
 
+  // ---- Vollbild: Fenster füllt den Bildschirm, alle Knöpfe und Leisten verschwinden ----
+  let vollbild = $state(false);
+  /** Im Vollbild kurz sichtbare Steuerung (nach Mausbewegung oder Tippen) */
+  let steuerung = $state(false);
+  let steuerungTimer: ReturnType<typeof setTimeout> | undefined;
+
+  async function vollbildSetzen(an: boolean) {
+    try {
+      await getCurrentWindow().setFullscreen(an);
+    } catch (e) {
+      console.error(e);
+    }
+    vollbild = an;
+    steuerung = false;
+    if (an) steuerungZeigen(3500); // anfangs kurz zeigen, wie man wieder herauskommt
+    wurzel?.focus();
+  }
+
+  function steuerungZeigen(dauer = 2500) {
+    if (!vollbild) return;
+    steuerung = true;
+    clearTimeout(steuerungTimer);
+    steuerungTimer = setTimeout(() => (steuerung = false), dauer);
+  }
+
+  function schliessen() {
+    if (vollbild) vollbildSetzen(false);
+    onschliessen();
+  }
+
+  // Beim Verlassen der Großansicht das Vollbild sicher beenden
+  onDestroy(() => {
+    clearTimeout(steuerungTimer);
+    if (vollbild) getCurrentWindow().setFullscreen(false).catch(() => {});
+  });
+
   function taste(e: KeyboardEvent) {
     if (e.key === "ArrowLeft") zurueck();
     else if (e.key === "ArrowRight") weiter();
-    else if (e.key === "Escape") onschliessen();
+    else if (e.key === "Escape") {
+      if (vollbild) vollbildSetzen(false);
+      else onschliessen();
+    } else if (e.key === "f" || e.key === "F" || e.key === "F11") vollbildSetzen(!vollbild);
     else if (e.key === "Home") index = 0;
     else if (e.key === "End") index = fotos.length - 1;
     else return;
@@ -86,7 +129,9 @@
       if (dx < 0) weiter();
       else zurueck();
     } else if (dy > 120 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-      onschliessen(); // nach unten wischen schließt, wie auf dem Handy
+      schliessen(); // nach unten wischen schließt, wie auf dem Handy
+    } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      steuerungZeigen(); // Tippen im Vollbild zeigt die Knöpfe
     }
   }
 </script>
@@ -99,12 +144,29 @@
   aria-modal="true"
   aria-label={details ? datumLang(details.zeit) : T.programmName}
   onkeydown={taste}
+  onpointermove={(e) => {
+    if (e.pointerType === "mouse") steuerungZeigen();
+  }}
+  class:vollbild
+  class:steuerung
 >
   <div class="oben">
-    <button type="button" class="knopf" onclick={onschliessen}>
-      <X size={28} aria-hidden={true} /><span>{T.knoepfe.schliessen}</span>
-    </button>
-    <span class="position">{T.grossansicht.position(index + 1, fotos.length)}</span>
+    {#if vollbild}
+      <button type="button" class="knopf" onclick={() => vollbildSetzen(false)}>
+        <Minimize size={28} aria-hidden={true} /><span>{T.knoepfe.vollbildBeenden}</span>
+      </button>
+      <span class="position">{T.grossansicht.vollbildHinweis}</span>
+    {:else}
+      <div class="gruppe">
+        <button type="button" class="knopf" onclick={schliessen}>
+          <X size={28} aria-hidden={true} /><span>{T.knoepfe.schliessen}</span>
+        </button>
+        <button type="button" class="knopf" onclick={() => vollbildSetzen(true)}>
+          <Maximize size={26} aria-hidden={true} /><span>{T.knoepfe.vollbild}</span>
+        </button>
+      </div>
+      <span class="position">{T.grossansicht.position(index + 1, fotos.length)}</span>
+    {/if}
   </div>
 
   <div class="buehne" onpointerdown={zeigerRunter} onpointerup={zeigerHoch} role="presentation">
@@ -252,5 +314,40 @@
   }
   .leise {
     color: #d1d5db;
+  }
+  .gruppe {
+    display: flex;
+    gap: 12px;
+  }
+
+  /* ---- Vollbild: nur das Foto, Knöpfe erscheinen kurz bei Mausbewegung/Tippen ---- */
+  .vollbild .info {
+    display: none;
+  }
+  .vollbild .oben {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    background: linear-gradient(rgba(0, 0, 0, 0.7), transparent);
+    padding: 20px 24px 40px;
+  }
+  .vollbild .oben,
+  .vollbild .pfeil {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .vollbild.steuerung .oben,
+  .vollbild.steuerung .pfeil:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .vollbild:not(.steuerung) {
+    cursor: none;
+  }
+  .vollbild .bild {
+    width: 100%;
   }
 </style>

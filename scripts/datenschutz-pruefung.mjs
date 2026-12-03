@@ -74,7 +74,12 @@ const VERBOTENE_CRATES = [
   /^(tokio-)?rustls/, /^webpki/, /^sentry/, /^opentelemetry/, /^posthog/, /^tauri-plugin-(http|updater|upload|websocket|localhost|deep-link)$/,
 ];
 
-const ERLAUBTE_BERECHTIGUNGEN = new Set(["core:event:allow-listen", "core:event:allow-unlisten", "dialog:allow-open"]);
+const ERLAUBTE_BERECHTIGUNGEN = new Set([
+  "core:event:allow-listen",
+  "core:event:allow-unlisten",
+  "core:window:allow-set-fullscreen", // Vollbild in der Großansicht
+  "dialog:allow-open",
+]);
 
 const VERBOTENE_NPM = [
   /^axios$/, /^node-fetch$/, /^got$/, /^ky$/, /^superagent$/, /^request$/, /^cross-fetch$/, /^isomorphic-fetch$/,

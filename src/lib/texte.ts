@@ -18,6 +18,8 @@ export const T = {
     schliessen: "Schließen",
     vorheriges: "Vorheriges",
     naechstes: "Nächstes",
+    vollbild: "Vollbild",
+    vollbildBeenden: "Vollbild beenden",
     ok: "OK",
   },
 
@@ -82,6 +84,7 @@ export const T = {
     keineAlben: "In keinem Album",
     keineSchlagwoerter: "Keine",
     nichtAnzeigbar: "Dieses Bild konnte nicht geöffnet werden. Vielleicht ist die Datei beschädigt.",
+    vollbildHinweis: "Blättern mit den Pfeiltasten · Esc beendet das Vollbild",
     position: (nr: number, gesamt: number) =>
       `Foto ${nr.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
   },

@@ -1,11 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "standard",
-  "description": "Nur das Nötigste: Ereignisse empfangen (Fortschritt, Fotos ins Fenster ziehen) und Dateiauswahl öffnen.",
+  "description": "Nur das Nötigste: Ereignisse empfangen (Fortschritt, Fotos ins Fenster ziehen), Dateiauswahl öffnen, Vollbild.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    "core:window:allow-set-fullscreen",
     "dialog:allow-open"
   ]
 }
