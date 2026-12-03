@@ -90,11 +90,19 @@ Schlagwörtern, sondern sind über „Filtern“ und das Suchfeld erreichbar (so
 - Filtern nach Kamera, Objektiv, Bewertung (Sterne), Brennweitenbereich; Suchfeld versteht auch Kamera-/Objektivnamen.
 - Automatische Schlagwörter: Kameramodell, Objektiv, XMP-Stichwörter (z. B. aus Lightroom) – als „automatisch“ markiert.
 
-## Etappe 4 – Papierkorb, Einstellungen, Sicherung, Begrüßung
+## Etappe 4 – Papierkorb, Einstellungen, Sicherung, Begrüßung ✅
 - Papierkorb: in den Papierkorb legen (Rückfrage + „Rückgängig“ für einige Sekunden), Wiederherstellen, „Papierkorb leeren“ (deutliche Rückfrage, dann erst endgültig löschen). Tests.
 - Einstellungen: Speicherort (mit sicherem Umzug der Bibliothek), Schriftgröße normal/groß/sehr groß, hell/dunkel.
 - „Sicherung erstellen“: Ordner/externe Festplatte wählen, Bibliothek + Datenbank (konsistente Kopie über SQLite-Backup) kopieren, nur Neues/Geändertes, mit Fortschritt.
 - Begrüßung beim ersten Start (3 Schritte).
+
+Umsetzung (Notizen):
+- Papierkorb = Vermerk `im_papierkorb_seit` (kein Verschieben). Wieder hinzugefügte Fotos kommen automatisch aus dem Papierkorb zurück. Leeren entfernt nur den Bibliotheks-Namen (bei Verknüpfung bleibt das Original), dann Vorschau und Eintrag.
+- Aussehen (Schriftgröße, Farben, „Begrüßung gesehen“) liegt im Programm selbst (nicht in der Bibliothek), gilt also auch nach einem Speicherort-Wechsel.
+- Sicherung: `<Ziel>\Fotothek-Sicherung\` hat denselben Aufbau wie eine Bibliothek (kann direkt geöffnet werden). Immer echte Kopien, jede nach dem Schreiben erneut geprüft; Datenbank per `VACUUM INTO`, erst am Ende eingesetzt (Abbruch → vorige Sicherung bleibt brauchbar). In der Sicherung wird nie gelöscht. Vorschaubilder werden nicht gesichert. LIESMICH.txt erklärt das Zurückholen.
+- Speicherort ändern: Ordner wählen → leer: Umzug (gleiche Festplatte = Verknüpfung, sonst geprüfte Kopie; Vorschaubilder kommen mit) · nicht leer: Unterordner „Fotothek“ · enthält eine Fotothek/Sicherung: öffnen. Danach Neustart. Der alte Ordner bleibt unverändert. Fehlschlag → neuer Ordner wird wieder geleert.
+- In der Entwicklerversion mit `FOTOTHEK_BIBLIOTHEK` ist der Speicherort fest (Knopf gesperrt, Hinweis sichtbar), damit nie die Einstellung der echten Fotothek verstellt wird.
+- Sicherung, Umzug, Hinzufügen und Papierkorb-Leeren laufen nie gleichzeitig (gemeinsame Sperre).
 
 ## Etappe 5 – Installationsprogramm & Dokumente
 - NSIS-Installer (currentUser, Startmenü + Desktop, deutsch), Deinstallation lässt Fotos unberührt.

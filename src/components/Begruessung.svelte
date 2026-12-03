@@ -11,6 +11,7 @@
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import Dialog from "./Dialog.svelte";
   import Knopf from "./Knopf.svelte";
+  import { tick } from "svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
   import { aussehen } from "../lib/aussehen.svelte";
   import { zustand } from "../lib/zustand.svelte";
@@ -23,6 +24,13 @@
   $effect(() => {
     zustand.einstellungenLaden();
   });
+
+  /** Schritt wechseln; der Tastatur-Fokus landet wieder auf dem Hauptknopf (Enter geht weiter) */
+  async function gehe(n: number) {
+    schritt = n;
+    await tick();
+    document.querySelector<HTMLElement>("dialog[open] .knoepfe button:last-child")?.focus();
+  }
 
   function fertig() {
     aussehen.begruessungGesehen();
@@ -58,10 +66,10 @@
   {/if}
   {#snippet knoepfe()}
     {#if schritt > 1}
-      <Knopf symbol={ArrowLeft} text={T.begruessung.zurueck} onclick={() => (schritt -= 1)} />
+      <Knopf symbol={ArrowLeft} text={T.begruessung.zurueck} onclick={() => gehe(schritt - 1)} />
     {/if}
     {#if schritt < ANZAHL}
-      <Knopf symbol={ArrowRight} text={T.begruessung.weiter} art="haupt" onclick={() => (schritt += 1)} />
+      <Knopf symbol={ArrowRight} text={T.begruessung.weiter} art="haupt" onclick={() => gehe(schritt + 1)} />
     {:else}
       <Knopf symbol={Check} text={T.begruessung.los} art="haupt" onclick={fertig} />
     {/if}
