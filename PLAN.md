@@ -1,0 +1,45 @@
+# Fotothek – Plan in Etappen
+
+Nach jeder Etappe: anhalten, Startanleitung + Ausprobier-Liste für den Nutzer, auf Rückmeldung warten.
+
+## Etappe 1 – Grundgerüst, Hinzufügen, „Alle Fotos“, Großansicht
+1. Projektgerüst: Tauri 2 + Svelte 5 + TypeScript (Vite), strikte CSP, minimale Berechtigungen, lokale Schrift (Atkinson Hyperlegible, OFL) und SVG-Icons.
+2. Datenschutz-Prüfskript (`npm run pruefen:datenschutz`): durchsucht `cargo tree` nach Netzwerk-Crates und das Frontend/`package-lock.json` nach externen URLs bzw. Netzwerk-Paketen. Läuft ab jetzt bei jeder Etappe mit.
+3. Datenbank mit Migrationssystem (`user_version`), WAL. Schema v1:
+   - `fotos` (id, sha256 UNIQUE, pfad_relativ, endung, groesse, breite, hoehe, ausrichtung, aufnahme_zeit, quelle_name, hinzugefuegt_am, favorit, im_papierkorb_seit)
+   - `alben` (id, name, titelfoto_id, erstellt_am, sortierung)
+   - `album_fotos` (album_id, foto_id, position) – Reihenfolge im Album
+   - `schlagwoerter` (id, name UNIQUE COLLATE NOCASE), `foto_schlagwoerter`
+   - `einstellungen` (schluessel, wert)
+   - Spalten für später (Bearbeitungen, Ähnlichkeit) kommen per neuer Migration.
+4. Hinzufügen (Dateien, Ordner rekursiv, Drag & Drop): SHA-256 → Duplikat? → EXIF-Datum/Ausrichtung lesen → Kopie in Temp-Datei → atomar umbenennen nach `library\JJJJ\MM\<sha256>.<endung>` → DB-Eintrag in Transaktion. Fortschritt + freundliche Zusammenfassung („42 Fotos hinzugefügt. 3 Fotos waren schon vorhanden.“). Aufräumen nach Absturz beim Start.
+5. Vorschaubilder im Hintergrund (2 Größen: Raster ~ 320 px, Großansicht-Vorschau ~ 1600 px), EXIF-Ausrichtung angewendet, Fortschrittsanzeige.
+6. „Alle Fotos“: virtualisiertes Raster, gruppiert nach Monat und Tag, neueste oben, Tastatur-Navigation, Mehrfachauswahl (Auswahl-Modus per Knopf, kein Strg nötig).
+7. Großansicht: Pfeiltasten/Wischen, Esc, unten Datum (+ Platz für Alben/Schlagwörter).
+8. Tests (`cargo test`): erzeugte Testbilder (JPG mit/ohne EXIF, PNG, WebP, GIF, kaputte Datei), Hinzufügen, Duplikate, Ablagepfad, Original unverändert, Absturz-Simulation.
+
+## Etappe 2 – Alben
+- Album-Übersicht als große Kacheln mit Titelbild; anlegen, umbenennen, löschen (mit Rückfrage + Rückgängig; Fotos bleiben).
+- Fotos per Mehrfachauswahl zu einem oder mehreren Alben hinzufügen (Dialog mit Häkchen + „Neues Album“).
+- Aus Album entfernen (löscht nie), Reihenfolge per Drag & Drop (auch Touch) und alternativ Knöpfe „nach vorne/hinten“.
+- Titelbild wählen. Tests für Album-Logik.
+
+## Etappe 3 – Schlagwörter, Favoriten, Suche
+- Schlagwörter frei vergeben mit Vorschlägen beim Tippen, an mehrere Fotos gleichzeitig; Filter nach Schlagwort.
+- Herz-Knopf (Raster, Großansicht, Mehrfachauswahl) + Ansicht „Favoriten“.
+- Ein Suchfeld: Albumname, Schlagwort, Monat/Jahr („Juli 2024“, „2024“, „Juli“). Großansicht zeigt Alben und Schlagwörter.
+
+## Etappe 4 – Papierkorb, Einstellungen, Sicherung, Begrüßung
+- Papierkorb: in den Papierkorb legen (Rückfrage + „Rückgängig“ für einige Sekunden), Wiederherstellen, „Papierkorb leeren“ (deutliche Rückfrage, dann erst endgültig löschen). Tests.
+- Einstellungen: Speicherort (mit sicherem Umzug der Bibliothek), Schriftgröße normal/groß/sehr groß, hell/dunkel.
+- „Sicherung erstellen“: Ordner/externe Festplatte wählen, Bibliothek + Datenbank (konsistente Kopie über SQLite-Backup) kopieren, nur Neues/Geändertes, mit Fortschritt.
+- Begrüßung beim ersten Start (3 Schritte).
+
+## Etappe 5 – Installationsprogramm & Dokumente
+- NSIS-Installer (currentUser, Startmenü + Desktop, deutsch), Deinstallation lässt Fotos unberührt.
+- Datenschutz-Prüfung als Abschluss-Check, DATENSCHUTZ.md (inkl. Firewall-Regel Schritt für Schritt).
+- ANLEITUNG.md mit Bildschirmfotos für Endnutzer.
+
+## Später (nur vorbereitet)
+Diashow, Kalenderansicht, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
+Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

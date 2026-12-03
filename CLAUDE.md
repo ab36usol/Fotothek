@@ -1,0 +1,55 @@
+# Fotothek – Regeln für dieses Projekt
+
+Fotothek ist ein Windows-Programm (Windows 10/11), mit dem man Fotos in Alben verwaltet.
+Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Bequemlichkeit.
+
+## 1. Zielgruppe: Menschen mit wenig Computererfahrung
+- Oberfläche komplett auf **Deutsch**, einfache Worte, keine Fachbegriffe. Nie sichtbar: „Hash“, „Datenbank“, „EXIF“, „Cache“, Fehlercodes, Dateipfade mit Hashes, englische Texte.
+- Schrift mindestens **16 px**, große Schaltflächen immer mit **Symbol UND Text**, hoher Kontrast (WCAG AA mindestens).
+- Keine versteckten Menüs, kein Rechtsklick nötig (Rechtsklick darf Zusatz sein). Jede wichtige Aktion in **höchstens 2 Klicks**.
+- Fotos hinzufügen auf drei Wegen: Drag & Drop ins Fenster, Knopf „Fotos hinzufügen“, Knopf „Ordner hinzufügen“.
+- Löschen/Entfernen: immer verständliche Rückfrage **und** „Rückgängig“-Hinweis (einige Sekunden) **und** Papierkorb.
+- Fehlermeldungen freundlich, mit Handlungsvorschlag („Dieses Bild konnte nicht geöffnet werden. Vielleicht ist die Datei beschädigt.“). Technische Details nur ins lokale Protokoll, nie in die Oberfläche.
+- Begrüßung beim ersten Start (2–3 Schritte).
+- Bedienbar mit Maus, Tastatur (Pfeiltasten, Entf, Esc, Enter, Tab mit sichtbarem Fokus) und Touch (Wischen, große Trefferflächen ≥ 44 px).
+- Alle Texte der Oberfläche liegen zentral in `src/lib/texte.ts` (nicht verstreut im Code).
+
+## 2. Datenschutz & Offline (nicht verhandelbar)
+- Das Programm baut **nie** eine Netzwerkverbindung auf. Keine Telemetrie, keine Absturzberichte, kein Auto-Update, keine Online-Schriften, keine CDNs, keine Online-Karten, keine Cloud.
+- Alle Schriften, Icons, Bibliotheken werden lokal mitgeliefert (Icons als eingebettete SVGs).
+- Strikte Content-Security-Policy in `tauri.conf.json`: nur `'self'`, `asset:`/`http://asset.localhost` und `ipc:`; kein `connect-src` nach außen.
+- Rust: **kein HTTP-Client**. Verbotene Crates im Abhängigkeitsbaum: `reqwest`, `ureq`, `hyper` (Client), `isahc`, `curl`, `surf`, `attohttpc`, `tauri-plugin-http`, `tauri-plugin-updater`, `sentry*` u. ä.
+- Frontend: keine externen URLs (`http://`, `https://`, `//cdn…`) im Quellcode außer in Kommentaren mit Ausnahme-Markierung.
+- Das Prüfskript `scripts/datenschutz-pruefung.mjs` muss vor jedem Commit/Release grün sein (`npm run pruefen:datenschutz`).
+- Neue Abhängigkeiten nur, wenn nötig; vorher prüfen, dass sie nichts Netzwerkfähiges mitbringen.
+
+## 3. Speicherprinzip
+- Bibliotheksordner (Standard `%USERPROFILE%\Pictures\Fotothek`, in Einstellungen änderbar).
+- Ablage: `<Bibliothek>\library\JJJJ\MM\<sha256>.<endung>` (Endung klein). Datum aus EXIF-Aufnahmedatum, sonst Änderungsdatum der Datei.
+- Originale werden **kopiert**, niemals verschoben, verändert oder gelöscht.
+- Duplikate am Inhalt (SHA-256) erkennen, nicht erneut speichern; Nutzer sieht nur „3 Fotos waren schon vorhanden.“
+- Alben, Schlagwörter, Favoriten = nur Verweise in SQLite (`<Bibliothek>\fotothek.db`). Ein Foto kann in beliebig vielen Alben sein.
+- Endgültiges Löschen nur über: in den Papierkorb legen → Papierkorb leeren. Aus Album entfernen löscht nie ein Foto.
+- Vorschaubilder im Cache-Ordner (`<Bibliothek>\vorschau\`), im Hintergrund erzeugt, mit sichtbarem Fortschritt („Fotos werden vorbereitet … 120 von 800“). Cache ist jederzeit neu erzeugbar.
+- Formate (v1): JPG, PNG, WebP, GIF. EXIF-Ausrichtung wird bei Anzeige und Vorschau beachtet; Original bleibt unverändert.
+- Kopieren crash-sicher: erst in temporäre Datei im Zielordner schreiben, prüfen, dann atomar umbenennen; danach DB-Eintrag in Transaktion. Beim Start verwaiste Temp-Dateien aufräumen.
+
+## 4. Technik
+- **Tauri 2** (Rust) + **Svelte 5** + **TypeScript** (Vite). SQLite über `rusqlite` mit Feature `bundled`. Bildverarbeitung in Rust (`image`, `kamadak-exif`).
+- Keine Tauri-Plugins für Updater oder HTTP. Nur minimal nötige Berechtigungen in `src-tauri/capabilities/`.
+- DB: WAL-Modus, `foreign_keys=ON`, Transaktionen beim Hinzufügen. **Migrationen von Anfang an** (`src-tauri/src/db/migrations/`, Version in `PRAGMA user_version`). Bestehende Migrationen nie ändern, nur neue anhängen.
+- Installationsprogramm: NSIS-.exe, `installMode: currentUser` (ohne Adminrechte), Startmenü + Desktop-Verknüpfung; Deinstallation lässt den Fotos-Ordner unangetastet.
+- Großes Raster virtualisiert (flüssig bei 20.000+ Fotos).
+- Kernlogik (Hinzufügen, Duplikate, Alben, Papierkorb) hat automatische Tests mit selbst erzeugten Testbildern (`cargo test`).
+- Für später vorbereitet, aber noch NICHT bauen: Diashow, Kalender, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
+
+## 5. Arbeitsweise
+- Arbeit in Etappen laut `PLAN.md`. Nach jedem abgeschlossenen Schritt committen.
+- Nach jeder Etappe anhalten, dem Nutzer in einfachen Worten erklären, wie man startet und was man ausprobieren soll, und auf Rückmeldung warten.
+- Der Nutzer ist kein Profi: Erklärungen an ihn kurz, freundlich, ohne Fachjargon.
+
+## Befehle
+- Entwicklung starten: `npm run tauri dev`
+- Tests: `cd src-tauri && cargo test`
+- Datenschutz-Prüfung: `npm run pruefen:datenschutz`
+- Installationsprogramm bauen: `npm run tauri build`
