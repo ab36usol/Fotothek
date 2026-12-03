@@ -259,7 +259,16 @@ export interface VorschauFortschritt {
   neu: { id: number; v: 1 | 2 }[];
 }
 
+export interface EinstellungenInfo {
+  bibliothek: string;
+  sicherung_ziel: string | null;
+  sicherung_zuletzt: string | null;
+  /** Nur beim Entwickeln: Bibliothek fest vorgegeben */
+  vorgegeben: boolean;
+}
+
 export const api = {
+  einstellungenInfo: () => invoke<EinstellungenInfo>("einstellungen_info"),
   startInfo: () => invoke<StartInfo>("start_info"),
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),

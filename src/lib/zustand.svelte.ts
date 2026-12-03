@@ -5,6 +5,7 @@ import {
   type Abfrage,
   type Album,
   type AlleSortierung,
+  type EinstellungenInfo,
   type FehlerKennung,
   type Filter,
   type FotoKurz,
@@ -35,7 +36,8 @@ export type Ansicht =
   | { art: "schlagwoerter" }
   | { art: "schlagwort"; id: number }
   | { art: "suche" }
-  | { art: "papierkorb" };
+  | { art: "papierkorb" }
+  | { art: "einstellungen" };
 
 const KEIN_FILTER: Filter = { kamera: null, objektiv: null, sterne_min: null, brennweite: null };
 
@@ -129,6 +131,9 @@ class Zustand {
   schlagwortDialog = $state<number[] | null>(null);
   filterDialog = $state(false);
   ordnerFrage = $state<OrdnerFrage | null>(null);
+  /** Begrüßung (beim ersten Start oder aus den Einstellungen) */
+  begruessung = $state(false);
+  einstellungen = $state<EinstellungenInfo | null>(null);
 
   // ---- Schlagwörter, Favoriten, Suche, Filter ----
   schlagwoerter = $state<Schlagwort[]>([]);
@@ -338,6 +343,14 @@ class Zustand {
       this.papierkorbLaden();
     }
     this.abfrageLaden();
+  }
+
+  async einstellungenLaden() {
+    try {
+      this.einstellungen = await api.einstellungenInfo();
+    } catch (e) {
+      console.error(e);
+    }
   }
 
   // ---------------------------------------------------------------- Papierkorb

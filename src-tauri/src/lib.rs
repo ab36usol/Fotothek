@@ -14,6 +14,7 @@ pub mod ordner;
 pub mod papierkorb;
 pub mod protokoll;
 pub mod schlagwoerter;
+pub mod sicherung;
 pub mod sortierung;
 pub mod suche;
 pub mod vorschau;
@@ -323,6 +324,33 @@ fn album_titelfoto_setzen(zustand: State<'_, Zustand>, album: i64, foto: Option<
 }
 
 // ---------------------------------------------------------------------------
+// Einstellungen
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize)]
+struct EinstellungenInfo {
+    /// Ordner der Bibliothek
+    bibliothek: String,
+    /// Wohin zuletzt gesichert wurde
+    sicherung_ziel: Option<String>,
+    /// Wann zuletzt gesichert wurde (Ortszeit)
+    sicherung_zuletzt: Option<String>,
+    /// Nur beim Entwickeln: Bibliothek fest vorgegeben (Speicherort ändern wirkt erst ohne Vorgabe)
+    vorgegeben: bool,
+}
+
+#[tauri::command]
+fn einstellungen_info(zustand: State<'_, Zustand>) -> Result<EinstellungenInfo, Fehler> {
+    let bib = &zustand.kern()?.bib;
+    Ok(EinstellungenInfo {
+        bibliothek: bib.wurzel().to_string_lossy().into_owned(),
+        sicherung_ziel: bib.einstellung(sicherung::ZIEL)?,
+        sicherung_zuletzt: bib.einstellung(sicherung::ZULETZT)?,
+        vorgegeben: cfg!(debug_assertions) && std::env::var_os("FOTOTHEK_BIBLIOTHEK").is_some(),
+    })
+}
+
+// ---------------------------------------------------------------------------
 // Papierkorb
 // ---------------------------------------------------------------------------
 
@@ -544,7 +572,8 @@ pub fn run() {
             aus_papierkorb,
             papierkorb,
             papierkorb_anzahl,
-            papierkorb_leeren
+            papierkorb_leeren,
+            einstellungen_info
         ])
         .run(tauri::generate_context!())
         .expect("Fotothek konnte nicht starten");

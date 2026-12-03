@@ -35,6 +35,7 @@
   import Funnel from "@lucide/svelte/icons/funnel";
   import FunnelX from "@lucide/svelte/icons/funnel-x";
   import Undo2 from "@lucide/svelte/icons/undo-2";
+  import Settings from "@lucide/svelte/icons/settings";
 
   import Knopf from "./components/Knopf.svelte";
   import FotoRaster from "./components/FotoRaster.svelte";
@@ -46,6 +47,9 @@
   import UnteralbenLeiste from "./components/UnteralbenLeiste.svelte";
   import SchlagwortUebersicht from "./components/SchlagwortUebersicht.svelte";
   import SuchTreffer from "./components/SuchTreffer.svelte";
+  import Einstellungen from "./components/Einstellungen.svelte";
+  import Begruessung from "./components/Begruessung.svelte";
+  import { aussehen } from "./lib/aussehen.svelte";
   import type { Album } from "./lib/api";
   import { albumZiehen } from "./lib/albumZiehen.svelte";
   import { zustand } from "./lib/zustand.svelte";
@@ -61,7 +65,9 @@
   const BILD_ENDUNGEN = ["jpg", "jpeg", "jpe", "png", "webp", "gif"];
 
   onMount(() => {
-    zustand.start();
+    zustand.start().then(() => {
+      if (!aussehen.begruesst && !zustand.startFehler) zustand.begruessung = true;
+    });
     let aufheben: (() => void) | undefined;
     getCurrentWebview()
       .onDragDropEvent((e) => {
@@ -233,6 +239,7 @@
       zustand.schlagwortDialog ||
       zustand.filterDialog ||
       zustand.ordnerFrage ||
+      zustand.begruessung ||
       zustand.grossansicht !== null
     )
       return;
@@ -286,6 +293,7 @@
     if (zustand.ansicht.art === "schlagwort") return zustand.aktuellesSchlagwort?.name ?? "";
     if (zustand.ansicht.art === "suche") return T.suche.titel(zustand.suchtext.trim());
     if (zustand.ansicht.art === "papierkorb") return T.navigation.papierkorb;
+    if (zustand.ansicht.art === "einstellungen") return T.navigation.einstellungen;
     return T.navigation.alleFotos;
   });
 
@@ -498,6 +506,16 @@
         <span class="eintrag-name">{T.navigation.papierkorb}</span>
         {#if zustand.papierkorbAnzahl > 0}<span class="zaehler">{zustand.papierkorbAnzahl.toLocaleString("de-DE")}</span>{/if}
       </button>
+      <button
+        type="button"
+        class="bereich"
+        class:aktiv={zustand.ansicht.art === "einstellungen"}
+        aria-current={zustand.ansicht.art === "einstellungen" ? "page" : undefined}
+        onclick={() => zustand.zeigen({ art: "einstellungen" })}
+      >
+        <Settings size={26} aria-hidden={true} />
+        <span class="eintrag-name">{T.navigation.einstellungen}</span>
+      </button>
     </div>
   </nav>
 
@@ -686,6 +704,8 @@
         {/if}
       {:else if zustand.ansicht.art === "schlagwoerter"}
         <SchlagwortUebersicht />
+      {:else if zustand.ansicht.art === "einstellungen"}
+        <Einstellungen />
       {:else if imPapierkorb}
         {#if !zustand.papierkorbGeladen}
           <!-- lädt -->
@@ -804,6 +824,9 @@
 {/if}
 
 <Dialoge />
+{#if zustand.begruessung}
+  <Begruessung />
+{/if}
 <Meldungen />
 
 <style>

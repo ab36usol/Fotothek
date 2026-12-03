@@ -27,6 +27,7 @@ export const T = {
     sucheBeschriftung: "Fotos suchen – nach Album, Schlagwort, Monat, Jahr oder Kamera",
     sucheLeeren: "Suche leeren",
     papierkorb: "Papierkorb",
+    einstellungen: "Einstellungen",
   },
 
   knoepfe: {
@@ -160,6 +161,46 @@ export const T = {
     } as Record<string, { name: string; normal: string; umgekehrt: string }>,
     fehlendHinweis: "Fotos ohne diese Angabe stehen am Ende.",
     textAlle: "Gilt für „Alle Fotos“, die Favoriten, die Schlagwörter und die Suche.",
+  },
+
+  einstellungen: {
+    schrift: "Schriftgröße",
+    schriftText: "Wie groß sollen Schrift und Knöpfe sein?",
+    schriftgroessen: { normal: "Normal", gross: "Groß", sehrgross: "Sehr groß" } as Record<string, string>,
+    farben: "Farben",
+    farbenText: "Hell oder dunkel?",
+    themen: { system: "Wie Windows", hell: "Hell", dunkel: "Dunkel" } as Record<string, string>,
+    themenInfo: {
+      system: "folgt der Einstellung von Windows",
+      hell: "dunkle Schrift auf hellem Grund",
+      dunkel: "helle Schrift auf dunklem Grund",
+    } as Record<string, string>,
+    speicherort: "Speicherort",
+    speicherortText: "Hier liegen Ihre Fotos und alles, was die Fotothek sich merkt:",
+    hilfe: "Hilfe",
+    begruessungZeigen: "Begrüßung noch einmal zeigen",
+    probe: "Aa",
+  },
+
+  begruessung: {
+    schritt: (nr: number, von: number) => `Schritt ${nr} von ${von}`,
+    weiter: "Weiter",
+    zurueck: "Zurück",
+    los: "Los geht's",
+    titel1: "Willkommen in Ihrer Fotothek",
+    text1:
+      "Hier sehen Sie alle Ihre Fotos auf einen Blick. Sie können sie in Alben ordnen, mit Schlagwörtern schnell wiederfinden und Lieblingsfotos mit einem Herz markieren.",
+    titel2: "So kommen Ihre Fotos hinein",
+    wege: [
+      { titel: "Fotos hinzufügen", text: "einzelne Fotos auswählen" },
+      { titel: "Ordner hinzufügen", text: "einen ganzen Ordner auf einmal, zum Beispiel vom USB-Stick" },
+      { titel: "Hineinziehen", text: "Fotos oder Ordner mit der Maus in das Fenster ziehen" },
+    ],
+    text2: "Ihre Originale bleiben, wo sie sind, und werden nie verändert.",
+    titel3: "Ihre Fotos bleiben bei Ihnen",
+    text3:
+      "Die Fotothek verbindet sich nie mit dem Internet. Niemand außer Ihnen sieht Ihre Fotos. Sie liegen in diesem Ordner:",
+    text3schrift: "Ist Ihnen die Schrift zu klein? Hier können Sie sie gleich größer stellen (auch später unter „Einstellungen“):",
   },
 
   papierkorb: {

@@ -5,6 +5,10 @@ import "./app.css";
 
 import { mount } from "svelte";
 import App from "./App.svelte";
+import { aussehen } from "./lib/aussehen.svelte";
+
+// Schriftgröße und Farben sofort anwenden (kein Flackern beim Start)
+aussehen.anwenden();
 
 // Kein Rechtsklick-Menü des Browsers (es enthielte unpassende Einträge wie „Neu laden“).
 window.addEventListener("contextmenu", (e) => e.preventDefault());
