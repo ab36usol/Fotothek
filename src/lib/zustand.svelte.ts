@@ -34,7 +34,8 @@ export type Ansicht =
   | { art: "favoriten" }
   | { art: "schlagwoerter" }
   | { art: "schlagwort"; id: number }
-  | { art: "suche" };
+  | { art: "suche" }
+  | { art: "papierkorb" };
 
 const KEIN_FILTER: Filter = { kamera: null, objektiv: null, sterne_min: null, brennweite: null };
 
@@ -140,6 +141,9 @@ class Zustand {
   abfrageFotos = $state<FotoKurz[]>([]);
   abfrageGeladen = $state(false);
   private abfrageNr = 0;
+  papierkorbFotos = $state<FotoKurz[]>([]);
+  papierkorbGeladen = $state(false);
+  papierkorbAnzahl = $state(0);
   private suchTimer: ReturnType<typeof setTimeout> | undefined;
   /** Album, für das „Verschieben“ offen ist */
   verschiebenDialog = $state<number | null>(null);
@@ -165,7 +169,15 @@ class Zustand {
   );
 
   /** Fotos der aktuellen Ansicht (für Raster und Großansicht) */
-  sichtbareFotos = $derived(this.ansicht.art === "album" ? this.albumFotos : this.brauchtAbfrage ? this.abfrageFotos : this.fotos);
+  sichtbareFotos = $derived(
+    this.ansicht.art === "album"
+      ? this.albumFotos
+      : this.ansicht.art === "papierkorb"
+        ? this.papierkorbFotos
+        : this.brauchtAbfrage
+          ? this.abfrageFotos
+          : this.fotos,
+  );
 
   /** Ansicht mit Filter- und Sortierknöpfen */
   hatFilter = $derived(["alle", "favoriten", "schlagwort", "suche"].includes(this.ansicht.art));
@@ -263,6 +275,7 @@ class Zustand {
         this.albenLaden(),
         this.schlagwoerterLaden(),
         api.alleSortierung().then((s) => (this.alleSortierung = s)),
+        api.papierkorbAnzahl().then((n) => (this.papierkorbAnzahl = n)),
       ]);
       await this.abfrageLaden(); // falls „Alle Fotos“ anders sortiert ist
       this.geladen = true;
@@ -290,6 +303,7 @@ class Zustand {
     this.fotos = this.mitBekanntenVorschauen(this.fotos);
     if (this.ansicht.art === "album") this.albumFotos = this.mitBekanntenVorschauen(this.albumFotos);
     if (this.abfrageFotos.length > 0) this.abfrageFotos = this.mitBekanntenVorschauen(this.abfrageFotos);
+    if (this.papierkorbFotos.length > 0) this.papierkorbFotos = this.mitBekanntenVorschauen(this.papierkorbFotos);
     if (this.alben.some((a) => a.titelfoto !== null && this.vorschauBekannt.has(a.titelfoto) && a.titel_v === 0)) {
       this.alben = this.alben.map((a) =>
         a.titelfoto !== null && this.vorschauBekannt.has(a.titelfoto) ? { ...a, titel_v: this.vorschauBekannt.get(a.titelfoto)! } : a,
@@ -318,7 +332,125 @@ class Zustand {
       this.albumLaden(ansicht.id);
     }
     if (ansicht.art === "schlagwoerter" || ansicht.art === "schlagwort") this.schlagwoerterLaden().catch((e) => this.fehlerMelden(e));
+    if (ansicht.art === "papierkorb") {
+      this.papierkorbGeladen = false;
+      this.papierkorbFotos = [];
+      this.papierkorbLaden();
+    }
     this.abfrageLaden();
+  }
+
+  // ---------------------------------------------------------------- Papierkorb
+
+  private async papierkorbLaden() {
+    try {
+      const liste = await api.papierkorb();
+      this.papierkorbAnzahl = liste.length;
+      if (this.ansicht.art !== "papierkorb") return;
+      this.papierkorbFotos = this.mitBekanntenVorschauen(liste);
+      this.papierkorbGeladen = true;
+      this.grossansichtBegrenzen();
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+  }
+
+  /** Großansicht nach dem Verschwinden von Fotos im gültigen Bereich halten */
+  private grossansichtBegrenzen() {
+    if (this.grossansicht === null) return;
+    const n = this.sichtbareFotos.length;
+    if (n === 0) this.grossansicht = null;
+    else if (this.grossansicht >= n) this.grossansicht = n - 1;
+  }
+
+  /** Nach Papierkorb-Änderungen: alle betroffenen Listen neu laden */
+  private async nachPapierkorb() {
+    this.albenStand++;
+    this.schlagwortStand++;
+    await Promise.all([
+      this.listeLaden(),
+      this.albenLaden(),
+      this.schlagwoerterLaden(),
+      this.ansicht.art === "album" ? this.albumLaden(this.ansicht.id) : Promise.resolve(),
+      this.ansicht.art === "papierkorb" ? this.papierkorbLaden() : api.papierkorbAnzahl().then((n) => (this.papierkorbAnzahl = n)),
+      this.abfrageLaden(),
+    ]).catch((e) => this.fehlerMelden(e));
+    this.grossansichtBegrenzen();
+  }
+
+  /** Fotos in den Papierkorb legen (mit Rückfrage und „Rückgängig“). Liefert true, wenn es geschehen ist. */
+  async inPapierkorb(fotos: number[]): Promise<boolean> {
+    if (fotos.length === 0) return false;
+    const ja = await this.fragen({
+      titel: T.papierkorb.frage(fotos.length),
+      text: T.papierkorb.frageText,
+      ja: T.knoepfe.inPapierkorb,
+    });
+    if (!ja) return false;
+    let weg: number[];
+    try {
+      weg = await api.inPapierkorb(fotos);
+    } catch (e) {
+      this.fehlerMelden(e);
+      return false;
+    }
+    // Sofort ausblenden, dann alles neu laden
+    const s = new Set(weg);
+    this.fotos = this.fotos.filter((f) => !s.has(f.id));
+    this.albumFotos = this.albumFotos.filter((f) => !s.has(f.id));
+    this.abfrageFotos = this.abfrageFotos.filter((f) => !s.has(f.id));
+    if (this.auswahl !== null) this.auswahl = new Set();
+    this.grossansichtBegrenzen();
+    await this.nachPapierkorb();
+    this.melden([T.papierkorb.hineingelegt(weg.length)], "info", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: async () => {
+        try {
+          const n = await api.ausPapierkorb(weg);
+          await this.nachPapierkorb();
+          this.melden([T.papierkorb.zurueckgeholt(n)], "erfolg", 4000);
+        } catch (e) {
+          this.fehlerMelden(e);
+        }
+      },
+    });
+    return true;
+  }
+
+  /** Fotos aus dem Papierkorb zurückholen */
+  async ausPapierkorb(fotos: number[]) {
+    if (fotos.length === 0) return;
+    try {
+      const n = await api.ausPapierkorb(fotos);
+      if (this.auswahl !== null) this.auswahl = new Set();
+      await this.nachPapierkorb();
+      this.melden([T.papierkorb.zurueckgeholt(n)], "erfolg", 5000);
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+  }
+
+  /** Endgültig löschen: alle im Papierkorb (null) oder nur die angegebenen – mit deutlicher Rückfrage */
+  async papierkorbLeeren(fotos: number[] | null) {
+    const anzahl = fotos?.length ?? this.papierkorbAnzahl;
+    if (anzahl === 0) return;
+    const ja = await this.fragen({
+      titel: fotos === null ? T.papierkorb.leerenFrage : T.papierkorb.loeschenFrage(anzahl),
+      text: T.papierkorb.leerenText(anzahl),
+      ja: T.knoepfe.endgueltigLoeschen,
+    });
+    if (!ja) return;
+    try {
+      const e = await api.papierkorbLeeren(fotos);
+      if (this.auswahl !== null) this.auswahl = new Set();
+      await this.nachPapierkorb();
+      const zeilen: string[] = [];
+      if (e.geloescht > 0) zeilen.push(T.papierkorb.geloescht(e.geloescht));
+      if (e.fehlgeschlagen > 0) zeilen.push(T.papierkorb.fehlgeschlagen(e.fehlgeschlagen));
+      if (zeilen.length > 0) this.melden(zeilen, e.fehlgeschlagen > 0 ? "warnung" : "erfolg", e.fehlgeschlagen > 0 ? 0 : 6000);
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
   }
 
   /** Fotos für Favoriten, Schlagwort, Suche oder gefilterte „Alle Fotos“ laden */
@@ -934,6 +1066,11 @@ class Zustand {
     await this.listeLaden();
     // Neue Fotos können Schlagwörter aus der Datei mitbringen
     await this.schlagwoerterLaden().catch((e) => console.error(e));
+    if (ergebnis.aus_papierkorb > 0) {
+      this.albenStand++;
+      await this.albenLaden().catch((e) => console.error(e));
+      this.papierkorbAnzahl = await api.papierkorbAnzahl().catch(() => this.papierkorbAnzahl);
+    }
     await this.abfrageLaden();
     if (album !== null || ergebnis.ordner) {
       await this.albenAktualisieren();
@@ -949,6 +1086,7 @@ class Zustand {
     let aktion: Meldung["aktion"];
     if (e.hinzugefuegt > 0) zeilen.push(T.ergebnis.hinzugefuegt(e.hinzugefuegt));
     if (e.schon_vorhanden > 0) zeilen.push(T.ergebnis.schonVorhanden(e.schon_vorhanden));
+    if (e.aus_papierkorb > 0) zeilen.push(T.papierkorb.ausPapierkorb(e.aus_papierkorb));
     if (album !== null && e.album && e.album.neu + e.album.schon_drin > 0) zeilen.push(T.alben.imAlbum(this.albumName(album)));
     const ziel = e.ordner?.album ?? null;
     if (e.ordner && e.ordner.fotos > 0 && ziel !== null) {

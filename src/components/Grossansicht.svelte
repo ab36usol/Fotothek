@@ -14,6 +14,8 @@
   import Heart from "@lucide/svelte/icons/heart";
   import Tag from "@lucide/svelte/icons/tag";
   import Tags from "@lucide/svelte/icons/tags";
+  import Trash from "@lucide/svelte/icons/trash";
+  import Undo2 from "@lucide/svelte/icons/undo-2";
   import { zustand } from "../lib/zustand.svelte";
   import FotoDetailsBereich from "./FotoDetailsBereich.svelte";
   import { kurzzeile } from "../lib/kamera";
@@ -138,8 +140,14 @@
     if (album && foto) zustand.ausAlbumEntfernen(album.id, [foto.id]);
   }
 
+  const imPapierkorb = $derived(zustand.ansicht.art === "papierkorb");
+
   function herz() {
-    if (foto) zustand.favoritSetzen([foto.id], !foto.fav);
+    if (foto && !imPapierkorb) zustand.favoritSetzen([foto.id], !foto.fav);
+  }
+
+  function inPapierkorb() {
+    if (foto) zustand.inPapierkorb([foto.id]);
   }
 
   function schlagwoerter() {
@@ -147,7 +155,11 @@
   }
 
   function taste(e: KeyboardEvent) {
-    if (e.key === "Delete" && album && !vollbild) ausAlbum();
+    if (e.key === "Delete" && !vollbild) {
+      if (album) ausAlbum();
+      else if (imPapierkorb && foto) zustand.papierkorbLeeren([foto.id]);
+      else inPapierkorb();
+    }
     else if (e.key === "ArrowLeft") zurueck();
     else if (e.key === "ArrowRight") weiter();
     else if (e.key === "Escape") {
@@ -217,6 +229,14 @@
         </button>
       </div>
       <div class="gruppe rechts-oben">
+        {#if imPapierkorb}
+          <button type="button" class="knopf" onclick={() => foto && zustand.ausPapierkorb([foto.id])}>
+            <Undo2 size={26} aria-hidden={true} /><span>{T.knoepfe.zurueckholen}</span>
+          </button>
+          <button type="button" class="knopf gefahr" onclick={() => foto && zustand.papierkorbLeeren([foto.id])}>
+            <Trash size={26} aria-hidden={true} /><span>{T.knoepfe.endgueltigLoeschen}</span>
+          </button>
+        {:else}
         <button type="button" class="knopf herz" class:an={foto?.fav} aria-pressed={foto?.fav ?? false} onclick={herz}>
           <Heart size={26} fill={foto?.fav ? "currentColor" : "none"} aria-hidden={true} /><span>{foto?.fav ? T.favoriten.herzAn : T.favoriten.herzAus}</span>
         </button>
@@ -232,6 +252,10 @@
           >
             <ImageUp size={26} aria-hidden={true} /><span>{istTitelbild ? T.alben.titelbild : T.knoepfe.alsTitelbild}</span>
           </button>
+        {/if}
+        <button type="button" class="knopf" onclick={inPapierkorb}>
+          <Trash size={26} aria-hidden={true} /><span>{T.knoepfe.inPapierkorb}</span>
+        </button>
         {/if}
         <span class="position">{T.grossansicht.position(index + 1, fotos.length)}</span>
       </div>
@@ -307,12 +331,14 @@
         {/if}
       {/if}
     </div>
-    <button type="button" class="knopf" onclick={schlagwoerter}>
-      <Tags size={26} aria-hidden={true} /><span>{T.knoepfe.schlagwoerter}</span>
-    </button>
-    <button type="button" class="knopf" onclick={zuAlbum}>
-      <ListPlus size={26} aria-hidden={true} /><span>{T.knoepfe.zuAlbum}</span>
-    </button>
+    {#if !imPapierkorb}
+      <button type="button" class="knopf" onclick={schlagwoerter}>
+        <Tags size={26} aria-hidden={true} /><span>{T.knoepfe.schlagwoerter}</span>
+      </button>
+      <button type="button" class="knopf" onclick={zuAlbum}>
+        <ListPlus size={26} aria-hidden={true} /><span>{T.knoepfe.zuAlbum}</span>
+      </button>
+    {/if}
     <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
       <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>
     </button>
@@ -357,6 +383,10 @@
     font-weight: 700;
     cursor: pointer;
     touch-action: manipulation;
+  }
+  .knopf.gefahr {
+    border-color: #ff8a80;
+    color: #ffb4ab;
   }
   .herz.an {
     border-color: #ff4d6d;

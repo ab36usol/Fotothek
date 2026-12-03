@@ -34,6 +34,7 @@
   import SearchX from "@lucide/svelte/icons/search-x";
   import Funnel from "@lucide/svelte/icons/funnel";
   import FunnelX from "@lucide/svelte/icons/funnel-x";
+  import Undo2 from "@lucide/svelte/icons/undo-2";
 
   import Knopf from "./components/Knopf.svelte";
   import FotoRaster from "./components/FotoRaster.svelte";
@@ -253,12 +254,17 @@
     } else if (e.key === "Delete" && zustand.aktuellesAlbum && zustand.auswahl !== null && auswahlAnzahl > 0) {
       e.preventDefault();
       zustand.ausAlbumEntfernen(zustand.aktuellesAlbum.id, gewaehlteIds());
+    } else if (e.key === "Delete" && zustand.auswahl !== null && auswahlAnzahl > 0 && zielAlbum === null) {
+      e.preventDefault();
+      if (imPapierkorb) zustand.papierkorbLeeren(gewaehlteIds());
+      else zustand.inPapierkorb(gewaehlteIds());
     }
   }
 
   const beschaeftigt = $derived(zustand.hinzufuegen !== null);
   const album = $derived(zustand.aktuellesAlbum);
   const imAlbum = $derived(zustand.ansicht.art === "album");
+  const imPapierkorb = $derived(zustand.ansicht.art === "papierkorb");
   const auswahlModus = $derived(zustand.auswahl !== null);
   const zielAlbum = $derived(zustand.auswahlFuer !== null ? zustand.albumName(zustand.auswahlFuer) : null);
   const elternAlbum = $derived(album?.eltern != null ? zustand.alben.find((a) => a.id === album.eltern) ?? null : null);
@@ -279,6 +285,7 @@
     if (zustand.ansicht.art === "schlagwoerter") return T.navigation.schlagwoerter;
     if (zustand.ansicht.art === "schlagwort") return zustand.aktuellesSchlagwort?.name ?? "";
     if (zustand.ansicht.art === "suche") return T.suche.titel(zustand.suchtext.trim());
+    if (zustand.ansicht.art === "papierkorb") return T.navigation.papierkorb;
     return T.navigation.alleFotos;
   });
 
@@ -299,6 +306,8 @@
       }
       return teile.join(" · ");
     }
+    if (zustand.ansicht.art === "papierkorb")
+      return zustand.papierkorbGeladen && zustand.papierkorbFotos.length > 0 ? mehrzahl(zustand.papierkorbFotos.length, "Foto", "Fotos") : null;
     if (zustand.ansicht.art === "schlagwoerter")
       return zustand.schlagwoerter.length > 0 ? mehrzahl(zustand.schlagwoerter.length, "Schlagwort", "Schlagwörter") : null;
     if (zustand.hatFilter) {
@@ -333,7 +342,15 @@
   /** Knöpfe für Ansichten mit Filter (Alle Fotos, Favoriten, Schlagwort, Suche) */
   const hatFotos = $derived(zustand.sichtbareFotos.length > 0);
 
-  const hinweis = $derived(auswahlModus ? T.auswahl.hinweis : zustand.sortieren ? T.sortieren.hinweis : null);
+  const hinweis = $derived(
+    auswahlModus
+      ? T.auswahl.hinweis
+      : zustand.sortieren
+        ? T.sortieren.hinweis
+        : imPapierkorb && zustand.papierkorbFotos.length > 0
+          ? T.papierkorb.hinweis
+          : null,
+  );
 </script>
 
 <svelte:window onkeydown={taste} />
@@ -469,6 +486,19 @@
         {@render albumZweig(zustand.kinder(null), 0)}
       </ul>
     {/if}
+    <div class="leiste-unten">
+      <button
+        type="button"
+        class="bereich"
+        class:aktiv={imPapierkorb}
+        aria-current={imPapierkorb ? "page" : undefined}
+        onclick={() => zustand.zeigen({ art: "papierkorb" })}
+      >
+        <Trash size={26} aria-hidden={true} />
+        <span class="eintrag-name">{T.navigation.papierkorb}</span>
+        {#if zustand.papierkorbAnzahl > 0}<span class="zaehler">{zustand.papierkorbAnzahl.toLocaleString("de-DE")}</span>{/if}
+      </button>
+    </div>
   </nav>
 
   <main class="inhalt">
@@ -496,18 +526,24 @@
           <Knopf symbol={ImagePlus} text={T.knoepfe.vomComputer} onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
           <Knopf symbol={X} text={T.knoepfe.abbrechen} onclick={() => zustand.auswahlBeenden()} />
         {:else if auswahlModus}
-          {#if imAlbum && album}
-            <Knopf symbol={FolderMinus} text={T.knoepfe.ausAlbumEntfernen} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.ausAlbumEntfernen(album.id, gewaehlteIds())} />
-            <Knopf symbol={ImageUp} text={T.knoepfe.alsTitelbild} deaktiviert={auswahlAnzahl !== 1} onclick={titelbildAusAuswahl} />
+          {#if imPapierkorb}
+            <Knopf symbol={Undo2} text={T.knoepfe.zurueckholen} art="haupt" deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.ausPapierkorb(gewaehlteIds())} />
+            <Knopf symbol={Trash} text={T.knoepfe.endgueltigLoeschen} art="gefahr" deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.papierkorbLeeren(gewaehlteIds())} />
+          {:else}
+            {#if imAlbum && album}
+              <Knopf symbol={FolderMinus} text={T.knoepfe.ausAlbumEntfernen} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.ausAlbumEntfernen(album.id, gewaehlteIds())} />
+              <Knopf symbol={ImageUp} text={T.knoepfe.alsTitelbild} deaktiviert={auswahlAnzahl !== 1} onclick={titelbildAusAuswahl} />
+            {/if}
+            <Knopf symbol={ListPlus} text={T.knoepfe.zuAlbum} art="haupt" deaktiviert={auswahlAnzahl === 0} onclick={zuAlbumDialog} />
+            <Knopf
+              symbol={auswahlAlleFav ? HeartOff : Heart}
+              text={auswahlAlleFav ? T.knoepfe.favoritAus : T.knoepfe.favoritAn}
+              deaktiviert={auswahlAnzahl === 0}
+              onclick={herzFuerAuswahl}
+            />
+            <Knopf symbol={Tags} text={T.knoepfe.schlagwoerter} deaktiviert={auswahlAnzahl === 0} onclick={schlagwoerterFuerAuswahl} />
+            <Knopf symbol={Trash} text={T.knoepfe.inPapierkorb} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.inPapierkorb(gewaehlteIds())} />
           {/if}
-          <Knopf symbol={ListPlus} text={T.knoepfe.zuAlbum} art="haupt" deaktiviert={auswahlAnzahl === 0} onclick={zuAlbumDialog} />
-          <Knopf
-            symbol={auswahlAlleFav ? HeartOff : Heart}
-            text={auswahlAlleFav ? T.knoepfe.favoritAus : T.knoepfe.favoritAn}
-            deaktiviert={auswahlAnzahl === 0}
-            onclick={herzFuerAuswahl}
-          />
-          <Knopf symbol={Tags} text={T.knoepfe.schlagwoerter} deaktiviert={auswahlAnzahl === 0} onclick={schlagwoerterFuerAuswahl} />
           <Knopf symbol={CheckCheck} text={alleGewaehlt ? T.knoepfe.auswahlAufheben : T.knoepfe.alleAuswaehlen} onclick={alleUmschalten} />
           <Knopf symbol={Check} text={T.knoepfe.fertig} onclick={() => zustand.auswahlBeenden()} />
         {:else if zustand.sortieren}
@@ -546,6 +582,12 @@
           <Knopf symbol={FolderInput} text={T.knoepfe.verschieben} onclick={() => (zustand.verschiebenDialog = album.id)} />
           <Knopf symbol={Pencil} text={T.knoepfe.umbenennen} onclick={() => zustand.albumUmbenennen(album.id)} />
           <Knopf symbol={Trash} text={T.knoepfe.albumLoeschen} onclick={() => zustand.albumLoeschen(album.id)} />
+        {:else if imPapierkorb}
+          {#if zustand.papierkorbFotos.length > 0}
+            <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
+            <Knopf symbol={Undo2} text={T.knoepfe.alleZurueckholen} onclick={() => zustand.ausPapierkorb(zustand.papierkorbFotos.map((f) => f.id))} />
+            <Knopf symbol={Trash} text={T.knoepfe.papierkorbLeeren} art="gefahr" onclick={() => zustand.papierkorbLeeren(null)} />
+          {/if}
         {:else if zustand.hatFilter}
           {#if hatFotos}
             <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
@@ -644,6 +686,28 @@
         {/if}
       {:else if zustand.ansicht.art === "schlagwoerter"}
         <SchlagwortUebersicht />
+      {:else if imPapierkorb}
+        {#if !zustand.papierkorbGeladen}
+          <!-- lädt -->
+        {:else if zustand.papierkorbFotos.length === 0}
+          <div class="leer">
+            <Trash size={96} aria-hidden={true} strokeWidth={1.5} />
+            <h2>{T.papierkorb.leerTitel}</h2>
+            <p>{T.papierkorb.leerText}</p>
+          </div>
+        {:else}
+          <FotoRaster
+            fotos={zustand.papierkorbFotos}
+            bind:fokus
+            beschriftung={T.navigation.papierkorb}
+            gruppieren={false}
+            auswahl={zustand.auswahl}
+            onauswaehlen={auswaehlen}
+            onalleauswaehlen={alleUmschalten}
+            onoeffnen={(i) => (zustand.grossansicht = i)}
+            onauswahlstarten={auswahlMitFoto}
+          />
+        {/if}
       {:else if zustand.ansicht.art === "alle" && zustand.fotos.length === 0}
         <div class="leer">
           <Images size={96} aria-hidden={true} strokeWidth={1.5} />
@@ -939,6 +1003,27 @@
   }
   .filterchip:hover {
     background: var(--hg-flaeche-stark);
+  }
+  .leiste-unten {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 2px solid var(--linie);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .zaehler {
+    min-width: 32px;
+    padding: 2px 8px;
+    border-radius: 14px;
+    background: var(--hg-flaeche-stark);
+    color: var(--text);
+    font-size: var(--schrift-klein);
+    text-align: center;
+  }
+  .bereich.aktiv .zaehler {
+    background: var(--akzent-text);
+    color: var(--akzent);
   }
   .unterliste {
     list-style: none;

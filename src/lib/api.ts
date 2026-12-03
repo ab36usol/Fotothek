@@ -214,6 +214,8 @@ export interface HinzufuegenErgebnis {
   nicht_unterstuetzt: number;
   nicht_lesbar: number;
   kein_platz: boolean;
+  /** Lagen im Papierkorb und sind durch das Hinzufügen wieder da */
+  aus_papierkorb: number;
   /** Nur wenn direkt in ein Album hinzugefügt wurde */
   album: ZuAlbenErgebnis | null;
   /** Nur wenn Ordner gleich in Alben einsortiert wurden */
@@ -297,6 +299,12 @@ export const api = {
   filterAuswahl: () => invoke<FilterAuswahl>("filter_auswahl"),
   alleSortierung: () => invoke<AlleSortierung>("alle_sortierung"),
   alleSortierungSetzen: (sortierung: AlleSortierung) => invoke<void>("alle_sortierung_setzen", { sortierung }),
+
+  inPapierkorb: (fotos: number[]) => invoke<number[]>("in_papierkorb", { fotos }),
+  ausPapierkorb: (fotos: number[]) => invoke<number>("aus_papierkorb", { fotos }),
+  papierkorb: () => invoke<FotoKurz[]>("papierkorb"),
+  papierkorbAnzahl: () => invoke<number>("papierkorb_anzahl"),
+  papierkorbLeeren: (fotos: number[] | null) => invoke<{ geloescht: number; fehlgeschlagen: number }>("papierkorb_leeren", { fotos }),
 };
 
 export const ereignisse = {

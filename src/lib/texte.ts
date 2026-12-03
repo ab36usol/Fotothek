@@ -26,6 +26,7 @@ export const T = {
     suchePlatzhalter: "Suchen …",
     sucheBeschriftung: "Fotos suchen – nach Album, Schlagwort, Monat, Jahr oder Kamera",
     sucheLeeren: "Suche leeren",
+    papierkorb: "Papierkorb",
   },
 
   knoepfe: {
@@ -72,6 +73,11 @@ export const T = {
     schlagwoerter: "Schlagwörter",
     alleSchlagwoerter: "Alle Schlagwörter",
     schlagwortLoeschen: "Schlagwort löschen",
+    inPapierkorb: "In den Papierkorb",
+    zurueckholen: "Zurückholen",
+    alleZurueckholen: "Alle zurückholen",
+    endgueltigLoeschen: "Endgültig löschen",
+    papierkorbLeeren: "Papierkorb leeren",
   },
 
   dialog: {
@@ -154,6 +160,32 @@ export const T = {
     } as Record<string, { name: string; normal: string; umgekehrt: string }>,
     fehlendHinweis: "Fotos ohne diese Angabe stehen am Ende.",
     textAlle: "Gilt für „Alle Fotos“, die Favoriten, die Schlagwörter und die Suche.",
+  },
+
+  papierkorb: {
+    hinweis:
+      "Fotos im Papierkorb sind überall ausgeblendet – auch in den Alben. Holen Sie sie zurück oder löschen Sie sie endgültig.",
+    leerTitel: "Der Papierkorb ist leer",
+    leerText: "Fotos, die Sie in den Papierkorb legen, landen hier. Sie können sie jederzeit zurückholen.",
+    frage: (n: number) => (n === 1 ? "Foto in den Papierkorb legen?" : `${n.toLocaleString("de-DE")} Fotos in den Papierkorb legen?`),
+    frageText:
+      "Die Fotos verschwinden aus „Alle Fotos“ und aus allen Alben. Im Papierkorb können Sie sie jederzeit zurückholen – dann sind sie auch wieder in ihren Alben.",
+    hineingelegt: (n: number) =>
+      n === 1 ? "1 Foto liegt jetzt im Papierkorb." : `${n.toLocaleString("de-DE")} Fotos liegen jetzt im Papierkorb.`,
+    zurueckgeholt: (n: number) => (n === 1 ? "1 Foto ist wieder da." : `${n.toLocaleString("de-DE")} Fotos sind wieder da.`),
+    leerenFrage: "Papierkorb leeren?",
+    loeschenFrage: (n: number) => (n === 1 ? "Dieses Foto endgültig löschen?" : `${n.toLocaleString("de-DE")} Fotos endgültig löschen?`),
+    leerenText: (n: number) =>
+      (n === 1 ? "1 Foto wird endgültig aus der Fotothek gelöscht. " : `${n.toLocaleString("de-DE")} Fotos werden endgültig aus der Fotothek gelöscht. `) +
+      "Das kann man nicht rückgängig machen. Dateien an ihrem ursprünglichen Ort (zum Beispiel auf dem USB-Stick) werden nicht angetastet.",
+    geloescht: (n: number) =>
+      n === 1 ? "1 Foto wurde endgültig gelöscht." : `${n.toLocaleString("de-DE")} Fotos wurden endgültig gelöscht.`,
+    fehlgeschlagen: (n: number) =>
+      n === 1
+        ? "1 Foto konnte gerade nicht gelöscht werden. Vielleicht ist es in einem anderen Programm geöffnet. Bitte versuchen Sie es später noch einmal."
+        : `${n.toLocaleString("de-DE")} Fotos konnten gerade nicht gelöscht werden. Vielleicht sind sie in einem anderen Programm geöffnet. Bitte versuchen Sie es später noch einmal.`,
+    ausPapierkorb: (n: number) =>
+      n === 1 ? "1 Foto lag im Papierkorb und ist wieder da." : `${n.toLocaleString("de-DE")} Fotos lagen im Papierkorb und sind wieder da.`,
   },
 
   ordner: {
