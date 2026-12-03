@@ -156,6 +156,30 @@ export const T = {
     textAlle: "Gilt für „Alle Fotos“, die Favoriten, die Schlagwörter und die Suche.",
   },
 
+  ordner: {
+    titelEins: (name: string) => `Fotos aus „${name}“ hinzufügen`,
+    titelMehrere: (n: number) => `Fotos aus ${n} Ordnern hinzufügen`,
+    gefunden: (fotos: number, unterordner: number) =>
+      (fotos === 1 ? "Hier ist 1 Foto" : `Hier sind ${fotos.toLocaleString("de-DE")} Fotos`) +
+      (unterordner === 0 ? "." : unterordner === 1 ? " (auch in 1 Unterordner)." : ` (auch in ${unterordner.toLocaleString("de-DE")} Unterordnern).`),
+    frage: "Sollen die Fotos gleich in ein Album?",
+    neu: "Ja, in ein neues Album",
+    neuMehrere: "Jeder Ordner wird ein eigenes Album mit dem Namen des Ordners.",
+    nameBeschriftung: "Name des Albums",
+    nameGibtEs: "Dieses Album gibt es schon. Die Fotos kommen dazu.",
+    vorhanden: "Ja, in ein vorhandenes Album",
+    vorhandenText: "Wählen Sie das Album:",
+    keineAlben: "Sie haben noch keine Alben.",
+    ohne: "Nein, nur hinzufügen",
+    ohneText: "Die Fotos erscheinen unter „Alle Fotos“.",
+    unteralben: "Unterordner als Unteralben anlegen",
+    beispiele: (namen: string[]) => `zum Beispiel ${namen.map((n) => `„${n}“`).join(", ")}`,
+    imAlbum: (name: string, mitUnter: boolean) =>
+      mitUnter ? `Die Fotos sind jetzt im Album „${name}“ und seinen Unteralben.` : `Die Fotos sind jetzt im Album „${name}“.`,
+    inAlben: "Jeder Ordner hat jetzt sein eigenes Album.",
+    albumOeffnen: "Album öffnen",
+  },
+
   favoriten: {
     leerTitel: "Noch keine Favoriten",
     leerText: "Klicken Sie bei einem Foto auf das Herz. Dann finden Sie es hier wieder.",

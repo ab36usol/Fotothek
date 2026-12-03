@@ -9,6 +9,8 @@ import {
   type Filter,
   type FotoKurz,
   type HinzufuegenErgebnis,
+  type OrdnerAlben,
+  type OrdnerInfo,
   type Schlagwort,
   type SchlagwortEintrag,
   type Sortierung,
@@ -74,6 +76,12 @@ export interface AlbumWahl {
   danach?: () => void;
 }
 
+/** Rückfrage beim Hinzufügen von Ordnern: in ein Album? (null = abgebrochen, "ohne" = ohne Album) */
+export interface OrdnerFrage {
+  ordner: OrdnerInfo[];
+  antwort: (plan: OrdnerAlben | "ohne" | null) => void;
+}
+
 /** Wie lange „Rückgängig“ angeboten wird */
 const RUECKGAENGIG_MS = 10000;
 
@@ -119,6 +127,7 @@ class Zustand {
   /** Fotos, deren Schlagwörter gerade bearbeitet werden */
   schlagwortDialog = $state<number[] | null>(null);
   filterDialog = $state(false);
+  ordnerFrage = $state<OrdnerFrage | null>(null);
 
   // ---- Schlagwörter, Favoriten, Suche, Filter ----
   schlagwoerter = $state<Schlagwort[]>([]);
@@ -883,10 +892,38 @@ class Zustand {
     if (pfade.length === 0) return;
     // Im offenen Album (oder bei der Auswahl für ein Album) landen neue Fotos gleich dort
     const album = this.ansicht.art === "album" ? this.ansicht.id : this.auswahlFuer;
+    // Ganze Ordner (außerhalb eines Albums): fragen, ob sie gleich in ein Album sollen
+    let plan: OrdnerAlben | null = null;
+    let ordnerAnzahl = 0;
+    if (album === null) {
+      if (this.hinzufuegen !== null) return; // läuft schon
+      this.hinzufuegen = { phase: "suchen", erledigt: 0, gesamt: 0 };
+      let ordner: OrdnerInfo[] = [];
+      try {
+        ordner = (await api.ordnerAnsehen(pfade)).filter((o) => o.fotos > 0);
+      } catch (e) {
+        console.error(e);
+      }
+      this.hinzufuegen = null;
+      ordnerAnzahl = ordner.length;
+      if (ordner.length > 0) {
+        const antwort = await new Promise<OrdnerAlben | "ohne" | null>((ok) => {
+          this.ordnerFrage = {
+            ordner,
+            antwort: (a) => {
+              this.ordnerFrage = null;
+              ok(a);
+            },
+          };
+        });
+        if (antwort === null) return; // abgebrochen
+        if (antwort !== "ohne") plan = antwort;
+      }
+    }
     this.hinzufuegen = { phase: "suchen", erledigt: 0, gesamt: 0 };
     let ergebnis: HinzufuegenErgebnis;
     try {
-      ergebnis = await api.fotosHinzufuegen(pfade, album);
+      ergebnis = await api.fotosHinzufuegen(pfade, album, plan);
     } catch (e) {
       console.error(e);
       this.hinzufuegen = null;
@@ -898,19 +935,29 @@ class Zustand {
     // Neue Fotos können Schlagwörter aus der Datei mitbringen
     await this.schlagwoerterLaden().catch((e) => console.error(e));
     await this.abfrageLaden();
-    if (album !== null) {
+    if (album !== null || ergebnis.ordner) {
       await this.albenAktualisieren();
       // Bei der Auswahl für ein Album direkt zurück ins Album
-      if (this.auswahlFuer === album) this.auswahlBeenden();
+      if (album !== null && this.auswahlFuer === album) this.auswahlBeenden();
     }
-    this.ergebnisMelden(ergebnis, album);
+    this.ergebnisMelden(ergebnis, album, plan?.ziel.art === "neu" && ordnerAnzahl > 1);
   }
 
-  private ergebnisMelden(e: HinzufuegenErgebnis, album: number | null) {
+  /** `jeOrdnerEinAlbum`: mehrere Ordner wurden zu eigenen Alben */
+  private ergebnisMelden(e: HinzufuegenErgebnis, album: number | null, jeOrdnerEinAlbum = false) {
     const zeilen: string[] = [];
+    let aktion: Meldung["aktion"];
     if (e.hinzugefuegt > 0) zeilen.push(T.ergebnis.hinzugefuegt(e.hinzugefuegt));
     if (e.schon_vorhanden > 0) zeilen.push(T.ergebnis.schonVorhanden(e.schon_vorhanden));
     if (album !== null && e.album && e.album.neu + e.album.schon_drin > 0) zeilen.push(T.alben.imAlbum(this.albumName(album)));
+    const ziel = e.ordner?.album ?? null;
+    if (e.ordner && e.ordner.fotos > 0 && ziel !== null) {
+      if (jeOrdnerEinAlbum) zeilen.push(T.ordner.inAlben);
+      else {
+        zeilen.push(T.ordner.imAlbum(this.albumName(ziel), this.kinder(ziel).length > 0));
+        aktion = { text: T.ordner.albumOeffnen, ausfuehren: () => this.zeigen({ art: "album", id: ziel }) };
+      }
+    }
     if (e.beschaedigt > 0) zeilen.push(T.ergebnis.beschaedigt(e.beschaedigt));
     if (e.nicht_lesbar > 0) zeilen.push(T.ergebnis.nichtLesbar(e.nicht_lesbar));
     if (e.nicht_unterstuetzt > 0) zeilen.push(T.ergebnis.nichtUnterstuetzt(e.nicht_unterstuetzt));
@@ -920,7 +967,7 @@ class Zustand {
     const problem = e.beschaedigt + e.nicht_lesbar + e.nicht_unterstuetzt > 0 || e.kein_platz;
     const art = problem ? "warnung" : e.hinzugefuegt > 0 ? "erfolg" : "info";
     // Bei Problemen bleibt die Meldung stehen, bis man sie gelesen hat.
-    this.melden(zeilen, art, problem ? 0 : 8000);
+    this.melden(zeilen, art, problem ? 0 : aktion ? 12000 : 8000, aktion);
   }
 
   // ---------------------------------------------------------------- Meldungen

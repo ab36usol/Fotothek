@@ -76,6 +76,10 @@ Umsetzung:
 - „Sortieren“ und „Filtern“ (Sterne, Kamera, Objektiv, Brennweitenbereich nach Kleinbild) für Alle Fotos, Favoriten,
   Schlagwörter und Suche; aktive Filter als Chips unter dem Kopf. Sortierung wird gemerkt (Tabelle `einstellungen`),
   Gruppen nach Monat/Tag nur bei Sortierung nach Datum. Logik in `suche.rs`, Tests in `tests/suche.rs`.
+- Nachtrag (Wunsch des Nutzers, 3.12.2026): Beim Hinzufügen ganzer Ordner (Knopf oder Hineinziehen, außerhalb eines
+  Albums) fragt ein Fenster „Sollen die Fotos gleich in ein Album?“: neues Album (Name = Ordnername, änderbar;
+  vorgewählt), vorhandenes Album oder ohne Album. Häkchen „Unterordner als Unteralben anlegen“ (vorgewählt).
+  Gibt es das Album an dieser Stelle schon, kommen die Fotos dazu. Logik in `ordner.rs`, Tests in `tests/ordner.rs`.
 Abweichung: Automatische Schlagwörter nur aus den Stichwörtern der Datei (XMP). Kamera und Objektiv werden nicht zu
 Schlagwörtern, sondern sind über „Filtern“ und das Suchfeld erreichbar (sonst wäre die Schlagwort-Liste voller Technik).
 

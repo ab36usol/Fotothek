@@ -216,6 +216,32 @@ export interface HinzufuegenErgebnis {
   kein_platz: boolean;
   /** Nur wenn direkt in ein Album hinzugefügt wurde */
   album: ZuAlbenErgebnis | null;
+  /** Nur wenn Ordner gleich in Alben einsortiert wurden */
+  ordner: OrdnerAlbenErgebnis | null;
+}
+
+/** Was in einem Ordner steckt (vor dem Hinzufügen) */
+export interface OrdnerInfo {
+  pfad: string;
+  name: string;
+  fotos: number;
+  /** Unterordner mit Fotos (beliebig tief) */
+  unterordner: number;
+  /** Einige Unterordner als Beispiel */
+  beispiele: string[];
+}
+
+export type OrdnerZiel = { art: "neu"; name: string | null } | { art: "vorhanden"; album: number };
+
+export interface OrdnerAlben {
+  ziel: OrdnerZiel;
+  unteralben: boolean;
+}
+
+export interface OrdnerAlbenErgebnis {
+  album: number | null;
+  alben_neu: number;
+  fotos: number;
 }
 
 export interface HinzufuegenFortschritt {
@@ -237,8 +263,9 @@ export const api = {
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
   alleKameradaten: (id: number) => invoke<Feld[]>("alle_kameradaten", { id }),
   histogramm: (id: number) => invoke<Histogramm>("histogramm", { id }),
-  fotosHinzufuegen: (pfade: string[], album: number | null = null) =>
-    invoke<HinzufuegenErgebnis>("fotos_hinzufuegen", { pfade, album }),
+  fotosHinzufuegen: (pfade: string[], album: number | null = null, ordnerAlben: OrdnerAlben | null = null) =>
+    invoke<HinzufuegenErgebnis>("fotos_hinzufuegen", { pfade, album, ordnerAlben }),
+  ordnerAnsehen: (pfade: string[]) => invoke<OrdnerInfo[]>("ordner_ansehen", { pfade }),
 
   alben: () => invoke<Album[]>("alben"),
   albumAnlegen: (name: string, eltern: number | null = null) => invoke<number>("album_anlegen", { name, eltern }),

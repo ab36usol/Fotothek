@@ -231,6 +231,7 @@
       zustand.verschiebenDialog !== null ||
       zustand.schlagwortDialog ||
       zustand.filterDialog ||
+      zustand.ordnerFrage ||
       zustand.grossansicht !== null
     )
       return;

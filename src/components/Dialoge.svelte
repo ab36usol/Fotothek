@@ -11,6 +11,7 @@
   import Knopf from "./Knopf.svelte";
   import SchlagwortDialog from "./SchlagwortDialog.svelte";
   import FilterDialog from "./FilterDialog.svelte";
+  import OrdnerDialog from "./OrdnerDialog.svelte";
   import { zustand } from "../lib/zustand.svelte";
   import { SORTIERUNGEN, vorschauAdresse, type Sortierung } from "../lib/api";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
@@ -340,6 +341,10 @@
 
 {#if zustand.filterDialog}
   <FilterDialog />
+{/if}
+
+{#if zustand.ordnerFrage}
+  <OrdnerDialog frage={zustand.ordnerFrage} />
 {/if}
 
 <style>
