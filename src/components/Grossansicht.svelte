@@ -1,0 +1,257 @@
+<script lang="ts">
+  // Großansicht: ein Foto bildschirmfüllend, blättern mit Pfeiltasten, Knöpfen oder Wischen; Esc schließt.
+  import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import X from "@lucide/svelte/icons/x";
+  import Calendar from "@lucide/svelte/icons/calendar";
+  import ImageOff from "@lucide/svelte/icons/image-off";
+  import { api, originalAdresse, vorschauAdresse, type FotoDetails, type FotoKurz } from "../lib/api";
+  import { datumLang } from "../lib/datum";
+  import { T } from "../lib/texte";
+
+  interface Props {
+    fotos: FotoKurz[];
+    index: number;
+    onschliessen: () => void;
+  }
+
+  let { fotos, index = $bindable(), onschliessen }: Props = $props();
+
+  const foto = $derived(fotos[index]);
+  let details = $state<FotoDetails | null>(null);
+  let geladen = $state(false);
+  let fehler = $state(false);
+  let wurzel: HTMLDivElement | undefined = $state();
+
+  $effect(() => {
+    const id = foto?.id;
+    if (id === undefined) return;
+    geladen = false;
+    fehler = false;
+    details = null;
+    api
+      .fotoDetails(id)
+      .then((d) => {
+        if (foto?.id === id) details = d;
+      })
+      .catch(() => {});
+  });
+
+  // Nachbarbilder vorladen, damit das Blättern sofort geht.
+  $effect(() => {
+    for (const n of [index - 1, index + 1]) {
+      if (n >= 0 && n < fotos.length) {
+        const img = new Image();
+        img.src = originalAdresse(fotos[n].id);
+      }
+    }
+  });
+
+  $effect(() => {
+    wurzel?.focus();
+  });
+
+  function zurueck() {
+    if (index > 0) index -= 1;
+  }
+  function weiter() {
+    if (index < fotos.length - 1) index += 1;
+  }
+
+  function taste(e: KeyboardEvent) {
+    if (e.key === "ArrowLeft") zurueck();
+    else if (e.key === "ArrowRight") weiter();
+    else if (e.key === "Escape") onschliessen();
+    else if (e.key === "Home") index = 0;
+    else if (e.key === "End") index = fotos.length - 1;
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  // Wischen (Touch oder gedrückte Maus)
+  let startX: number | null = null;
+  let startY = 0;
+  function zeigerRunter(e: PointerEvent) {
+    if (e.pointerType === "mouse") return; // mit der Maus nutzt man die Knöpfe
+    startX = e.clientX;
+    startY = e.clientY;
+  }
+  function zeigerHoch(e: PointerEvent) {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    startX = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) weiter();
+      else zurueck();
+    } else if (dy > 120 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+      onschliessen(); // nach unten wischen schließt, wie auf dem Handy
+    }
+  }
+</script>
+
+<div
+  class="grossansicht"
+  bind:this={wurzel}
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  aria-label={details ? datumLang(details.zeit) : T.programmName}
+  onkeydown={taste}
+>
+  <div class="oben">
+    <button type="button" class="knopf" onclick={onschliessen}>
+      <X size={28} aria-hidden={true} /><span>{T.knoepfe.schliessen}</span>
+    </button>
+    <span class="position">{T.grossansicht.position(index + 1, fotos.length)}</span>
+  </div>
+
+  <div class="buehne" onpointerdown={zeigerRunter} onpointerup={zeigerHoch} role="presentation">
+    {#if foto}
+      {#key foto.id}
+        {#if fehler}
+          <div class="fehler">
+            <ImageOff size={64} aria-hidden={true} />
+            <p>{T.grossansicht.nichtAnzeigbar}</p>
+          </div>
+        {:else}
+          {#if !geladen && foto.v === 1}
+            <img class="bild unscharf" src={vorschauAdresse(foto.id)} alt="" />
+          {/if}
+          <img
+            class="bild"
+            class:versteckt={!geladen}
+            src={originalAdresse(foto.id)}
+            alt={details ? datumLang(details.zeit) : ""}
+            onload={() => (geladen = true)}
+            onerror={() => (fehler = true)}
+          />
+        {/if}
+      {/key}
+    {/if}
+
+    <button type="button" class="pfeil links" onclick={zurueck} disabled={index === 0}>
+      <ChevronLeft size={40} aria-hidden={true} /><span>{T.knoepfe.vorheriges}</span>
+    </button>
+    <button type="button" class="pfeil rechts" onclick={weiter} disabled={index >= fotos.length - 1}>
+      <span>{T.knoepfe.naechstes}</span><ChevronRight size={40} aria-hidden={true} />
+    </button>
+  </div>
+
+  <div class="info">
+    {#if details}
+      <div class="zeile">
+        <Calendar size={26} aria-hidden={true} />
+        <span>
+          <strong>{datumLang(details.zeit)}</strong>
+          {#if !details.zeit_aus_aufnahme}
+            <span class="leise"> – {T.grossansicht.datumAusDatei}</span>
+          {/if}
+        </span>
+      </div>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .grossansicht {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    color: #fff;
+    outline: none;
+    --linie: #6b7280;
+  }
+  .oben {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+  }
+  .position {
+    font-size: var(--schrift);
+    color: #e5e7eb;
+  }
+  .knopf,
+  .pfeil {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--knopf-hoehe);
+    padding: 0 18px;
+    border-radius: var(--rundung);
+    border: 2px solid #9ca3af;
+    background: rgba(30, 30, 30, 0.85);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .knopf:hover,
+  .pfeil:hover:not(:disabled) {
+    background: rgba(70, 70, 70, 0.95);
+  }
+  .buehne {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y pinch-zoom;
+  }
+  .bild {
+    position: absolute;
+    max-width: calc(100% - 32px);
+    max-height: 100%;
+    object-fit: contain;
+    image-orientation: from-image;
+  }
+  .unscharf {
+    width: calc(100% - 32px);
+    height: 100%;
+    filter: blur(6px);
+  }
+  .versteckt {
+    opacity: 0;
+  }
+  .pfeil {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0 14px;
+  }
+  .pfeil:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .links {
+    left: 16px;
+  }
+  .rechts {
+    right: 16px;
+  }
+  .fehler {
+    text-align: center;
+    max-width: 520px;
+    font-size: var(--schrift-gross);
+  }
+  .info {
+    min-height: calc(64px * var(--schrift-faktor));
+    padding: 12px 24px 18px;
+    background: #111;
+    border-top: 1px solid #333;
+  }
+  .zeile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .leise {
+    color: #d1d5db;
+  }
+</style>

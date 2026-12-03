@@ -1,0 +1,123 @@
+/* Grundgestaltung: große Schrift, hoher Kontrast, große Trefferflächen. */
+
+:root {
+  /* Schriftgröße: wird später über die Einstellungen verändert (normal / groß / sehr groß). */
+  --schrift-faktor: 1;
+  --schrift: calc(18px * var(--schrift-faktor));
+  --schrift-klein: calc(16px * var(--schrift-faktor));
+  --schrift-gross: calc(22px * var(--schrift-faktor));
+  --schrift-titel: calc(28px * var(--schrift-faktor));
+
+  --knopf-hoehe: calc(52px * var(--schrift-faktor));
+  --rand: 16px;
+  --rundung: 12px;
+  --kachel: calc(168px * var(--schrift-faktor));
+  --abstand-kachel: 6px;
+  --leiste-breite: calc(240px * var(--schrift-faktor));
+
+  /* Helle Farben (Kontrast mindestens 4,5 : 1, meist 7 : 1) */
+  --hg: #ffffff;
+  --hg-flaeche: #f1f3f6;
+  --hg-flaeche-stark: #e2e6ec;
+  --text: #111418;
+  --text-leise: #3d4550;
+  --akzent: #0a4fbf;
+  --akzent-text: #ffffff;
+  --akzent-hell: #dce8fc;
+  --linie: #b9c0ca;
+  --fokus: #e05a00;
+  --gefahr: #b3261e;
+  --erfolg: #1b6e32;
+  --platzhalter: #dfe3e8;
+
+  color-scheme: light;
+  font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  font-size: var(--schrift);
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--hg);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-thema="hell"]) {
+    --hg: #121417;
+    --hg-flaeche: #1f2328;
+    --hg-flaeche-stark: #2c3138;
+    --text: #f3f5f7;
+    --text-leise: #c3cad3;
+    --akzent: #8ab4f8;
+    --akzent-text: #0b1a33;
+    --akzent-hell: #233752;
+    --linie: #59616c;
+    --fokus: #ffb36b;
+    --gefahr: #ff8a80;
+    --erfolg: #7fd492;
+    --platzhalter: #2a2f36;
+    color-scheme: dark;
+  }
+}
+
+:root[data-thema="dunkel"] {
+  --hg: #121417;
+  --hg-flaeche: #1f2328;
+  --hg-flaeche-stark: #2c3138;
+  --text: #f3f5f7;
+  --text-leise: #c3cad3;
+  --akzent: #8ab4f8;
+  --akzent-text: #0b1a33;
+  --akzent-hell: #233752;
+  --linie: #59616c;
+  --fokus: #ffb36b;
+  --gefahr: #ff8a80;
+  --erfolg: #7fd492;
+  --platzhalter: #2a2f36;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Gut sichtbarer Tastatur-Fokus überall */
+:focus-visible {
+  outline: 4px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* Bilder nicht versehentlich markieren oder herausziehen */
+img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
