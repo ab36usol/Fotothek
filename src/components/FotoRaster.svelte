@@ -27,6 +27,8 @@
     sortieren?: boolean;
     /** Foto an `von` an die Einfügestelle `nach` (0 … Anzahl) verschieben */
     onverschieben?: (von: number, nach: number) => void;
+    /** Umschalt-/Strg-Klick außerhalb des Auswahlmodus: Auswahl mit diesem Foto beginnen */
+    onauswahlstarten?: (index: number) => void;
     /** Bereich über den Fotos, der mitrollt (z. B. Unteralben) */
     kopf?: Snippet;
   }
@@ -44,6 +46,7 @@
     sortieren = false,
     onverschieben,
     kopf,
+    onauswahlstarten,
   }: Props = $props();
 
   type Zeile =
@@ -225,6 +228,7 @@
     fokus = index;
     if (auswahl !== null) onauswaehlen?.(index, e.shiftKey);
     else if (sortieren) return; // beim Sortieren nur auswählen (für die Knöpfe)
+    else if ((e.shiftKey || e.ctrlKey) && onauswahlstarten) onauswahlstarten(index);
     else onoeffnen(index);
   }
 
@@ -414,6 +418,8 @@
     overflow-x: hidden;
     outline: none;
     scrollbar-width: auto;
+    /* Umschalt-Klick soll Fotos auswählen, nicht Text markieren */
+    user-select: none;
   }
   .scroller:focus-visible .kachel.fokus {
     outline: 5px solid var(--fokus);

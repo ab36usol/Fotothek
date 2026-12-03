@@ -66,13 +66,13 @@
   .erfolg {
     border-color: var(--erfolg);
   }
-  .erfolg :global(svg) {
+  .erfolg > :global(svg) {
     color: var(--erfolg);
   }
   .warnung {
     border-color: var(--gefahr);
   }
-  .warnung :global(svg) {
+  .warnung > :global(svg) {
     color: var(--gefahr);
   }
   .zeilen {

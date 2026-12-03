@@ -5,13 +5,25 @@
   import { vorschauAdresse, type Album } from "../lib/api";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
+  import { albumZiehen } from "../lib/albumZiehen.svelte";
 
   let { album, klein = false }: { album: Album; klein?: boolean } = $props();
 
   const unteralben = $derived(zustand.kinder(album.id).length);
 </script>
 
-<button type="button" class="album" class:klein onclick={() => zustand.zeigen({ art: "album", id: album.id })}>
+<button
+  type="button"
+  class="album"
+  class:klein
+  class:ziel={albumZiehen.istZiel(album.id)}
+  class:gezogen={albumZiehen.aktiv && albumZiehen.quelle === album.id}
+  data-album-ziel={album.id}
+  onpointerdown={(e) => albumZiehen.start(e, album.id)}
+  onclick={() => {
+    if (!albumZiehen.klickSchlucken()) zustand.zeigen({ art: "album", id: album.id });
+  }}
+>
   <span class="bild">
     {#if album.titelfoto !== null && album.titel_v === 1}
       <img src={vorschauAdresse(album.titelfoto)} alt="" decoding="async" />
@@ -53,11 +65,23 @@
     color: var(--text-leise);
     margin-bottom: 6px;
   }
+  /* Beim Ziehen eines Albums: hier ablegen */
+  .ziel .bild {
+    outline: 5px solid var(--fokus);
+    outline-offset: 3px;
+  }
+  .ziel .name {
+    color: var(--akzent);
+  }
+  .gezogen {
+    opacity: 0.4;
+  }
   .bild img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     transition: transform 0.15s;
+    -webkit-user-drag: none;
   }
   .album:hover .bild img {
     transform: scale(1.03);

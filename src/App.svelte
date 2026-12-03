@@ -37,6 +37,7 @@
   import Dialoge from "./components/Dialoge.svelte";
   import UnteralbenLeiste from "./components/UnteralbenLeiste.svelte";
   import type { Album } from "./lib/api";
+  import { albumZiehen } from "./lib/albumZiehen.svelte";
   import { zustand } from "./lib/zustand.svelte";
   import { T, mehrzahl } from "./lib/texte";
 
@@ -121,6 +122,14 @@
     }
     letzteAuswahl = index;
     zustand.auswahlSetzen(s);
+  }
+
+  /** Umschalt- oder Strg-Klick auf ein Foto: Auswahl beginnt gleich mit diesem Foto */
+  function auswahlMitFoto(index: number) {
+    if (zustand.auswahl !== null || zustand.sortieren) return;
+    letzteAuswahl = null;
+    zustand.auswahlStarten();
+    auswaehlen(index, false);
   }
 
   function alleUmschalten() {
@@ -240,11 +249,17 @@
         type="button"
         class="album-eintrag"
         class:aktiv
+        class:ziel={albumZiehen.istZiel(a.id)}
+        class:gezogen={albumZiehen.aktiv && albumZiehen.quelle === a.id}
         aria-current={aktiv ? "page" : undefined}
         aria-expanded={kinder.length > 0 ? offen : undefined}
         title={a.name}
         style:padding-left="{12 + tiefe * 18}px"
-        onclick={() => zustand.zeigen({ art: "album", id: a.id })}
+        data-album-ziel={a.id}
+        onpointerdown={(e) => albumZiehen.start(e, a.id)}
+        onclick={() => {
+          if (!albumZiehen.klickSchlucken()) zustand.zeigen({ art: "album", id: a.id });
+        }}
       >
         <span class="eintrag-name">{a.name}</span>
         {#if kinder.length > 0}
@@ -288,7 +303,9 @@
       type="button"
       class="bereich"
       class:aktiv={zustand.ansicht.art === "alben"}
+      class:ziel={albumZiehen.istZiel("oben")}
       aria-current={zustand.ansicht.art === "alben" ? "page" : undefined}
+      data-album-ziel="oben"
       onclick={() => zustand.zeigen({ art: "alben" })}
     >
       <BookImage size={26} aria-hidden={true} />
@@ -433,6 +450,7 @@
             sortieren={zustand.sortieren}
             onverschieben={verschieben}
             onoeffnen={(i) => (zustand.grossansicht = i)}
+            onauswahlstarten={auswahlMitFoto}
             kopf={unteralben.length > 0 && !auswahlModus && !zustand.sortieren ? unterKopf : undefined}
           />
         {/if}
@@ -456,6 +474,7 @@
           onauswaehlen={auswaehlen}
           onalleauswaehlen={alleUmschalten}
           onoeffnen={(i) => (zustand.grossansicht = i)}
+          onauswahlstarten={auswahlMitFoto}
         />
       {/if}
     </div>
@@ -464,6 +483,23 @@
 
 {#if zustand.grossansicht !== null && zustand.sichtbareFotos.length > 0}
   <Grossansicht fotos={zustand.sichtbareFotos} bind:index={zustand.grossansicht} onschliessen={grossansichtSchliessen} />
+{/if}
+
+{#if albumZiehen.aktiv && albumZiehen.quelle !== null}
+  {@const z = albumZiehen.ziel}
+  <!-- Beim Ziehen eines Albums: Name und Ziel neben der Maus -->
+  <div class="album-geist" style:transform="translate({albumZiehen.x + 18}px, {albumZiehen.y + 14}px)" aria-hidden="true">
+    <strong>{zustand.albumName(albumZiehen.quelle)}</strong>
+    <span class:ok={z !== null} class:nein={albumZiehen.ungueltig}>
+      {z === "oben"
+        ? T.alben.ziehenNachOben
+        : z !== null
+          ? T.alben.ziehenNach(zustand.albumName(z))
+          : albumZiehen.ungueltig
+            ? T.alben.ziehenGehtNicht
+            : T.alben.ziehenHinweis}
+    </span>
+  </div>
 {/if}
 
 {#if ziehen}
@@ -562,6 +598,52 @@
   .album-eintrag :global(svg) {
     flex: none;
     opacity: 0.8;
+  }
+  /* Album hierher ziehen */
+  .bereich.ziel,
+  .album-eintrag.ziel {
+    outline: 4px solid var(--fokus);
+    outline-offset: -4px;
+    background: var(--akzent-hell);
+  }
+  .album-eintrag.gezogen {
+    opacity: 0.45;
+  }
+  .album-geist {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 80;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 360px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 3px solid var(--fokus);
+    background: var(--hg);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .album-geist strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .album-geist span {
+    color: var(--text-leise);
+  }
+  .album-geist span.ok {
+    color: var(--text);
+    font-weight: 700;
+  }
+  .album-geist span.nein {
+    color: var(--gefahr);
+  }
+  :global(body.zieht-album),
+  :global(body.zieht-album *) {
+    cursor: grabbing !important;
+    user-select: none;
   }
   .unterliste {
     list-style: none;

@@ -473,6 +473,7 @@ class Zustand {
   async albumVerschieben(album: number, ziel: number | null): Promise<boolean> {
     const name = this.albumName(album);
     const zielName = ziel === null ? null : this.albumName(ziel);
+    const vorher = this.alben.find((a) => a.id === album)?.eltern ?? null;
     try {
       await api.albumVerschieben(album, ziel);
     } catch (e) {
@@ -482,7 +483,19 @@ class Zustand {
       return false;
     }
     await this.albenAktualisieren();
-    this.melden([T.alben.verschoben(name, zielName)], "erfolg", 5000);
+    this.melden([T.alben.verschoben(name, zielName)], "erfolg", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: async () => {
+        try {
+          await api.albumVerschieben(album, vorher);
+          await this.albenAktualisieren();
+          this.melden([T.alben.zurueckVerschoben(name)], "erfolg", 4000);
+        } catch (e) {
+          if (kennung(e) === "name_vorhanden") this.melden([T.alben.nameVorhandenZiel(vorher === null ? null : this.albumName(vorher))], "warnung", 0);
+          else this.fehlerMelden(e);
+        }
+      },
+    });
     return true;
   }
 

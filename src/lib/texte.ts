@@ -112,7 +112,8 @@ export const T = {
   auswahl: {
     titel: (n: number) =>
       n === 0 ? "Fotos auswählen" : n === 1 ? "1 Foto ausgewählt" : `${n.toLocaleString("de-DE")} Fotos ausgewählt`,
-    hinweis: "Klicken Sie auf die Fotos, die Sie auswählen möchten. Ein zweiter Klick hebt die Auswahl wieder auf.",
+    hinweis:
+      "Klicken Sie auf die Fotos, die Sie auswählen möchten. Ein zweiter Klick hebt die Auswahl wieder auf. Mit gedrückter Umschalttaste wählen Sie alle Fotos dazwischen mit aus.",
     fuerAlbum: (name: string) => `Fotos für „${name}“ auswählen`,
   },
 
@@ -226,6 +227,12 @@ export const T = {
     ganzOben: "Ganz oben",
     ganzObenText: "als eigenes Album, nicht in einem anderen",
     hierIstEs: "hier ist es jetzt",
+    zurueckVerschoben: (name: string) => `„${name}“ ist wieder an seinem alten Platz.`,
+    /** Beim Ziehen eines Albums neben der Maus */
+    ziehenNach: (ziel: string) => `In „${ziel}“ legen`,
+    ziehenNachOben: "Nach ganz oben legen",
+    ziehenHinweis: "Auf ein anderes Album ziehen",
+    ziehenGehtNicht: "Nicht in sich selbst",
     verschoben: (name: string, ziel: string | null) =>
       ziel === null ? `„${name}“ ist jetzt ein eigenes Album ganz oben.` : `„${name}“ ist jetzt in „${ziel}“.`,
     nameVorhandenZiel: (ziel: string | null) =>

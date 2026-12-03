@@ -58,6 +58,10 @@ Abweichungen vom ursprünglichen Plan:
   zeigen“ (pro Album gemerkt, jedes Foto nur einmal). Knöpfe „Neues Unteralbum“ und „Verschieben“ (auch nach ganz oben).
   Namen nur unter Geschwistern eindeutig. Löschen nimmt Unteralben mit (ein „Rückgängig“ holt alle zurück).
   Seitenleiste als Baum (klappt beim offenen Album auf), Übersicht zeigt nur die obersten Alben.
+- Nachtrag (Wunsch des Nutzers, 3.12.2026): Alben mit der Maus verschieben – Kachel oder Seitenleisten-Eintrag auf ein
+  anderes Album ziehen (wird Unteralbum), auf „Alben“ ziehen (nach ganz oben). Zeiger-Ereignisse statt HTML-Drag&Drop
+  (das Fenster nimmt Dateien selbst an); Esc bricht ab; Verschieben hat „Rückgängig“. Mit dem Finger: Knopf „Verschieben“.
+  Umschalt- oder Strg-Klick auf ein Foto startet direkt den Auswahlmodus.
 
 ## Etappe 3 – Schlagwörter, Favoriten, Suche
 - Schlagwörter frei vergeben mit Vorschlägen beim Tippen, an mehrere Fotos gleichzeitig; Filter nach Schlagwort.
