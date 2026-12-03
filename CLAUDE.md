@@ -26,7 +26,12 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 ## 3. Speicherprinzip
 - Bibliotheksordner (Standard `%USERPROFILE%\Pictures\Fotothek`, in Einstellungen änderbar).
 - Ablage: `<Bibliothek>\library\JJJJ\MM\<sha256>.<endung>` (Endung klein). Datum aus EXIF-Aufnahmedatum, sonst Änderungsdatum der Datei.
-- Originale werden **kopiert**, niemals verschoben, verändert oder gelöscht.
+- Originale werden **übernommen**, niemals verschoben, verändert oder gelöscht:
+  - **Gleiche Festplatte → Verknüpfung (Hardlink)** statt Kopie, kein doppelter Platz (Entscheidung des Nutzers, 3.12.2026).
+  - Andere Festplatte/USB/Speicherkarte oder Verknüpfen nicht möglich → echte Kopie.
+  - Bekannter, akzeptierter Nachteil: Bearbeitet ein anderes Programm das Original direkt, ändert sich das Foto in der Fotothek mit.
+  - Folgen für später: Papierkorb leeren entfernt nur den Bibliotheks-Namen (Original bleibt). Bibliotheks-Umzug auf ein anderes Laufwerk und Sicherung erzeugen echte Kopien.
+  - Sicherheitsregel: Temp-Dateien immer erst löschen und mit `create_new` anlegen – nie überschreiben (könnte eine Verknüpfung zum Original sein).
 - Duplikate am Inhalt (SHA-256) erkennen, nicht erneut speichern; Nutzer sieht nur „3 Fotos waren schon vorhanden.“
 - Alben, Schlagwörter, Favoriten = nur Verweise in SQLite (`<Bibliothek>\fotothek.db`). Ein Foto kann in beliebig vielen Alben sein.
 - Endgültiges Löschen nur über: in den Papierkorb legen → Papierkorb leeren. Aus Album entfernen löscht nie ein Foto.

@@ -11,6 +11,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use crate::bildinfo::Format;
@@ -25,6 +26,9 @@ pub const VORSCHAU_ORDNER: &str = "vorschau";
 pub struct Bibliothek {
     wurzel: PathBuf,
     db: Mutex<Connection>,
+    /// Auf derselben Festplatte verknüpfen (Hardlink) statt kopieren – spart Platz.
+    /// Entscheidung des Nutzers vom 3.12.2026; abschaltbar für Tests und spätere Einstellungen.
+    verknuepfen: AtomicBool,
 }
 
 /// Kurzinfo für das Raster.
@@ -75,9 +79,21 @@ impl Bibliothek {
     pub fn oeffnen(wurzel: &Path) -> Ergebnis<Bibliothek> {
         fs::create_dir_all(wurzel.join(FOTO_ORDNER))?;
         fs::create_dir_all(wurzel.join(VORSCHAU_ORDNER))?;
-        let bib = Bibliothek { wurzel: wurzel.to_path_buf(), db: Mutex::new(db::oeffnen(&wurzel.join(DATENBANK_NAME))?) };
+        let bib = Bibliothek {
+            wurzel: wurzel.to_path_buf(),
+            db: Mutex::new(db::oeffnen(&wurzel.join(DATENBANK_NAME))?),
+            verknuepfen: AtomicBool::new(true),
+        };
         bib.unfertiges_aufraeumen();
         Ok(bib)
+    }
+
+    pub fn verknuepfen_erlaubt(&self) -> bool {
+        self.verknuepfen.load(Ordering::Relaxed)
+    }
+
+    pub fn verknuepfen_setzen(&self, an: bool) {
+        self.verknuepfen.store(an, Ordering::Relaxed);
     }
 
     pub fn wurzel(&self) -> &Path {
@@ -94,6 +110,7 @@ impl Bibliothek {
     }
 
     /// Reste eines abgebrochenen Hinzufügens entfernen (nach Absturz oder Stromausfall).
+    /// Ist ein Rest eine Verknüpfung, wird nur dieser Name entfernt – das Original bleibt.
     fn unfertiges_aufraeumen(&self) {
         let ordner = self.unfertig_ordner();
         if let Ok(eintraege) = fs::read_dir(&ordner) {

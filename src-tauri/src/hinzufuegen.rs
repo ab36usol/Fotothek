@@ -1,11 +1,16 @@
 //! Fotos hinzufügen: Dateien und Ordner einsammeln, Duplikate am Inhalt erkennen,
-//! Originale KOPIEREN (nie verschieben/ändern), absturzsicher ablegen, in die Datenbank eintragen.
+//! Originale übernehmen (nie verschieben/ändern), absturzsicher ablegen, in die Datenbank eintragen.
+//!
+//! Übernehmen heißt: Liegt das Original auf derselben Festplatte wie die Bibliothek, wird es
+//! VERKNÜPFT (Hardlink, kein zusätzlicher Platz; Nutzerentscheidung 3.12.2026). Sonst wird KOPIERT.
+//! Bekannter Nachteil der Verknüpfung: Bearbeitet ein anderes Programm das Original direkt,
+//! ändert sich auch das Foto in der Fotothek. Löschen des Originals schadet dagegen nicht.
 //!
 //! Ablauf je Datei:
 //!   1. Format am Inhalt erkennen
 //!   2. SHA-256 berechnen → schon vorhanden? → überspringen
 //!   3. Eckdaten lesen (Datum, Ausrichtung, Größe)
-//!   4. Kopie in library/.unfertig/ schreiben, dabei erneut prüfen, auf die Platte zwingen (fsync)
+//!   4. Verknüpfung oder Kopie in library/.unfertig/ anlegen, Inhalt erneut prüfen (Kopie: fsync)
 //!   5. Kopie mit einem Schritt (rename) an den endgültigen Ort legen
 //!   6. Datenbank-Eintrag in einer Transaktion
 //! Bricht der Vorgang irgendwo ab, bleibt höchstens eine unfertige Kopie (wird beim Start gelöscht)
@@ -240,7 +245,19 @@ fn ablegen(bib: &Bibliothek, quelle: &Path, ziel: &Path, sha: &str, groesse: u64
 
     let unfertig = bib.unfertig_ordner().join(format!("{sha}.tmp"));
     let ergebnis = (|| -> Result<(), Fehler> {
-        let kopie_sha = kopieren_und_pruefen(quelle, &unfertig)?;
+        // WICHTIG: Ein alter Rest an dieser Stelle könnte eine Verknüpfung zum Original sein.
+        // Darum immer erst entfernen (löscht nur den Namen) und danach nur NEU anlegen, nie überschreiben.
+        match fs::remove_file(&unfertig) {
+            Ok(()) => {}
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+        }
+        // Auf derselben Festplatte: verknüpfen (kein zusätzlicher Platz). Sonst: kopieren.
+        let kopie_sha = if bib.verknuepfen_erlaubt() && fs::hard_link(quelle, &unfertig).is_ok() {
+            sha256_datei(&unfertig)?.0
+        } else {
+            kopieren_und_pruefen(quelle, &unfertig)?
+        };
         if kopie_sha != sha {
             // Die Datei hat sich während des Lesens verändert (oder der Datenträger spinnt).
             return Err(Fehler::Sonstiges("Inhalt hat sich beim Kopieren verändert".into()));
@@ -260,7 +277,8 @@ fn ablegen(bib: &Bibliothek, quelle: &Path, ziel: &Path, sha: &str, groesse: u64
 /// Kopiert Byte für Byte, berechnet dabei den Fingerabdruck der Kopie und zwingt sie auf die Platte.
 fn kopieren_und_pruefen(quelle: &Path, ziel: &Path) -> Result<String, Fehler> {
     let mut ein = File::open(quelle)?; // nur lesen – das Original wird nie verändert
-    let mut aus = OpenOptions::new().write(true).create(true).truncate(true).open(ziel)?;
+    // create_new: niemals eine vorhandene Datei (oder Verknüpfung zum Original!) überschreiben
+    let mut aus = OpenOptions::new().write(true).create_new(true).open(ziel)?;
     let mut hasher = Sha256::new();
     let mut puffer = vec![0u8; 256 * 1024];
     loop {

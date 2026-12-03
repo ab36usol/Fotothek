@@ -7,6 +7,7 @@ use fotothek_lib::bildinfo;
 use fotothek_lib::hinzufuegen::{hinzufuegen, sha256_datei, Zusammenfassung};
 use gemeinsam::*;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
@@ -230,6 +231,60 @@ fn bibliothek_ueberlebt_neu_oeffnen() {
     let bib = Bibliothek::oeffnen(&wurzel).unwrap();
     assert_eq!(bib.alle_fotos().unwrap().len(), 1);
     assert_eq!(rein(&bib, &[&a]).schon_vorhanden, 1);
+}
+
+#[test]
+fn auf_derselben_festplatte_wird_verknuepft_statt_kopiert() {
+    let u = umgebung();
+    let datei = schreiben(&u.quelle, "a.jpg", &jpeg(20, 20, 70));
+    let original = fs::read(&datei).unwrap();
+    rein(&u.bib, &[&datei]);
+    let in_bib = &fotos_in_bibliothek(&u.wurzel)[0];
+
+    // Beweis für die Verknüpfung: beide Namen zeigen auf denselben Inhalt.
+    // (Genau das ist der bekannte Nachteil: wird das Original direkt bearbeitet, ändert sich die Fotothek mit.)
+    fs::OpenOptions::new().append(true).open(&datei).unwrap().write_all(b"x").unwrap();
+    assert_eq!(fs::read(in_bib).unwrap().len(), original.len() + 1, "keine Verknüpfung angelegt");
+}
+
+#[test]
+fn original_loeschen_laesst_das_foto_in_der_fotothek() {
+    let u = umgebung();
+    let daten = jpeg(20, 20, 71);
+    let datei = schreiben(&u.quelle, "a.jpg", &daten);
+    rein(&u.bib, &[&datei]);
+    fs::remove_file(&datei).unwrap();
+    let in_bib = &fotos_in_bibliothek(&u.wurzel)[0];
+    assert_eq!(fs::read(in_bib).unwrap(), daten);
+}
+
+#[test]
+fn ohne_verknuepfen_wird_echt_kopiert() {
+    // So verhält es sich auch bei USB-Stick, Speicherkarte oder anderer Festplatte.
+    let u = umgebung();
+    u.bib.verknuepfen_setzen(false);
+    let daten = jpeg(20, 20, 72);
+    let datei = schreiben(&u.quelle, "a.jpg", &daten);
+    rein(&u.bib, &[&datei]);
+    fs::OpenOptions::new().append(true).open(&datei).unwrap().write_all(b"x").unwrap();
+    assert_eq!(fs::read(&fotos_in_bibliothek(&u.wurzel)[0]).unwrap(), daten, "Kopie hängt am Original");
+}
+
+#[test]
+fn alte_verknuepfung_im_unfertig_ordner_beschaedigt_nie_das_original() {
+    // Gefährlicher Fall: Ein Rest im .unfertig-Ordner ist eine Verknüpfung zum Original.
+    // Ein anschließendes Kopieren darf NICHT durch diese Verknüpfung hindurch das Original überschreiben.
+    let u = umgebung();
+    u.bib.verknuepfen_setzen(false);
+    let daten = jpeg(20, 20, 73);
+    let datei = schreiben(&u.quelle, "a.jpg", &daten);
+    let (sha, _) = sha256_datei(&datei).unwrap();
+    let unfertig = u.bib.unfertig_ordner();
+    fs::create_dir_all(&unfertig).unwrap();
+    fs::hard_link(&datei, unfertig.join(format!("{sha}.tmp"))).unwrap();
+
+    assert_eq!(rein(&u.bib, &[&datei]).hinzugefuegt, 1);
+    assert_eq!(fs::read(&datei).unwrap(), daten, "Original wurde verändert!");
 }
 
 #[test]
