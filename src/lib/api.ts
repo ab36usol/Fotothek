@@ -183,7 +183,17 @@ export interface ZuAlbenErgebnis {
 }
 
 /** Kurze Fehlerkennung vom Programmkern */
-export type FehlerKennung = "allgemein" | "nicht_gefunden" | "neuere_version" | "name_leer" | "name_vorhanden" | "ziel_ungueltig";
+export type FehlerKennung =
+  | "allgemein"
+  | "nicht_gefunden"
+  | "neuere_version"
+  | "name_leer"
+  | "name_vorhanden"
+  | "ziel_ungueltig"
+  | "platte_voll"
+  | "in_bibliothek"
+  | "nicht_leer"
+  | "kein_zugriff";
 
 /** Ein Feld der Experten-Ansicht „Alle Kameradaten“. */
 export interface Feld {
@@ -259,6 +269,19 @@ export interface VorschauFortschritt {
   neu: { id: number; v: 1 | 2 }[];
 }
 
+export interface SicherungErgebnis {
+  ordner: string;
+  fotos: number;
+  kopiert: number;
+  fehlgeschlagen: number;
+  zeit: string;
+}
+
+export interface SicherungFortschritt {
+  erledigt: number;
+  gesamt: number;
+}
+
 export interface EinstellungenInfo {
   bibliothek: string;
   sicherung_ziel: string | null;
@@ -269,6 +292,7 @@ export interface EinstellungenInfo {
 
 export const api = {
   einstellungenInfo: () => invoke<EinstellungenInfo>("einstellungen_info"),
+  sicherungErstellen: (ziel: string) => invoke<SicherungErgebnis>("sicherung_erstellen", { ziel }),
   startInfo: () => invoke<StartInfo>("start_info"),
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
@@ -321,6 +345,8 @@ export const ereignisse = {
     listen<HinzufuegenFortschritt>("hinzufuegen-fortschritt", (e) => f(e.payload)),
   vorschauFortschritt: (f: (p: VorschauFortschritt) => void): Promise<UnlistenFn> =>
     listen<VorschauFortschritt>("vorschau-fortschritt", (e) => f(e.payload)),
+  sicherungFortschritt: (f: (p: SicherungFortschritt) => void): Promise<UnlistenFn> =>
+    listen<SicherungFortschritt>("sicherung-fortschritt", (e) => f(e.payload)),
 };
 
 /** Adresse eines Vorschaubilds (eigenes lokales Protokoll „foto“). */

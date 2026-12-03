@@ -268,7 +268,7 @@
     }
   }
 
-  const beschaeftigt = $derived(zustand.hinzufuegen !== null);
+  const beschaeftigt = $derived(zustand.hinzufuegen !== null || zustand.sicherung !== null);
   const album = $derived(zustand.aktuellesAlbum);
   const imAlbum = $derived(zustand.ansicht.art === "album");
   const imPapierkorb = $derived(zustand.ansicht.art === "papierkorb");

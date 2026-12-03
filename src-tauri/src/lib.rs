@@ -379,10 +379,50 @@ async fn papierkorb_leeren(
     zustand: State<'_, Zustand>,
     fotos: Option<Vec<i64>>,
 ) -> Result<papierkorb::LeerenErgebnis, Fehler> {
-    let bib = zustand.kern()?.bib.clone();
-    tauri::async_runtime::spawn_blocking(move || bib.papierkorb_leeren(fotos.as_deref()))
-        .await
-        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+    let k = zustand.kern()?;
+    let bib = k.bib.clone();
+    let sperre = k.hinzufuegen_sperre.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        // Nicht gleichzeitig mit einer Sicherung, die diese Dateien gerade kopiert
+        let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
+        bib.papierkorb_leeren(fotos.as_deref())
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+// ---------------------------------------------------------------------------
+// Sicherung
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Serialize)]
+struct SicherungFortschritt {
+    erledigt: usize,
+    gesamt: usize,
+}
+
+#[tauri::command]
+async fn sicherung_erstellen(
+    app: AppHandle,
+    zustand: State<'_, Zustand>,
+    ziel: String,
+) -> Result<sicherung::SicherungErgebnis, Fehler> {
+    let k = zustand.kern()?;
+    let bib = k.bib.clone();
+    let sperre = k.hinzufuegen_sperre.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        // Während der Sicherung wird nichts hinzugefügt oder endgültig gelöscht
+        let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
+        let mut zuletzt = Instant::now() - Duration::from_secs(1);
+        sicherung::sicherung_erstellen(&bib, Path::new(&ziel), |erledigt, gesamt| {
+            if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
+                zuletzt = Instant::now();
+                let _ = app.emit("sicherung-fortschritt", SicherungFortschritt { erledigt, gesamt });
+            }
+        })
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
 }
 
 // ---------------------------------------------------------------------------
@@ -573,7 +613,8 @@ pub fn run() {
             papierkorb,
             papierkorb_anzahl,
             papierkorb_leeren,
-            einstellungen_info
+            einstellungen_info,
+            sicherung_erstellen
         ])
         .run(tauri::generate_context!())
         .expect("Fotothek konnte nicht starten");

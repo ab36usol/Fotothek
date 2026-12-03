@@ -116,6 +116,8 @@ class Zustand {
   hinzufuegen = $state<{ phase: "suchen" | "kopieren"; erledigt: number; gesamt: number } | null>(null);
   /** Vorschaubilder werden erzeugt */
   vorschau = $state<{ fertig: number; gesamt: number } | null>(null);
+  /** Laufende Sicherung */
+  sicherung = $state<{ erledigt: number; gesamt: number } | null>(null);
 
   /** Index in `sichtbareFotos` für die Großansicht, oder null */
   grossansicht = $state<number | null>(null);
@@ -271,6 +273,9 @@ class Zustand {
         // Verspätete Meldungen nach dem Ende ignorieren
         if (this.hinzufuegen !== null) this.hinzufuegen = p;
       });
+      await ereignisse.sicherungFortschritt((p) => {
+        if (this.sicherung !== null) this.sicherung = p;
+      });
       await ereignisse.vorschauFortschritt((p) => {
         this.vorschau = p.fertig < p.gesamt ? { fertig: p.fertig, gesamt: p.gesamt } : null;
         if (p.neu.length > 0) this.vorschauStatusSetzen(p.neu);
@@ -350,6 +355,38 @@ class Zustand {
       this.einstellungen = await api.einstellungenInfo();
     } catch (e) {
       console.error(e);
+    }
+  }
+
+  /** Verständlicher Text zu Fehlern beim Sichern und Umziehen */
+  private ortFehler(e: unknown): string {
+    const k = kennung(e);
+    if (k === "platte_voll") return T.fehler.platteVoll;
+    if (k === "nicht_gefunden") return T.fehler.nichtErreichbar;
+    if (k === "kein_zugriff") return T.fehler.keinZugriff;
+    if (k === "in_bibliothek") return T.sicherung.inBibliothek;
+    console.error(e);
+    return T.fehler.allgemein;
+  }
+
+  /** Sicherung in den gewählten Ordner (oder auf den USB-Stick) */
+  async sicherungErstellen(ziel: string) {
+    if (this.sicherung !== null) return;
+    if (this.hinzufuegen !== null) {
+      this.melden([T.sicherung.erstHinzufuegen], "info", 5000);
+      return;
+    }
+    this.sicherung = { erledigt: 0, gesamt: 0 };
+    try {
+      const erg = await api.sicherungErstellen(ziel);
+      const zeilen = [T.sicherung.fertig, T.sicherung.neu(erg.kopiert)];
+      if (erg.fehlgeschlagen > 0) zeilen.push(T.sicherung.fehlen(erg.fehlgeschlagen));
+      this.melden(zeilen, erg.fehlgeschlagen > 0 ? "warnung" : "erfolg", erg.fehlgeschlagen > 0 ? 0 : 8000);
+    } catch (e) {
+      this.melden([this.ortFehler(e)], "warnung", 0);
+    } finally {
+      this.sicherung = null;
+      await this.einstellungenLaden();
     }
   }
 
@@ -1035,6 +1072,10 @@ class Zustand {
 
   async fotosHinzufuegen(pfade: string[]) {
     if (pfade.length === 0) return;
+    if (this.sicherung !== null) {
+      this.melden([T.sicherung.bitteWarten], "info", 5000);
+      return;
+    }
     // Im offenen Album (oder bei der Auswahl für ein Album) landen neue Fotos gleich dort
     const album = this.ansicht.art === "album" ? this.ansicht.id : this.auswahlFuer;
     // Ganze Ordner (außerhalb eines Albums): fragen, ob sie gleich in ein Album sollen

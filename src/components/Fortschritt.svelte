@@ -1,9 +1,14 @@
 <script lang="ts">
-  // Sichtbarer Fortschritt beim Hinzufügen und beim Vorbereiten der Vorschaubilder.
+  // Sichtbarer Fortschritt beim Sichern, beim Hinzufügen und beim Vorbereiten der Vorschaubilder.
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
   const eintrag = $derived.by(() => {
+    const s = zustand.sicherung;
+    if (s) {
+      if (s.gesamt === 0) return { text: T.fortschritt.sichernStart, anteil: null };
+      return { text: T.fortschritt.sichern(s.erledigt, s.gesamt), anteil: s.erledigt / s.gesamt };
+    }
     const h = zustand.hinzufuegen;
     if (h) {
       if (h.phase === "suchen" || h.gesamt === 0) return { text: T.fortschritt.suchen, anteil: null };

@@ -16,6 +16,12 @@ pub enum Fehler {
     NameVorhanden,
     /// Ein Album kann nicht in sich selbst oder in eines seiner Unteralben verschoben werden.
     ZielUngueltig,
+    /// Auf der Festplatte (oder dem USB-Stick) ist kein Platz mehr.
+    PlatteVoll,
+    /// Sicherung bzw. neuer Speicherort läge in der Bibliothek selbst (oder umgekehrt).
+    SicherungInBibliothek,
+    /// Der gewählte Ordner ist nicht leer und auch keine Fotothek.
+    OrdnerNichtLeer,
     Sonstiges(String),
 }
 
@@ -31,6 +37,9 @@ impl fmt::Display for Fehler {
             Fehler::NameLeer => write!(f, "Albumname leer"),
             Fehler::NameVorhanden => write!(f, "Albumname schon vorhanden"),
             Fehler::ZielUngueltig => write!(f, "Album kann nicht in sich selbst verschoben werden"),
+            Fehler::PlatteVoll => write!(f, "Festplatte voll"),
+            Fehler::SicherungInBibliothek => write!(f, "Ziel liegt in der Bibliothek oder umgekehrt"),
+            Fehler::OrdnerNichtLeer => write!(f, "Ordner ist nicht leer und keine Fotothek"),
             Fehler::Sonstiges(s) => write!(f, "{s}"),
         }
     }
@@ -63,6 +72,11 @@ impl serde::Serialize for Fehler {
             Fehler::NameLeer => "name_leer",
             Fehler::NameVorhanden => "name_vorhanden",
             Fehler::ZielUngueltig => "ziel_ungueltig",
+            Fehler::PlatteVoll => "platte_voll",
+            Fehler::SicherungInBibliothek => "in_bibliothek",
+            Fehler::OrdnerNichtLeer => "nicht_leer",
+            Fehler::Datei(e) if ist_platte_voll(e) => "platte_voll",
+            Fehler::Datei(e) if e.kind() == std::io::ErrorKind::PermissionDenied => "kein_zugriff",
             _ => "allgemein",
         };
         s.serialize_str(kennung)

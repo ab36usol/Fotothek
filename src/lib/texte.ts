@@ -104,6 +104,9 @@ export const T = {
       `Fotos werden hinzugefügt … ${erledigt.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
     vorbereiten: (erledigt: number, gesamt: number) =>
       `Fotos werden vorbereitet … ${erledigt.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+    sichernStart: "Sicherung wird vorbereitet …",
+    sichern: (erledigt: number, gesamt: number) =>
+      `Fotos werden gesichert … ${erledigt.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
   },
 
   ergebnis: {
@@ -180,6 +183,39 @@ export const T = {
     hilfe: "Hilfe",
     begruessungZeigen: "Begrüßung noch einmal zeigen",
     probe: "Aa",
+  },
+
+  sicherung: {
+    titel: "Sicherung",
+    text: "Legen Sie eine Kopie aller Fotos auf einer anderen Festplatte oder einem USB-Stick an. So sind Ihre Fotos sicher, auch wenn der Computer kaputtgeht. Beim nächsten Mal werden nur die neuen Fotos dazukopiert – das geht schnell.",
+    knopf: "Sicherung erstellen",
+    zielWaehlen: "Wohin soll die Sicherung? Zum Beispiel USB-Stick oder externe Festplatte",
+    nochNie: "Es wurde noch keine Sicherung erstellt.",
+    zuletzt: (wann: string) => `Letzte Sicherung: ${wann}`,
+    ort: (ort: string) => `Gesichert nach: ${ort}`,
+    wann: (zeit: string) => {
+      const d = new Date(zeit);
+      if (isNaN(d.getTime())) return zeit;
+      const tag = d.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+      const uhr = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      return `${tag} um ${uhr} Uhr`;
+    },
+    laeuftHinweis: "Bitte ziehen Sie den USB-Stick erst ab, wenn die Sicherung fertig ist.",
+    bitteWarten: "Bitte warten Sie, bis die Sicherung fertig ist.",
+    erstHinzufuegen: "Bitte warten Sie, bis die Fotos fertig hinzugefügt sind.",
+    fertig: "Die Sicherung ist fertig.",
+    neu: (n: number) =>
+      n === 0
+        ? "Alle Fotos waren schon gesichert."
+        : n === 1
+          ? "1 Foto wurde neu gesichert."
+          : `${n.toLocaleString("de-DE")} Fotos wurden neu gesichert.`,
+    fehlen: (n: number) =>
+      n === 1
+        ? "1 Foto konnte nicht gesichert werden, weil seine Datei fehlt oder beschädigt ist."
+        : `${n.toLocaleString("de-DE")} Fotos konnten nicht gesichert werden, weil ihre Datei fehlt oder beschädigt ist.`,
+    inBibliothek:
+      "Die Sicherung kann nicht im Ordner der Fotothek selbst liegen. Bitte wählen Sie eine andere Festplatte oder einen USB-Stick.",
   },
 
   begruessung: {
@@ -691,5 +727,9 @@ export const T = {
       "Das hat leider nicht geklappt. Bitte versuchen Sie es noch einmal. Wenn es wieder nicht klappt, starten Sie die Fotothek neu.",
     startFehler:
       "Die Fotothek konnte nicht richtig starten. Bitte schließen Sie das Programm und öffnen Sie es noch einmal.",
+    platteVoll:
+      "Auf dem gewählten Laufwerk ist nicht genug Platz. Bitte nehmen Sie eine größere Festplatte oder einen größeren USB-Stick.",
+    nichtErreichbar: "Der gewählte Ort ist nicht erreichbar. Ist der USB-Stick oder die Festplatte richtig angesteckt?",
+    keinZugriff: "In diesem Ordner darf die Fotothek nichts speichern. Bitte wählen Sie einen anderen Ort.",
   },
 } as const;

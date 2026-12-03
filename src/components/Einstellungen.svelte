@@ -7,6 +7,9 @@
   import Moon from "@lucide/svelte/icons/moon";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import Hand from "@lucide/svelte/icons/hand";
+  import Usb from "@lucide/svelte/icons/usb";
+  import ShieldCheck from "@lucide/svelte/icons/shield-check";
+  import { open } from "@tauri-apps/plugin-dialog";
   import Knopf from "./Knopf.svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
   import { aussehen, THEMEN } from "../lib/aussehen.svelte";
@@ -18,6 +21,16 @@
   $effect(() => {
     zustand.einstellungenLaden();
   });
+
+  async function sichern() {
+    const ziel = await open({
+      title: T.sicherung.zielWaehlen,
+      directory: true,
+      multiple: false,
+      defaultPath: zustand.einstellungen?.sicherung_ziel ?? undefined,
+    });
+    if (typeof ziel === "string") await zustand.sicherungErstellen(ziel);
+  }
 </script>
 
 <div class="rollen">
@@ -53,6 +66,35 @@
       {#if zustand.einstellungen}
         <p class="pfad"><HardDrive size={26} aria-hidden={true} /><span>{zustand.einstellungen.bibliothek}</span></p>
       {/if}
+    </section>
+
+    <section>
+      <h2>{T.sicherung.titel}</h2>
+      <p class="leise">{T.sicherung.text}</p>
+      {#if zustand.einstellungen}
+        {@const e = zustand.einstellungen}
+        {#if e.sicherung_zuletzt}
+          <p class="stand">
+            <ShieldCheck size={26} aria-hidden={true} />
+            <span>
+              <strong>{T.sicherung.zuletzt(T.sicherung.wann(e.sicherung_zuletzt))}</strong>
+              {#if e.sicherung_ziel}<br /><span class="leise">{T.sicherung.ort(e.sicherung_ziel)}</span>{/if}
+            </span>
+          </p>
+        {:else}
+          <p><strong>{T.sicherung.nochNie}</strong></p>
+        {/if}
+      {/if}
+      {#if zustand.sicherung}
+        <p class="hinweis" role="status">{T.sicherung.laeuftHinweis}</p>
+      {/if}
+      <Knopf
+        symbol={Usb}
+        text={T.sicherung.knopf}
+        art="haupt"
+        deaktiviert={zustand.sicherung !== null || zustand.hinzufuegen !== null}
+        onclick={sichern}
+      />
     </section>
 
     <section>
@@ -133,7 +175,23 @@
     font-weight: 700;
     overflow-wrap: anywhere;
   }
-  .pfad :global(svg) {
+  .pfad :global(svg),
+  .stand :global(svg) {
     flex: none;
+  }
+  .stand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-wrap: anywhere;
+  }
+  .stand :global(svg) {
+    color: var(--erfolg, var(--akzent));
+  }
+  .hinweis {
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--akzent-hell);
+    font-weight: 700;
   }
 </style>
