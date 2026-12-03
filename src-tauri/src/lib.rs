@@ -1,0 +1,250 @@
+//! Fotothek – Programmkern.
+//!
+//! Datenschutz: Dieses Programm baut keine Netzwerkverbindungen auf. Es gibt keinen HTTP-Client,
+//! keine Telemetrie und kein Auto-Update. Siehe CLAUDE.md und scripts/datenschutz-pruefung.mjs.
+
+pub mod bibliothek;
+pub mod bildinfo;
+pub mod db;
+pub mod fehler;
+pub mod hinzufuegen;
+pub mod protokoll;
+pub mod vorschau;
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+use bibliothek::{Bibliothek, FotoDetails, FotoKurz};
+use fehler::Fehler;
+use hinzufuegen::{Phase, Zusammenfassung};
+use vorschau::VorschauDienst;
+
+// ---------------------------------------------------------------------------
+// Programmeinstellungen außerhalb der Bibliothek (nur: wo liegt die Bibliothek?)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Serialize, Deserialize, Default)]
+struct Grundeinstellungen {
+    bibliothek: Option<PathBuf>,
+}
+
+fn grundeinstellungen_pfad(app: &AppHandle) -> Result<PathBuf, Fehler> {
+    let ordner = app.path().app_config_dir().map_err(|e| Fehler::Sonstiges(e.to_string()))?;
+    std::fs::create_dir_all(&ordner)?;
+    Ok(ordner.join("einstellungen.json"))
+}
+
+fn grundeinstellungen_lesen(pfad: &Path) -> Grundeinstellungen {
+    std::fs::read_to_string(pfad).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+}
+
+fn grundeinstellungen_schreiben(pfad: &Path, e: &Grundeinstellungen) -> Result<(), Fehler> {
+    let text = serde_json::to_string_pretty(e).map_err(|e| Fehler::Sonstiges(e.to_string()))?;
+    let temp = pfad.with_extension("tmp");
+    std::fs::write(&temp, text)?;
+    std::fs::rename(&temp, pfad)?;
+    Ok(())
+}
+
+fn standard_bibliothek(app: &AppHandle) -> Result<PathBuf, Fehler> {
+    let bilder = app
+        .path()
+        .picture_dir()
+        .or_else(|_| app.path().home_dir().map(|h| h.join("Pictures")))
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?;
+    Ok(bilder.join("Fotothek"))
+}
+
+// ---------------------------------------------------------------------------
+// Zustand
+// ---------------------------------------------------------------------------
+
+struct Kern {
+    bib: Arc<Bibliothek>,
+    vorschau: VorschauDienst,
+    /// Immer nur ein Hinzufügen-Vorgang gleichzeitig.
+    hinzufuegen_sperre: Arc<Mutex<()>>,
+}
+
+struct Zustand {
+    kern: Option<Kern>,
+}
+
+impl Zustand {
+    fn kern(&self) -> Result<&Kern, Fehler> {
+        self.kern.as_ref().ok_or_else(|| Fehler::Sonstiges("Bibliothek nicht geöffnet".into()))
+    }
+}
+
+fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
+    // Nur beim Entwickeln: Test-Bibliothek per Umgebungsvariable, damit echte Fotos unberührt bleiben.
+    #[cfg(debug_assertions)]
+    if let Some(p) = std::env::var_os("FOTOTHEK_BIBLIOTHEK") {
+        let wurzel = PathBuf::from(p);
+        protokoll::schreiben(&format!("Entwicklung: Test-Bibliothek {}", wurzel.display()));
+        let bib = Arc::new(Bibliothek::oeffnen(&wurzel)?);
+        let melder = app.clone();
+        let vorschau = VorschauDienst::starten(bib.clone(), move |f| {
+            let _ = melder.emit("vorschau-fortschritt", f);
+        });
+        return Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())) });
+    }
+
+    let pfad = grundeinstellungen_pfad(app)?;
+    let mut e = grundeinstellungen_lesen(&pfad);
+    let wurzel = match &e.bibliothek {
+        Some(p) => p.clone(),
+        None => {
+            let p = standard_bibliothek(app)?;
+            e.bibliothek = Some(p.clone());
+            grundeinstellungen_schreiben(&pfad, &e)?;
+            p
+        }
+    };
+    protokoll::schreiben(&format!("Bibliothek: {}", wurzel.display()));
+    let bib = Arc::new(Bibliothek::oeffnen(&wurzel)?);
+
+    let melder = app.clone();
+    let vorschau = VorschauDienst::starten(bib.clone(), move |f| {
+        let _ = melder.emit("vorschau-fortschritt", f);
+    });
+
+    Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())) })
+}
+
+// ---------------------------------------------------------------------------
+// Befehle für die Oberfläche
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize)]
+struct StartInfo {
+    anzahl_fotos: i64,
+}
+
+#[tauri::command]
+fn start_info(zustand: State<'_, Zustand>) -> Result<StartInfo, Fehler> {
+    let k = zustand.kern()?;
+    Ok(StartInfo { anzahl_fotos: k.bib.anzahl_fotos()? })
+}
+
+#[tauri::command]
+fn alle_fotos(zustand: State<'_, Zustand>) -> Result<Vec<FotoKurz>, Fehler> {
+    zustand.kern()?.bib.alle_fotos()
+}
+
+#[tauri::command]
+fn foto_details(zustand: State<'_, Zustand>, id: i64) -> Result<FotoDetails, Fehler> {
+    zustand.kern()?.bib.foto_details(id)
+}
+
+#[derive(Clone, Serialize)]
+struct HinzufuegenFortschritt {
+    phase: Phase,
+    erledigt: usize,
+    gesamt: usize,
+}
+
+#[tauri::command]
+async fn fotos_hinzufuegen(
+    app: AppHandle,
+    zustand: State<'_, Zustand>,
+    pfade: Vec<String>,
+) -> Result<Zusammenfassung, Fehler> {
+    let k = zustand.kern()?;
+    let bib = k.bib.clone();
+    let dienst = k.vorschau.clone();
+    let sperre = k.hinzufuegen_sperre.clone();
+    let pfade: Vec<PathBuf> = pfade.into_iter().map(PathBuf::from).collect();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
+        let mut zuletzt = Instant::now() - Duration::from_secs(1);
+        hinzufuegen::hinzufuegen(
+            &bib,
+            &pfade,
+            |phase, erledigt, gesamt| {
+                // Höchstens ~10 Meldungen pro Sekunde
+                if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
+                    zuletzt = Instant::now();
+                    let _ = app.emit("hinzufuegen-fortschritt", HinzufuegenFortschritt { phase, erledigt, gesamt });
+                }
+            },
+            || dienst.wecken(),
+        )
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))
+}
+
+// ---------------------------------------------------------------------------
+// Lokales Bild-Protokoll „foto“: liefert Bilder nur über ihre Nummer aus,
+// nie über beliebige Pfade.  v-<id> = Vorschaubild, o-<id> = Original
+// ---------------------------------------------------------------------------
+
+fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
+    let leer = |status: u16| tauri::http::Response::builder().status(status).body(Vec::new()).unwrap();
+
+    let name = pfad.trim_start_matches('/');
+    let (art, id) = match name.split_once('-') {
+        Some((a, n)) => match n.parse::<i64>() {
+            Ok(id) => (a, id),
+            Err(_) => return leer(400),
+        },
+        None => return leer(400),
+    };
+    let Some(zustand) = app.try_state::<Zustand>() else { return leer(503) };
+    let Ok(kern) = zustand.kern() else { return leer(503) };
+    let Ok(f) = kern.bib.foto_datei(id) else { return leer(404) };
+
+    let (datei, mime) = match art {
+        "v" => (kern.bib.vorschau_pfad(&f.sha256), "image/jpeg"),
+        "o" => (f.datei.clone(), f.format.mime()),
+        _ => return leer(400),
+    };
+    match std::fs::read(&datei) {
+        Ok(daten) => tauri::http::Response::builder()
+            .status(200)
+            .header("Content-Type", mime)
+            .header("Cache-Control", "max-age=31536000, immutable")
+            .body(daten)
+            .unwrap_or_else(|_| leer(500)),
+        Err(_) => leer(404),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .register_asynchronous_uri_scheme_protocol("foto", |ctx, anfrage, antwort| {
+            let app = ctx.app_handle().clone();
+            let pfad = anfrage.uri().path().to_string();
+            tauri::async_runtime::spawn_blocking(move || {
+                antwort.respond(bild_antwort(&app, &pfad));
+            });
+        })
+        .setup(|app| {
+            if let Ok(ordner) = app.path().app_log_dir() {
+                protokoll::einrichten(ordner);
+            }
+            protokoll::schreiben(&format!("Fotothek {} startet", env!("CARGO_PKG_VERSION")));
+            let kern = match kern_starten(app.handle()) {
+                Ok(k) => Some(k),
+                Err(e) => {
+                    protokoll::schreiben(&format!("Start fehlgeschlagen: {e}"));
+                    None
+                }
+            };
+            app.manage(Zustand { kern });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![start_info, alle_fotos, foto_details, fotos_hinzufuegen])
+        .run(tauri::generate_context!())
+        .expect("Fotothek konnte nicht starten");
+}

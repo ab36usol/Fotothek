@@ -25,17 +25,20 @@ class Zustand {
 
   meldungen = $state<Meldung[]>([]);
   private naechsteMeldung = 1;
+  /** Alle seit dem Start gemeldeten Vorschau-Zustände (gegen Zeitlücken beim Laden der Liste) */
+  private vorschauBekannt = new Map<number, 1 | 2>();
 
   async start() {
     try {
       await ereignisse.hinzufuegenFortschritt((p) => {
-        this.hinzufuegen = p;
+        // Verspätete Meldungen nach dem Ende ignorieren
+        if (this.hinzufuegen !== null) this.hinzufuegen = p;
       });
       await ereignisse.vorschauFortschritt((p) => {
         this.vorschau = p.fertig < p.gesamt ? { fertig: p.fertig, gesamt: p.gesamt } : null;
         if (p.neu.length > 0) this.vorschauStatusSetzen(p.neu);
       });
-      this.fotos = await api.alleFotos();
+      await this.listeLaden();
       this.geladen = true;
     } catch (e) {
       console.error(e);
@@ -43,13 +46,22 @@ class Zustand {
     }
   }
 
-  private vorschauStatusSetzen(neu: { id: number; v: 1 | 2 }[]) {
-    const nachId = new Map(neu.map((n) => [n.id, n.v]));
-    // Neue Liste, damit die Ansicht sicher aktualisiert wird.
-    this.fotos = this.fotos.map((f) => {
-      const v = nachId.get(f.id);
+  private async listeLaden() {
+    const liste = await api.alleFotos();
+    this.fotos = this.mitBekanntenVorschauen(liste);
+  }
+
+  private mitBekanntenVorschauen(liste: FotoKurz[]): FotoKurz[] {
+    return liste.map((f) => {
+      const v = this.vorschauBekannt.get(f.id);
       return v !== undefined && v !== f.v ? { ...f, v } : f;
     });
+  }
+
+  private vorschauStatusSetzen(neu: { id: number; v: 1 | 2 }[]) {
+    for (const n of neu) this.vorschauBekannt.set(n.id, n.v);
+    // Neue Liste, damit die Ansicht sicher aktualisiert wird.
+    this.fotos = this.mitBekanntenVorschauen(this.fotos);
   }
 
   async fotosHinzufuegen(pfade: string[]) {
@@ -65,7 +77,7 @@ class Zustand {
       return;
     }
     this.hinzufuegen = null;
-    this.fotos = await api.alleFotos();
+    await this.listeLaden();
     this.ergebnisMelden(ergebnis);
   }
 
