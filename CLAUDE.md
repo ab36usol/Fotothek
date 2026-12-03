@@ -56,6 +56,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 ## Hinweise für die Entwicklung
 - Test-Bibliothek statt echter Fotos (nur Entwicklerversion): `$env:FOTOTHEK_BIBLIOTHEK = "<ordner>"; npm run tauri dev`
 - Viele Testfotos erzeugen: `cd src-tauri; cargo run --example testbibliothek -- <ordner> 20000`
+- Drei Demo-Fotos mit vollen Kameradaten (EXIF, GPS, XMP): `cd src-tauri; cargo run --example demofotos -- <ordner>`
 - Netzwerk-Crates `reqwest`/`hyper` stehen in `Cargo.lock` nur wegen Tauri für Android/iOS – im Windows-Baum sind sie nicht enthalten (prüft das Skript).
 - Rust liegt in `%USERPROFILE%\.cargo\bin` (in älteren Terminals ggf. noch nicht im PATH).
 - PowerShell 5.1: Dateien nie mit `Get-Content`/`Set-Content` ohne `-Encoding` umschreiben (zerstört Umlaute). Besser die Edit-/Write-Werkzeuge nutzen.

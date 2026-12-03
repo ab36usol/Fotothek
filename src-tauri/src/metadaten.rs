@@ -13,7 +13,8 @@ use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
 /// Stand des Auslesens. Erhöhen, wenn hier etwas verbessert wird → vorhandene Fotos werden nachgelesen.
-pub const VERSION: i64 = 1;
+/// 1: erste Fassung · 2: Rohwerte in `alle_felder`, Texte ohne Anführungszeichen, Latin-1-Texte
+pub const VERSION: i64 = 3;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Kameradaten {
@@ -61,6 +62,12 @@ pub struct Feld {
     /// Feldname (wird in der Oberfläche übersetzt)
     pub name: String,
     pub wert: String,
+    /// Ganzzahliger Rohwert (für Aufzählungen wie Belichtungsprogramm – die Oberfläche übersetzt ihn)
+    #[serde(default)]
+    pub roh: Option<i64>,
+    /// Kommazahl (z. B. Belichtungskorrektur), damit die Oberfläche sie schön darstellen kann
+    #[serde(default)]
+    pub zahl: Option<f64>,
 }
 
 /// Alles, was beim Auslesen herauskommt.
@@ -183,7 +190,19 @@ fn exif_auswerten(exif: &Exif, g: &mut Gelesen) {
                 continue;
             }
         }
-        let mut wert = f.display_value().with_unit(exif).to_string();
+        let (roh, zahl) = match &f.value {
+            Value::Byte(v) if v.len() == 1 => (Some(v[0] as i64), None),
+            Value::Short(v) if v.len() == 1 => (Some(v[0] as i64), None),
+            Value::Long(v) if v.len() == 1 => (Some(v[0] as i64), None),
+            Value::Rational(v) if v.len() == 1 && v[0].denom != 0 => (None, Some(v[0].to_f64())),
+            Value::SRational(v) if v.len() == 1 && v[0].denom != 0 => (None, Some(v[0].to_f64())),
+            _ => (None, None),
+        };
+        let mut wert = match &f.value {
+            // Texte selbst entschlüsseln: ohne Anführungszeichen, Umlaute/© richtig
+            Value::Ascii(teile) => teile.iter().map(|t| bytes_zu_text(t)).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" / "),
+            _ => f.display_value().with_unit(exif).to_string(),
+        };
         if wert.trim().is_empty() {
             continue;
         }
@@ -201,8 +220,17 @@ fn exif_auswerten(exif: &Exif, g: &mut Gelesen) {
             Context::Gps => "ort",
             _ => "sonstiges",
         };
-        g.alle_felder.push(Feld { gruppe: gruppe.into(), name: f.tag.to_string(), wert });
+        g.alle_felder.push(Feld { gruppe: gruppe.into(), name: f.tag.to_string(), wert, roh, zahl });
     }
+}
+
+/// EXIF-Texte sind meist UTF-8, ältere Kameras schreiben aber Latin-1 (z. B. „©“ als ein Byte).
+fn bytes_zu_text(b: &[u8]) -> String {
+    let s = match std::str::from_utf8(b) {
+        Ok(s) => s.to_string(),
+        Err(_) => b.iter().map(|&c| c as char).collect(),
+    };
+    s.trim_matches(|c: char| c == '\0' || c.is_whitespace()).to_string()
 }
 
 fn text(exif: &Exif, tag: Tag) -> Option<String> {
@@ -210,7 +238,7 @@ fn text(exif: &Exif, tag: Tag) -> Option<String> {
         Value::Ascii(teile) => {
             let s = teile
                 .iter()
-                .map(|t| String::from_utf8_lossy(t).trim_matches(|c: char| c == '\0' || c.is_whitespace()).to_string())
+                .map(|t| bytes_zu_text(t))
                 .filter(|t| !t.is_empty())
                 .collect::<Vec<_>>()
                 .join(" / ");

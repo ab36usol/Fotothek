@@ -11,6 +11,40 @@ export interface FotoKurz {
   v: 0 | 1 | 2;
 }
 
+/** Kameradaten (aus EXIF/XMP). Fehlende Angaben sind null. */
+export interface Kameradaten {
+  hersteller: string | null;
+  modell: string | null;
+  seriennummer: string | null;
+  objektiv: string | null;
+  objektiv_hersteller: string | null;
+  objektiv_seriennummer: string | null;
+  brennweite: number | null;
+  brennweite_kb: number | null;
+  blende: number | null;
+  belichtungszeit: number | null;
+  iso: number | null;
+  belichtungskorrektur: number | null;
+  blitz: number | null;
+  belichtungsprogramm: number | null;
+  messmethode: number | null;
+  weissabgleich: number | null;
+  farbraum: number | null;
+  software: string | null;
+  fotograf: string | null;
+  copyright: string | null;
+  titel: string | null;
+  beschreibung: string | null;
+  bewertung: number | null;
+  farbmarkierung: string | null;
+  stichwoerter: string[];
+  gps_breite: number | null;
+  gps_laenge: number | null;
+  gps_hoehe: number | null;
+  zeitzone: string | null;
+  datei_geaendert: string | null;
+}
+
 export interface FotoDetails {
   id: number;
   zeit: string;
@@ -18,6 +52,28 @@ export interface FotoDetails {
   breite: number;
   hoehe: number;
   original_name: string;
+  groesse: number;
+  endung: string;
+  hinzugefuegt_am: string;
+  kamera: Kameradaten | null;
+}
+
+/** Ein Feld der Experten-Ansicht „Alle Kameradaten“. */
+export interface Feld {
+  gruppe: "bild" | "aufnahme" | "ort" | "sonstiges";
+  name: string;
+  wert: string;
+  /** Ganzzahliger Rohwert (Aufzählungen) */
+  roh: number | null;
+  /** Kommazahl (z. B. Belichtungskorrektur) */
+  zahl: number | null;
+}
+
+export interface Histogramm {
+  r: number[];
+  g: number[];
+  b: number[];
+  l: number[];
 }
 
 export interface StartInfo {
@@ -50,6 +106,8 @@ export const api = {
   startInfo: () => invoke<StartInfo>("start_info"),
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
+  alleKameradaten: (id: number) => invoke<Feld[]>("alle_kameradaten", { id }),
+  histogramm: (id: number) => invoke<Histogramm>("histogramm", { id }),
   fotosHinzufuegen: (pfade: string[]) => invoke<HinzufuegenErgebnis>("fotos_hinzufuegen", { pfade }),
 };
 

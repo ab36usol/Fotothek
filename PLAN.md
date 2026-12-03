@@ -23,7 +23,7 @@ Abweichungen vom ursprünglichen Plan:
 7. Großansicht: Pfeiltasten/Wischen, Esc, unten Datum (+ Platz für Alben/Schlagwörter).
 8. Tests (`cargo test`): erzeugte Testbilder (JPG mit/ohne EXIF, PNG, WebP, GIF, kaputte Datei), Hinzufügen, Duplikate, Ablagepfad, Original unverändert, Absturz-Simulation.
 
-## Etappe 1b – Kameradaten (Wunsch des Nutzers, Fotograf)
+## Etappe 1b – Kameradaten (Wunsch des Nutzers, Fotograf) ✅ (3.12.2026)
 - Beim Hinzufügen möglichst alle Metadaten erfassen: EXIF (Kamera, Objektiv, Seriennummern, Blende, Zeit, ISO,
   Brennweite/KB, Belichtungskorrektur, Blitz, Programm, Messmethode, Weißabgleich, Farbraum, Software, Fotograf,
   Copyright, Beschreibung, GPS, Zeitzone) + XMP (Bewertung, Stichwörter, Titel, Beschreibung, Farbmarkierung).
@@ -32,6 +32,8 @@ Abweichungen vom ursprünglichen Plan:
 - Migration 0002 (`foto_kameradaten`), Nachtragen für vorhandene Fotos im Hintergrund.
 - Großansicht: Kurzzeile (Kamera · Objektiv · f/… · 1/… s · ISO · mm) + Knopf „Details“ (Taste I) mit allen Angaben
   und Histogramm (aus dem Vorschaubild berechnet).
+- „Alle Kameradaten anzeigen“: Experten-Liste mit deutschen Feldnamen und -werten (Datum, GPS, Aufzählungen übersetzt).
+- Demo-Fotos mit vollen Kameradaten: `cd src-tauri; cargo run --example demofotos -- <bibliotheksordner>`.
 
 ## Etappe 2 – Alben
 - Album-Übersicht als große Kacheln mit Titelbild; anlegen, umbenennen, löschen (mit Rückfrage + Rückgängig; Fotos bleiben).

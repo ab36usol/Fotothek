@@ -45,6 +45,13 @@ export function datumKurz(zeit: string): string {
   return `${t.tag}. ${MONATE[t.monat - 1]} ${t.jahr}`;
 }
 
+/** „3. November 2026, 14:05 Uhr“ */
+export function datumMittel(zeit: string): string {
+  const t = zerlegen(zeit);
+  const hm = `${String(t.stunde).padStart(2, "0")}:${String(t.minute).padStart(2, "0")}`;
+  return `${t.tag}. ${MONATE[t.monat - 1]} ${t.jahr}, ${hm} Uhr`;
+}
+
 /** „Dienstag, 3. November 2026 um 14:05 Uhr“ */
 export function datumLang(zeit: string): string {
   const t = zerlegen(zeit);

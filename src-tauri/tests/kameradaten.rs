@@ -90,7 +90,11 @@ fn alle_wichtigen_kameradaten_werden_gelesen() {
 
     // Experten-Liste enthält alle Felder
     assert!(g.alle_felder.len() >= 20, "nur {} Felder", g.alle_felder.len());
-    assert!(g.alle_felder.iter().any(|f| f.name == "LensModel" && f.wert.contains("RF24-105")));
+    assert!(g.alle_felder.iter().any(|f| f.name == "LensModel" && f.wert == "RF24-105mm F4 L IS USM"));
+    assert!(g.alle_felder.iter().any(|f| f.name == "ExposureProgram" && f.roh == Some(3)));
+    assert!(g.alle_felder.iter().any(|f| f.name == "GPSAltitudeRef" && f.roh == Some(0)), "Höhe über dem Meer");
+    let korrektur = g.alle_felder.iter().find(|f| f.name == "ExposureBiasValue").unwrap();
+    assert!((korrektur.zahl.unwrap() + 1.0 / 3.0).abs() < 1e-9);
     assert!(g.alle_felder.iter().any(|f| f.gruppe == "ort"));
 }
 
@@ -133,6 +137,32 @@ fn fotos_ohne_kameradaten_werden_nachgetragen() {
     assert_eq!(bib.foto_details(profi.id).unwrap().kamera.unwrap().objektiv.as_deref(), Some("RF24-105mm F4 L IS USM"));
     // Zweiter Lauf hat nichts mehr zu tun
     assert_eq!(metadaten::nachtragen(&bib), 0);
+}
+
+#[test]
+fn texte_mit_umlauten_und_copyright_zeichen() {
+    let o = tempfile::tempdir().unwrap();
+    // UTF-8 (heute üblich) muss ohne Anführungszeichen und mit ©/Umlauten ankommen
+    let tiff = exif_bauen(vec![(0x013B, W::A("Jörg Müller")), (0x8298, W::A("© 2024"))], vec![], vec![]);
+    let p = schreiben(o.path(), "a.jpg", &jpeg_mit_metadaten(10, 10, 1, &tiff, None));
+    let g = metadaten::lesen(&p);
+    assert_eq!(g.kamera.fotograf.as_deref(), Some("Jörg Müller"));
+    assert_eq!(g.kamera.copyright.as_deref(), Some("© 2024"));
+    assert!(g.alle_felder.iter().any(|f| f.wert == "© 2024"));
+}
+
+#[test]
+fn veraltete_kameradaten_werden_neu_gelesen() {
+    let o = tempfile::tempdir().unwrap();
+    let quelle = schreiben(o.path(), "q/profi.jpg", &profi_foto());
+    let bib = Bibliothek::oeffnen(&o.path().join("bib")).unwrap();
+    hinzufuegen(&bib, &[quelle], |_, _, _| {}, || {});
+    bib.db().execute("UPDATE foto_kameradaten SET version = 1, modell = NULL", []).unwrap();
+    assert_eq!(metadaten::nachtragen(&bib), 1);
+    let id = bib.alle_fotos().unwrap()[0].id;
+    let k = bib.foto_details(id).unwrap().kamera.unwrap();
+    assert_eq!(k.modell.as_deref(), Some("Canon EOS R6"));
+    assert!(k.datei_geaendert.is_some(), "Änderungsdatum der Originaldatei ging beim Nachlesen verloren");
 }
 
 #[test]

@@ -5,6 +5,10 @@
   import X from "@lucide/svelte/icons/x";
   import Calendar from "@lucide/svelte/icons/calendar";
   import ImageOff from "@lucide/svelte/icons/image-off";
+  import Camera from "@lucide/svelte/icons/camera";
+  import Info from "@lucide/svelte/icons/info";
+  import FotoDetailsBereich from "./FotoDetailsBereich.svelte";
+  import { kurzzeile } from "../lib/kamera";
   import Maximize from "@lucide/svelte/icons/maximize";
   import Minimize from "@lucide/svelte/icons/minimize";
   import { onDestroy } from "svelte";
@@ -62,6 +66,13 @@
     if (index < fotos.length - 1) index += 1;
   }
 
+  // ---- Details-Bereich (bleibt beim Blättern und beim nächsten Öffnen offen) ----
+  let detailsOffen = $state(localStorage.getItem("fotothek.detailsOffen") === "ja");
+  function detailsUmschalten() {
+    detailsOffen = !detailsOffen;
+    localStorage.setItem("fotothek.detailsOffen", detailsOffen ? "ja" : "nein");
+  }
+
   // ---- Vollbild: Fenster füllt den Bildschirm, alle Knöpfe und Leisten verschwinden ----
   let vollbild = $state(false);
   /** Im Vollbild kurz sichtbare Steuerung (nach Mausbewegung oder Tippen) */
@@ -105,6 +116,7 @@
       if (vollbild) vollbildSetzen(false);
       else onschliessen();
     } else if (e.key === "f" || e.key === "F" || e.key === "F11") vollbildSetzen(!vollbild);
+    else if ((e.key === "i" || e.key === "I") && !vollbild) detailsUmschalten();
     else if (e.key === "Home") index = 0;
     else if (e.key === "End") index = fotos.length - 1;
     else return;
@@ -169,6 +181,7 @@
     {/if}
   </div>
 
+  <div class="mitte">
   <div class="buehne" onpointerdown={zeigerRunter} onpointerup={zeigerHoch} role="presentation">
     {#if foto}
       {#key foto.id}
@@ -200,19 +213,34 @@
       <span>{T.knoepfe.naechstes}</span><ChevronRight size={40} aria-hidden={true} />
     </button>
   </div>
+  {#if detailsOffen && details && !vollbild}
+    <FotoDetailsBereich {details} />
+  {/if}
+  </div>
 
   <div class="info">
-    {#if details}
-      <div class="zeile">
-        <Calendar size={26} aria-hidden={true} />
-        <span>
-          <strong>{datumLang(details.zeit)}</strong>
-          {#if !details.zeit_aus_aufnahme}
-            <span class="leise"> – {T.grossansicht.datumAusDatei}</span>
-          {/if}
-        </span>
-      </div>
-    {/if}
+    <div class="info-text">
+      {#if details}
+        <div class="zeile">
+          <Calendar size={26} aria-hidden={true} />
+          <span>
+            <strong>{datumLang(details.zeit)}</strong>
+            {#if !details.zeit_aus_aufnahme}
+              <span class="leise"> – {T.grossansicht.datumAusDatei}</span>
+            {/if}
+          </span>
+        </div>
+        {#if kurzzeile(details.kamera)}
+          <div class="zeile leise">
+            <Camera size={26} aria-hidden={true} />
+            <span>{kurzzeile(details.kamera)}</span>
+          </div>
+        {/if}
+      {/if}
+    </div>
+    <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
+      <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>
+    </button>
   </div>
 </div>
 
@@ -301,16 +329,36 @@
     max-width: 520px;
     font-size: var(--schrift-gross);
   }
+  .mitte {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
   .info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
     min-height: calc(64px * var(--schrift-faktor));
-    padding: 12px 24px 18px;
+    padding: 12px 24px 14px;
     background: #111;
     border-top: 1px solid #333;
+  }
+  .info-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
   .zeile {
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+  .zeile span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .leise {
     color: #d1d5db;
