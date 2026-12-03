@@ -79,7 +79,7 @@ fn jetzt() -> String {
 }
 
 /// Zeitstempel fürs Löschen: genau genug, damit zwei Löschvorgänge nie denselben haben.
-fn jetzt_genau() -> String {
+pub(crate) fn jetzt_genau() -> String {
     chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%.6f").to_string()
 }
 

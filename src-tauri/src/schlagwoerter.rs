@@ -87,7 +87,7 @@ impl Woerter {
 }
 
 /// Schlagwörter ohne Fotos entfernen.
-fn verwaiste_entfernen(db: &Connection) -> Ergebnis<()> {
+pub(crate) fn verwaiste_entfernen(db: &Connection) -> Ergebnis<()> {
     db.execute(
         "DELETE FROM schlagwoerter WHERE id NOT IN (SELECT DISTINCT schlagwort_id FROM foto_schlagwoerter)",
         [],

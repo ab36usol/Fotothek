@@ -11,6 +11,7 @@ pub mod fehler;
 pub mod hinzufuegen;
 pub mod metadaten;
 pub mod ordner;
+pub mod papierkorb;
 pub mod protokoll;
 pub mod schlagwoerter;
 pub mod sortierung;
@@ -322,6 +323,41 @@ fn album_titelfoto_setzen(zustand: State<'_, Zustand>, album: i64, foto: Option<
 }
 
 // ---------------------------------------------------------------------------
+// Papierkorb
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn in_papierkorb(zustand: State<'_, Zustand>, fotos: Vec<i64>) -> Result<Vec<i64>, Fehler> {
+    zustand.kern()?.bib.in_papierkorb(&fotos)
+}
+
+#[tauri::command]
+fn aus_papierkorb(zustand: State<'_, Zustand>, fotos: Vec<i64>) -> Result<usize, Fehler> {
+    zustand.kern()?.bib.aus_papierkorb(&fotos)
+}
+
+#[tauri::command]
+fn papierkorb(zustand: State<'_, Zustand>) -> Result<Vec<FotoKurz>, Fehler> {
+    zustand.kern()?.bib.papierkorb()
+}
+
+#[tauri::command]
+fn papierkorb_anzahl(zustand: State<'_, Zustand>) -> Result<i64, Fehler> {
+    zustand.kern()?.bib.papierkorb_anzahl()
+}
+
+#[tauri::command]
+async fn papierkorb_leeren(
+    zustand: State<'_, Zustand>,
+    fotos: Option<Vec<i64>>,
+) -> Result<papierkorb::LeerenErgebnis, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || bib.papierkorb_leeren(fotos.as_deref()))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+// ---------------------------------------------------------------------------
 // Schlagwörter, Favoriten, Suche
 // ---------------------------------------------------------------------------
 
@@ -503,7 +539,12 @@ pub fn run() {
             fotos_abfragen,
             filter_auswahl,
             alle_sortierung,
-            alle_sortierung_setzen
+            alle_sortierung_setzen,
+            in_papierkorb,
+            aus_papierkorb,
+            papierkorb,
+            papierkorb_anzahl,
+            papierkorb_leeren
         ])
         .run(tauri::generate_context!())
         .expect("Fotothek konnte nicht starten");

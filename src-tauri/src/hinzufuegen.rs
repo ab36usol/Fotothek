@@ -35,6 +35,8 @@ pub struct Zusammenfassung {
     pub nicht_unterstuetzt: usize,
     pub nicht_lesbar: usize,
     pub kein_platz: bool,
+    /// Lagen im Papierkorb und wurden durch das erneute Hinzufügen zurückgeholt
+    pub aus_papierkorb: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -160,6 +162,14 @@ pub fn hinzufuegen_mit_dateien(
         }
     }
     melden(Phase::Kopieren, gesamt, gesamt);
+    // Wer ein Foto erneut hinzufügt, möchte es haben – auch wenn es im Papierkorb lag
+    if z.schon_vorhanden > 0 {
+        let ids: Vec<i64> = nummern.iter().map(|(_, id)| *id).collect();
+        match bib.aus_papierkorb(&ids) {
+            Ok(n) => z.aus_papierkorb = n,
+            Err(e) => protokoll::schreiben(&format!("Aus dem Papierkorb holen: {e}")),
+        }
+    }
     protokoll::schreiben(&format!("Hinzufügen beendet: {z:?}"));
     (z, nummern)
 }
@@ -308,7 +318,7 @@ fn ablegen(bib: &Bibliothek, quelle: &Path, ziel: &Path, sha: &str, groesse: u64
 }
 
 /// Kopiert Byte für Byte, berechnet dabei den Fingerabdruck der Kopie und zwingt sie auf die Platte.
-fn kopieren_und_pruefen(quelle: &Path, ziel: &Path) -> Result<String, Fehler> {
+pub(crate) fn kopieren_und_pruefen(quelle: &Path, ziel: &Path) -> Result<String, Fehler> {
     let mut ein = File::open(quelle)?; // nur lesen – das Original wird nie verändert
     // create_new: niemals eine vorhandene Datei (oder Verknüpfung zum Original!) überschreiben
     let mut aus = OpenOptions::new().write(true).create_new(true).open(ziel)?;
