@@ -206,14 +206,13 @@
   }
   .bild {
     position: absolute;
-    max-width: calc(100% - 32px);
-    max-height: 100%;
+    /* Wie auf dem Handy: Foto füllt den verfügbaren Platz (Seitenverhältnis bleibt) */
+    width: calc(100% - 32px);
+    height: 100%;
     object-fit: contain;
     image-orientation: from-image;
   }
   .unscharf {
-    width: calc(100% - 32px);
-    height: 100%;
     filter: blur(6px);
   }
   .versteckt {

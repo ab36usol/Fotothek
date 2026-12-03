@@ -48,6 +48,14 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Nach jeder Etappe anhalten, dem Nutzer in einfachen Worten erklären, wie man startet und was man ausprobieren soll, und auf Rückmeldung warten.
 - Der Nutzer ist kein Profi: Erklärungen an ihn kurz, freundlich, ohne Fachjargon.
 
+## Hinweise für die Entwicklung
+- Test-Bibliothek statt echter Fotos (nur Entwicklerversion): `$env:FOTOTHEK_BIBLIOTHEK = "<ordner>"; npm run tauri dev`
+- Viele Testfotos erzeugen: `cd src-tauri; cargo run --example testbibliothek -- <ordner> 20000`
+- Netzwerk-Crates `reqwest`/`hyper` stehen in `Cargo.lock` nur wegen Tauri für Android/iOS – im Windows-Baum sind sie nicht enthalten (prüft das Skript).
+- Rust liegt in `%USERPROFILE%\.cargo\bin` (in älteren Terminals ggf. noch nicht im PATH).
+- PowerShell 5.1: Dateien nie mit `Get-Content`/`Set-Content` ohne `-Encoding` umschreiben (zerstört Umlaute). Besser die Edit-/Write-Werkzeuge nutzen.
+- Bilder für die Oberfläche nur über das Protokoll `foto` (`v-<id>` Vorschau, `o-<id>` Original), nie über Dateipfade.
+
 ## Befehle
 - Entwicklung starten: `npm run tauri dev`
 - Tests: `cd src-tauri && cargo test`

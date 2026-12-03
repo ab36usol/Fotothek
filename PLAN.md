@@ -2,7 +2,12 @@
 
 Nach jeder Etappe: anhalten, Startanleitung + Ausprobier-Liste für den Nutzer, auf Rückmeldung warten.
 
-## Etappe 1 – Grundgerüst, Hinzufügen, „Alle Fotos“, Großansicht
+## Etappe 1 – Grundgerüst, Hinzufügen, „Alle Fotos“, Großansicht  ✅ (3.12.2026)
+Abweichungen vom ursprünglichen Plan:
+- Nur eine Vorschaugröße (kürzere Seite 400 px); die Großansicht zeigt direkt das Original.
+- Die Mehrfachauswahl („Auswählen“-Knopf) kommt mit Etappe 2, weil es erst dort Aktionen dafür gibt.
+- Gemessen (Entwicklerversion): 20.000 Fotos in 85 s hinzugefügt, Raster flüssig.
+
 1. Projektgerüst: Tauri 2 + Svelte 5 + TypeScript (Vite), strikte CSP, minimale Berechtigungen, lokale Schrift (Atkinson Hyperlegible, OFL) und SVG-Icons.
 2. Datenschutz-Prüfskript (`npm run pruefen:datenschutz`): durchsucht `cargo tree` nach Netzwerk-Crates und das Frontend/`package-lock.json` nach externen URLs bzw. Netzwerk-Paketen. Läuft ab jetzt bei jeder Etappe mit.
 3. Datenbank mit Migrationssystem (`user_version`), WAL. Schema v1:

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Virtualisiertes Fotoraster: Es werden nur die sichtbaren Zeilen gezeichnet,
-  // damit auch 20.000+ Fotos flÃ¼ssig laufen. Gruppiert nach Monat und Tag, neueste oben.
+  // damit auch 20.000+ Fotos flüssig laufen. Gruppiert nach Monat und Tag, neueste oben.
   import Hourglass from "@lucide/svelte/icons/hourglass";
   import ImageOff from "@lucide/svelte/icons/image-off";
   import { vorschauAdresse, type FotoKurz } from "../lib/api";
@@ -22,7 +22,7 @@
 
   const RAND = 16;
   const ABSTAND = 6;
-  const UEBERHANG = 600; // Pixel, die Ã¼ber/unter dem Sichtbereich vorbereitet werden
+  const UEBERHANG = 600; // Pixel, die über/unter dem Sichtbereich vorbereitet werden
 
   let breite = $state(0);
   let hoehe = $state(0);
@@ -64,7 +64,7 @@
     return { zeilen, zeileVonFoto, gesamtHoehe: y + 120 };
   });
 
-  /** Erste Zeile, deren Unterkante unter `pos` liegt (binÃ¤re Suche). */
+  /** Erste Zeile, deren Unterkante unter `pos` liegt (binäre Suche). */
   function ersteZeileAb(pos: number): number {
     const z = aufbau.zeilen;
     let lo = 0;
@@ -89,15 +89,18 @@
 
   function inSichtBringen(index: number) {
     if (!scroller || fotos.length === 0) return;
-    const zeile = aufbau.zeilen[aufbau.zeileVonFoto[index]];
+    const zi = aufbau.zeileVonFoto[index];
+    const zeile = aufbau.zeilen[zi];
     if (!zeile) return;
-    // Bei der ersten Fotozeile eines Tages die Ãœberschriften mit anzeigen
-    const oben = zeile.y - 60 * faktor;
+    // Überschriften (Monat/Tag) direkt über der Zeile mit anzeigen
+    let oben = zeile.y;
+    for (let i = zi - 1; i >= 0 && aufbau.zeilen[i].art !== "fotos"; i--) oben = aufbau.zeilen[i].y;
+    oben -= 8;
     if (oben < scroller.scrollTop) scroller.scrollTop = Math.max(0, oben);
     else if (zeile.y + zeile.h > scroller.scrollTop + hoehe) scroller.scrollTop = zeile.y + zeile.h - hoehe + 16;
   }
 
-  // Wenn sich der Fokus von auÃŸen Ã¤ndert (z. B. nach der GroÃŸansicht), sichtbar machen.
+  // Wenn sich der Fokus von außen ändert (z. B. nach der Großansicht), sichtbar machen.
   $effect(() => {
     if (fokus >= 0 && fokus < fotos.length) inSichtBringen(fokus);
   });
