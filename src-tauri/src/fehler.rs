@@ -10,6 +10,10 @@ pub enum Fehler {
     /// Die Bibliothek wurde mit einer neueren Programmversion angelegt.
     NeuereVersion,
     NichtGefunden,
+    /// Albumname ist leer.
+    NameLeer,
+    /// Es gibt schon ein Album mit diesem Namen.
+    NameVorhanden,
     Sonstiges(String),
 }
 
@@ -22,6 +26,8 @@ impl fmt::Display for Fehler {
             Fehler::Datenbank(e) => write!(f, "Datenbankfehler: {e}"),
             Fehler::NeuereVersion => write!(f, "Bibliothek stammt aus einer neueren Programmversion"),
             Fehler::NichtGefunden => write!(f, "nicht gefunden"),
+            Fehler::NameLeer => write!(f, "Albumname leer"),
+            Fehler::NameVorhanden => write!(f, "Albumname schon vorhanden"),
             Fehler::Sonstiges(s) => write!(f, "{s}"),
         }
     }
@@ -51,6 +57,8 @@ impl serde::Serialize for Fehler {
         let kennung = match self {
             Fehler::NeuereVersion => "neuere_version",
             Fehler::NichtGefunden => "nicht_gefunden",
+            Fehler::NameLeer => "name_leer",
+            Fehler::NameVorhanden => "name_vorhanden",
             _ => "allgemein",
         };
         s.serialize_str(kennung)

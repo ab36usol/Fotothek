@@ -52,6 +52,8 @@ pub struct FotoDetails {
     pub endung: String,
     pub hinzugefuegt_am: String,
     pub kamera: Option<Kameradaten>,
+    /// Alben, in denen das Foto ist
+    pub alben: Vec<crate::alben::AlbumKurz>,
 }
 
 /// Was man braucht, um eine Bilddatei zu finden.
@@ -197,6 +199,11 @@ impl Bibliothek {
             verknuepfen: AtomicBool::new(true),
         };
         bib.unfertiges_aufraeumen();
+        match bib.geloeschte_alben_entfernen() {
+            Ok(0) => {}
+            Ok(n) => crate::protokoll::schreiben(&format!("{n} gelöschte Alben endgültig entfernt")),
+            Err(e) => crate::protokoll::schreiben(&format!("Gelöschte Alben entfernen: {e}")),
+        }
         Ok(bib)
     }
 
@@ -253,11 +260,10 @@ impl Bibliothek {
 
     // ---------- Abfragen ----------
 
-    pub fn hat_sha(&self, sha256: &str) -> Ergebnis<bool> {
+    /// Nummer des Fotos mit diesem Inhalt, falls schon vorhanden.
+    pub fn id_von_sha(&self, sha256: &str) -> Ergebnis<Option<i64>> {
         let db = self.db();
-        let gefunden: Option<i64> =
-            db.query_row("SELECT id FROM fotos WHERE sha256 = ?1", [sha256], |r| r.get(0)).optional()?;
-        Ok(gefunden.is_some())
+        Ok(db.query_row("SELECT id FROM fotos WHERE sha256 = ?1", [sha256], |r| r.get(0)).optional()?)
     }
 
     pub fn eintragen(&self, f: &NeuesFoto) -> Ergebnis<i64> {
@@ -371,11 +377,13 @@ impl Bibliothek {
                         endung: r.get(7)?,
                         hinzugefuegt_am: r.get(8)?,
                         kamera: None,
+                        alben: Vec::new(),
                     })
                 },
             )?
         };
         d.kamera = self.kameradaten(id)?;
+        d.alben = self.alben_von_foto(id)?;
         Ok(d)
     }
 

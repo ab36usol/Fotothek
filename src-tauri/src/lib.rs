@@ -3,6 +3,7 @@
 //! Datenschutz: Dieses Programm baut keine Netzwerkverbindungen auf. Es gibt keinen HTTP-Client,
 //! keine Telemetrie und kein Auto-Update. Siehe CLAUDE.md und scripts/datenschutz-pruefung.mjs.
 
+pub mod alben;
 pub mod bibliothek;
 pub mod bildinfo;
 pub mod db;
@@ -18,6 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use alben::{Album, AlbumEintrag, ZuAlbenErgebnis};
 use bibliothek::{Bibliothek, FotoDetails, FotoKurz};
 use fehler::Fehler;
 use hinzufuegen::{Phase, Zusammenfassung};
@@ -163,12 +165,22 @@ struct HinzufuegenFortschritt {
     gesamt: usize,
 }
 
+#[derive(Serialize)]
+struct HinzufuegenAntwort {
+    #[serde(flatten)]
+    zusammenfassung: Zusammenfassung,
+    /// Nur wenn direkt in ein Album hinzugefügt wurde
+    album: Option<ZuAlbenErgebnis>,
+}
+
+/// Fotos hinzufügen; mit `album` landen sie (auch schon vorhandene) zusätzlich in diesem Album.
 #[tauri::command]
 async fn fotos_hinzufuegen(
     app: AppHandle,
     zustand: State<'_, Zustand>,
     pfade: Vec<String>,
-) -> Result<Zusammenfassung, Fehler> {
+    album: Option<i64>,
+) -> Result<HinzufuegenAntwort, Fehler> {
     let k = zustand.kern()?;
     let bib = k.bib.clone();
     let dienst = k.vorschau.clone();
@@ -178,7 +190,7 @@ async fn fotos_hinzufuegen(
     tauri::async_runtime::spawn_blocking(move || {
         let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
         let mut zuletzt = Instant::now() - Duration::from_secs(1);
-        hinzufuegen::hinzufuegen(
+        let (zusammenfassung, nummern) = hinzufuegen::hinzufuegen_mit_nummern(
             &bib,
             &pfade,
             |phase, erledigt, gesamt| {
@@ -189,10 +201,72 @@ async fn fotos_hinzufuegen(
                 }
             },
             || dienst.wecken(),
-        )
+        );
+        let album = match album {
+            Some(a) if !nummern.is_empty() => Some(bib.zu_alben_hinzufuegen(&[a], &nummern)?),
+            _ => None,
+        };
+        Ok(HinzufuegenAntwort { zusammenfassung, album })
     })
     .await
-    .map_err(|e| Fehler::Sonstiges(e.to_string()))
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+// ---------- Alben ----------
+
+#[tauri::command]
+fn alben(zustand: State<'_, Zustand>) -> Result<Vec<Album>, Fehler> {
+    zustand.kern()?.bib.alben()
+}
+
+#[tauri::command]
+fn album_anlegen(zustand: State<'_, Zustand>, name: String) -> Result<i64, Fehler> {
+    zustand.kern()?.bib.album_anlegen(&name)
+}
+
+#[tauri::command]
+fn album_umbenennen(zustand: State<'_, Zustand>, album: i64, name: String) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_umbenennen(album, &name)
+}
+
+#[tauri::command]
+fn album_loeschen(zustand: State<'_, Zustand>, album: i64) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_loeschen(album)
+}
+
+#[tauri::command]
+fn album_wiederherstellen(zustand: State<'_, Zustand>, album: i64) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_wiederherstellen(album)
+}
+
+#[tauri::command]
+fn album_fotos(zustand: State<'_, Zustand>, album: i64) -> Result<Vec<FotoKurz>, Fehler> {
+    zustand.kern()?.bib.album_fotos(album)
+}
+
+#[tauri::command]
+fn zu_alben_hinzufuegen(zustand: State<'_, Zustand>, alben: Vec<i64>, fotos: Vec<i64>) -> Result<ZuAlbenErgebnis, Fehler> {
+    zustand.kern()?.bib.zu_alben_hinzufuegen(&alben, &fotos)
+}
+
+#[tauri::command]
+fn aus_album_entfernen(zustand: State<'_, Zustand>, album: i64, fotos: Vec<i64>) -> Result<Vec<AlbumEintrag>, Fehler> {
+    zustand.kern()?.bib.aus_album_entfernen(album, &fotos)
+}
+
+#[tauri::command]
+fn album_eintraege_zurueck(zustand: State<'_, Zustand>, album: i64, eintraege: Vec<AlbumEintrag>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_eintraege_zurueck(album, &eintraege)
+}
+
+#[tauri::command]
+fn album_reihenfolge_setzen(zustand: State<'_, Zustand>, album: i64, fotos: Vec<i64>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_reihenfolge_setzen(album, &fotos)
+}
+
+#[tauri::command]
+fn album_titelfoto_setzen(zustand: State<'_, Zustand>, album: i64, foto: Option<i64>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_titelfoto_setzen(album, foto)
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +340,18 @@ pub fn run() {
             foto_details,
             alle_kameradaten,
             histogramm,
-            fotos_hinzufuegen
+            fotos_hinzufuegen,
+            alben,
+            album_anlegen,
+            album_umbenennen,
+            album_loeschen,
+            album_wiederherstellen,
+            album_fotos,
+            zu_alben_hinzufuegen,
+            aus_album_entfernen,
+            album_eintraege_zurueck,
+            album_reihenfolge_setzen,
+            album_titelfoto_setzen
         ])
         .run(tauri::generate_context!())
         .expect("Fotothek konnte nicht starten");

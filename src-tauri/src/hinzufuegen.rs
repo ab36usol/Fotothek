@@ -47,8 +47,8 @@ pub enum Phase {
 /// Ergebnis für eine einzelne Datei.
 #[derive(Debug, PartialEq, Eq)]
 enum Ausgang {
-    Neu,
-    SchonDa,
+    Neu(i64),
+    SchonDa(i64),
     Beschaedigt,
     NichtUnterstuetzt,
     NichtLesbar,
@@ -103,13 +103,25 @@ pub fn dateien_sammeln(pfade: &[PathBuf], bibliothek: &Path) -> Vec<PathBuf> {
 pub fn hinzufuegen(
     bib: &Bibliothek,
     pfade: &[PathBuf],
+    melden: impl FnMut(Phase, usize, usize),
+    neu_eingetragen: impl FnMut(),
+) -> Zusammenfassung {
+    hinzufuegen_mit_nummern(bib, pfade, melden, neu_eingetragen).0
+}
+
+/// Wie `hinzufuegen`, liefert zusätzlich die Nummern aller betroffenen Fotos
+/// (neue und schon vorhandene) – z. B. um sie gleich in ein Album zu legen.
+pub fn hinzufuegen_mit_nummern(
+    bib: &Bibliothek,
+    pfade: &[PathBuf],
     mut melden: impl FnMut(Phase, usize, usize),
     mut neu_eingetragen: impl FnMut(),
-) -> Zusammenfassung {
+) -> (Zusammenfassung, Vec<i64>) {
     melden(Phase::Suchen, 0, 0);
     let dateien = dateien_sammeln(pfade, bib.wurzel());
     let gesamt = dateien.len();
     let mut z = Zusammenfassung::default();
+    let mut nummern = Vec::new();
 
     if fs::create_dir_all(bib.unfertig_ordner()).is_err() {
         protokoll::schreiben("Konnte Ordner für unfertige Kopien nicht anlegen");
@@ -118,11 +130,15 @@ pub fn hinzufuegen(
     for (i, datei) in dateien.iter().enumerate() {
         melden(Phase::Kopieren, i, gesamt);
         match eine_datei(bib, datei) {
-            Ausgang::Neu => {
+            Ausgang::Neu(id) => {
                 z.hinzugefuegt += 1;
+                nummern.push(id);
                 neu_eingetragen();
             }
-            Ausgang::SchonDa => z.schon_vorhanden += 1,
+            Ausgang::SchonDa(id) => {
+                z.schon_vorhanden += 1;
+                nummern.push(id);
+            }
             Ausgang::Beschaedigt => z.beschaedigt += 1,
             Ausgang::NichtUnterstuetzt => z.nicht_unterstuetzt += 1,
             Ausgang::NichtLesbar => z.nicht_lesbar += 1,
@@ -134,7 +150,7 @@ pub fn hinzufuegen(
     }
     melden(Phase::Kopieren, gesamt, gesamt);
     protokoll::schreiben(&format!("Hinzufügen beendet: {z:?}"));
-    z
+    (z, nummern)
 }
 
 fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
@@ -165,9 +181,9 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
             return Ausgang::NichtLesbar;
         }
     };
-    match bib.hat_sha(&sha) {
-        Ok(true) => return Ausgang::SchonDa,
-        Ok(false) => {}
+    match bib.id_von_sha(&sha) {
+        Ok(Some(id)) => return Ausgang::SchonDa(id),
+        Ok(None) => {}
         Err(e) => {
             protokoll::schreiben(&format!("Datenbank beim Prüfen: {e}"));
             return Ausgang::NichtLesbar;
@@ -223,11 +239,15 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
         datei_geaendert: Some(bildinfo::zeit_text(&bildinfo::datei_zeit(quelle))),
     };
     match bib.eintragen(&neu) {
-        Ok(_) => Ausgang::Neu,
+        Ok(id) => Ausgang::Neu(id),
         Err(Fehler::Datenbank(rusqlite::Error::SqliteFailure(f, _)))
             if f.code == rusqlite::ErrorCode::ConstraintViolation =>
         {
-            Ausgang::SchonDa
+            // Gleichzeitig schon eingetragen worden
+            match bib.id_von_sha(&sha) {
+                Ok(Some(id)) => Ausgang::SchonDa(id),
+                _ => Ausgang::NichtLesbar,
+            }
         }
         Err(e) => {
             protokoll::schreiben(&format!("Eintragen fehlgeschlagen: {e}"));
