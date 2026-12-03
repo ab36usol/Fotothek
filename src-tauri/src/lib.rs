@@ -11,6 +11,7 @@ pub mod fehler;
 pub mod hinzufuegen;
 pub mod metadaten;
 pub mod protokoll;
+pub mod sortierung;
 pub mod vorschau;
 
 use serde::{Deserialize, Serialize};
@@ -265,6 +266,16 @@ fn album_reihenfolge_setzen(zustand: State<'_, Zustand>, album: i64, fotos: Vec<
 }
 
 #[tauri::command]
+fn album_sortierung_setzen(
+    zustand: State<'_, Zustand>,
+    album: i64,
+    nach: sortierung::Sortierung,
+    umgekehrt: bool,
+) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_sortierung_setzen(album, nach, umgekehrt)
+}
+
+#[tauri::command]
 fn album_titelfoto_setzen(zustand: State<'_, Zustand>, album: i64, foto: Option<i64>) -> Result<(), Fehler> {
     zustand.kern()?.bib.album_titelfoto_setzen(album, foto)
 }
@@ -351,6 +362,7 @@ pub fn run() {
             aus_album_entfernen,
             album_eintraege_zurueck,
             album_reihenfolge_setzen,
+            album_sortierung_setzen,
             album_titelfoto_setzen
         ])
         .run(tauri::generate_context!())

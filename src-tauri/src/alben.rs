@@ -5,7 +5,9 @@
 //!   untereinander nach Aufnahmezeit sortiert.
 //! - Löschen eines Albums setzt nur `geloescht_am` (für „Rückgängig“); endgültig entfernt
 //!   wird es beim nächsten Start (`geloeschte_alben_entfernen`).
-//! - Titelbild: selbst gewählt (`titelfoto_id`), sonst das erste Foto des Albums.
+//! - Titelbild: selbst gewählt (`titelfoto_id`), sonst das erste Foto des Albums (eigene Reihenfolge).
+//! - Anzeige-Sortierung je Album (`sortiert_nach`, `sortierung_umgekehrt`): nur eine Ansicht,
+//!   die eigene Reihenfolge in `position` bleibt dabei immer erhalten.
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
@@ -13,6 +15,7 @@ use std::collections::HashSet;
 
 use crate::bibliothek::{Bibliothek, FotoKurz};
 use crate::fehler::{Ergebnis, Fehler};
+use crate::sortierung::{self, SortierFoto, Sortierung};
 
 /// Ein Album für die Übersicht.
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -26,6 +29,9 @@ pub struct Album {
     /// Vorschau-Zustand des Titelfotos (wie `FotoKurz::v`)
     pub titel_v: u8,
     pub erstellt_am: String,
+    /// Wie das Album angezeigt wird
+    pub sortiert_nach: Sortierung,
+    pub umgekehrt: bool,
 }
 
 /// Name und Nummer – z. B. für „In den Alben: …“ in der Großansicht.
@@ -118,7 +124,7 @@ impl Bibliothek {
     pub fn alben(&self) -> Ergebnis<Vec<Album>> {
         let db = self.db();
         let mut st = db.prepare_cached(
-            "SELECT a.id, a.name, a.erstellt_am,
+            "SELECT a.id, a.name, a.erstellt_am, a.sortiert_nach, a.sortierung_umgekehrt,
                     (SELECT COUNT(*) FROM album_fotos af JOIN fotos f ON f.id = af.foto_id
                       WHERE af.album_id = a.id AND f.im_papierkorb_seit IS NULL) AS anzahl,
                     COALESCE(
@@ -137,8 +143,10 @@ impl Bibliothek {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 erstellt_am: r.get(2)?,
-                anzahl: r.get(3)?,
-                titelfoto: r.get(4)?,
+                sortiert_nach: Sortierung::aus_text(&r.get::<_, String>(3)?),
+                umgekehrt: r.get(4)?,
+                anzahl: r.get(5)?,
+                titelfoto: r.get(6)?,
                 titel_v: 0,
             })
         })?;
@@ -199,17 +207,55 @@ impl Bibliothek {
         Ok(())
     }
 
-    /// Fotos des Albums in ihrer Reihenfolge (ohne Papierkorb).
+    /// Fotos des Albums (ohne Papierkorb) – in der Sortierung, die für das Album gewählt ist.
     pub fn album_fotos(&self, album_id: i64) -> Ergebnis<Vec<FotoKurz>> {
         let db = self.db();
         album_pruefen(&db, album_id)?;
-        let mut st = db.prepare_cached(
-            "SELECT f.id, f.aufnahme_zeit, f.vorschau FROM album_fotos af JOIN fotos f ON f.id = af.foto_id
-             WHERE af.album_id = ?1 AND f.im_papierkorb_seit IS NULL
-             ORDER BY af.position, af.foto_id",
+        let (nach, umgekehrt): (String, bool) = db.query_row(
+            "SELECT sortiert_nach, sortierung_umgekehrt FROM alben WHERE id = ?1",
+            [album_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
-        let z = st.query_map([album_id], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)? }))?;
-        Ok(z.collect::<Result<Vec<_>, _>>()?)
+        let mut st = db.prepare_cached(
+            "SELECT f.id, f.aufnahme_zeit, f.vorschau, af.position, f.original_name, af.hinzugefuegt_am,
+                    k.hersteller, k.modell, k.objektiv, k.brennweite, k.blende, k.belichtungszeit, k.iso, k.bewertung
+             FROM album_fotos af
+             JOIN fotos f ON f.id = af.foto_id
+             LEFT JOIN foto_kameradaten k ON k.foto_id = f.id
+             WHERE af.album_id = ?1 AND f.im_papierkorb_seit IS NULL",
+        )?;
+        let z = st.query_map([album_id], |r| {
+            let hersteller: Option<String> = r.get(6)?;
+            let modell: Option<String> = r.get(7)?;
+            let objektiv: Option<String> = r.get(8)?;
+            Ok(SortierFoto {
+                kurz: FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)? },
+                position: r.get(3)?,
+                name: r.get(4)?,
+                hinzugefuegt: r.get(5)?,
+                kamera: sortierung::kamera_name(hersteller.as_deref(), modell.as_deref()),
+                objektiv: objektiv.filter(|s| !s.trim().is_empty()),
+                brennweite: r.get(9)?,
+                blende: r.get(10)?,
+                belichtungszeit: r.get(11)?,
+                iso: r.get(12)?,
+                bewertung: r.get(13)?,
+            })
+        })?;
+        let mut fotos = z.collect::<Result<Vec<_>, _>>()?;
+        sortierung::sortieren(&mut fotos, Sortierung::aus_text(&nach), umgekehrt);
+        Ok(fotos.into_iter().map(|f| f.kurz).collect())
+    }
+
+    /// Wie soll das Album angezeigt werden? Die eigene Reihenfolge bleibt dabei unangetastet.
+    pub fn album_sortierung_setzen(&self, album_id: i64, nach: Sortierung, umgekehrt: bool) -> Ergebnis<()> {
+        let db = self.db();
+        album_pruefen(&db, album_id)?;
+        db.execute(
+            "UPDATE alben SET sortiert_nach = ?2, sortierung_umgekehrt = ?3 WHERE id = ?1",
+            params![album_id, nach.als_text(), umgekehrt && nach != Sortierung::Eigene],
+        )?;
+        Ok(())
     }
 
     /// In welchen Alben ist dieses Foto?

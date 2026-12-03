@@ -235,3 +235,117 @@ fn hinzufuegen_liefert_auch_schon_vorhandene_fotos_fuer_das_album() {
     assert!(alle.contains(&erst[0]), "das schon vorhandene Foto ist dabei");
     let _ = p2;
 }
+
+// ---------------------------------------------------------------- Sortieren
+
+use fotothek_lib::sortierung::Sortierung;
+
+/// Foto mit Dateiname und Kameradaten (Kamera, Objektiv, Brennweite mm, Blende ×10, ISO, Belichtungszeit 1/x, Sterne).
+#[allow(clippy::too_many_arguments)]
+fn profi(
+    u: &Umgebung,
+    datei: &str,
+    datum: &'static str,
+    kamera: Option<(&'static str, &'static str)>,
+    objektiv: &'static str,
+    mm: u32,
+    blende10: u32,
+    iso: u16,
+    zeit_nenner: u32,
+    sterne: Option<u8>,
+    saat: u8,
+) -> i64 {
+    let mut ifd0 = Vec::new();
+    let mut exif = vec![(0x9003, W::A(datum))];
+    if let Some((make, model)) = kamera {
+        ifd0.push((0x010F, W::A(make)));
+        ifd0.push((0x0110, W::A(model)));
+        exif.push((0x829A, W::R(vec![(1, zeit_nenner)])));
+        exif.push((0x829D, W::R(vec![(blende10, 10)])));
+        exif.push((0x8827, W::S(iso)));
+        exif.push((0x920A, W::R(vec![(mm, 1)])));
+        exif.push((0xA434, W::A(objektiv)));
+    }
+    let xmp = sterne.map(|s| {
+        format!(r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF><rdf:Description xmp:Rating="{s}"/></rdf:RDF></x:xmpmeta>"#)
+    });
+    let tiff = exif_bauen(ifd0, exif, vec![]);
+    let p = schreiben(&u.quelle, datei, &jpeg_mit_metadaten(24, 16, saat, &tiff, xmp.as_deref()));
+    let (z, ids) = hinzufuegen_mit_nummern(&u.bib, &[p], |_, _, _| {}, || {});
+    assert_eq!(z.hinzugefuegt, 1, "{datei}");
+    ids[0]
+}
+
+fn sortiert(u: &Umgebung, album: i64, nach: Sortierung, umgekehrt: bool) -> Vec<i64> {
+    u.bib.album_sortierung_setzen(album, nach, umgekehrt).unwrap();
+    ids_im_album(u, album)
+}
+
+#[test]
+fn eigene_reihenfolge_bleibt_beim_sortieren_immer_erhalten() {
+    let u = umgebung();
+    let a = profi(&u, "IMG_10.jpg", "2024:05:03 10:00:00", None, "", 0, 0, 0, 0, None, 11);
+    let b = profi(&u, "IMG_2.jpg", "2024:05:01 10:00:00", None, "", 0, 0, 0, 0, None, 12);
+    let c = profi(&u, "Abend.jpg", "2024:05:04 10:00:00", None, "", 0, 0, 0, 0, None, 13);
+    let d = profi(&u, "IMG_1.jpg", "2024:05:02 10:00:00", None, "", 0, 0, 0, 0, None, 14);
+    let album = u.bib.album_anlegen("Sortiertest").unwrap();
+    u.bib.zu_alben_hinzufuegen(&[album], &[a, b, c, d]).unwrap();
+    let eigene = vec![c, a, d, b];
+    u.bib.album_reihenfolge_setzen(album, &eigene).unwrap();
+    assert_eq!(u.bib.alben().unwrap()[0].sortiert_nach, Sortierung::Eigene, "neue Alben: eigene Reihenfolge");
+
+    assert_eq!(sortiert(&u, album, Sortierung::Datum, false), vec![b, d, a, c]);
+    assert_eq!(sortiert(&u, album, Sortierung::Datum, true), vec![c, a, d, b]);
+    assert_eq!(sortiert(&u, album, Sortierung::Name, false), vec![c, d, b, a], "Abend, IMG_1, IMG_2, IMG_10");
+    assert_eq!(sortiert(&u, album, Sortierung::Name, true), vec![a, b, d, c]);
+
+    // Die Wahl wird gespeichert …
+    let alben = u.bib.alben().unwrap();
+    assert_eq!((alben[0].sortiert_nach, alben[0].umgekehrt), (Sortierung::Name, true));
+    // … und auch nach einem Neustart
+    let Umgebung { _ordner, wurzel, bib, quelle } = u;
+    drop(bib);
+    let u = Umgebung { _ordner, bib: Bibliothek::oeffnen(&wurzel).unwrap(), wurzel, quelle };
+    assert_eq!(ids_im_album(&u, album), vec![a, b, d, c]);
+
+    // Zurück zur eigenen Reihenfolge: genau wie vorher
+    assert_eq!(sortiert(&u, album, Sortierung::Eigene, false), eigene);
+    // „umgekehrt“ hat bei der eigenen Reihenfolge keine Wirkung und wird nicht gespeichert
+    assert_eq!(sortiert(&u, album, Sortierung::Eigene, true), eigene);
+    assert!(!u.bib.alben().unwrap()[0].umgekehrt);
+}
+
+#[test]
+fn sortieren_nach_kameradaten_fotos_ohne_angaben_stehen_am_ende() {
+    let u = umgebung();
+    let canon = profi(&u, "c.jpg", "2024:01:01 10:00:00", Some(("Canon", "Canon EOS R6")), "RF24-105mm", 105, 40, 400, 250, Some(3), 21);
+    let nikon = profi(&u, "n.jpg", "2024:01:02 10:00:00", Some(("NIKON CORPORATION", "NIKON Z 6_2")), "NIKKOR Z 70-200mm", 200, 28, 3200, 1000, Some(5), 22);
+    let fuji = profi(&u, "f.jpg", "2024:01:03 10:00:00", Some(("FUJIFILM", "X-T5")), "XF35mmF1.4", 35, 14, 125, 60, None, 23);
+    let ohne = profi(&u, "o.jpg", "2024:01:04 10:00:00", None, "", 0, 0, 0, 0, None, 24);
+    let album = u.bib.album_anlegen("Kameras").unwrap();
+    u.bib.zu_alben_hinzufuegen(&[album], &[ohne, fuji, nikon, canon]).unwrap();
+
+    // Kamera A → Z: Canon, FUJIFILM X-T5, NIKON; ohne Kameradaten ans Ende – auch umgekehrt
+    assert_eq!(sortiert(&u, album, Sortierung::Kamera, false), vec![canon, fuji, nikon, ohne]);
+    assert_eq!(sortiert(&u, album, Sortierung::Kamera, true), vec![nikon, fuji, canon, ohne]);
+    assert_eq!(sortiert(&u, album, Sortierung::Objektiv, false), vec![nikon, canon, fuji, ohne]);
+    assert_eq!(sortiert(&u, album, Sortierung::Brennweite, false), vec![fuji, canon, nikon, ohne]);
+    assert_eq!(sortiert(&u, album, Sortierung::Brennweite, true), vec![nikon, canon, fuji, ohne]);
+    assert_eq!(sortiert(&u, album, Sortierung::Blende, false), vec![fuji, nikon, canon, ohne]);
+    assert_eq!(sortiert(&u, album, Sortierung::Iso, false), vec![fuji, canon, nikon, ohne]);
+    assert_eq!(sortiert(&u, album, Sortierung::Belichtungszeit, false), vec![nikon, canon, fuji, ohne]);
+    // Sterne: beste zuerst, ohne Bewertung (nach Datum) dahinter
+    assert_eq!(sortiert(&u, album, Sortierung::Bewertung, false), vec![nikon, canon, fuji, ohne]);
+    assert_eq!(sortiert(&u, album, Sortierung::Bewertung, true), vec![canon, nikon, fuji, ohne]);
+}
+
+#[test]
+fn sortieren_nach_zeitpunkt_des_hinzufuegens() {
+    let u = umgebung();
+    let f = fotos(&u, &["2010:01:01 10:00:00", "2011:01:01 10:00:00", "2012:01:01 10:00:00"]);
+    let album = u.bib.album_anlegen("Reihenfolge des Einsammelns").unwrap();
+    u.bib.zu_alben_hinzufuegen(&[album], &[f[2]]).unwrap();
+    u.bib.zu_alben_hinzufuegen(&[album], &[f[0], f[1]]).unwrap();
+    assert_eq!(sortiert(&u, album, Sortierung::Hinzugefuegt, false), vec![f[2], f[0], f[1]]);
+    assert_eq!(sortiert(&u, album, Sortierung::Hinzugefuegt, true), vec![f[1], f[0], f[2]]);
+}
