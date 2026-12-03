@@ -10,6 +10,9 @@ export const T = {
 
   navigation: {
     alleFotos: "Alle Fotos",
+    alben: "Alben",
+    bereiche: "Bereiche",
+    albenListe: "Ihre Alben",
   },
 
   knoepfe: {
@@ -25,6 +28,27 @@ export const T = {
     alleKameradaten: "Alle Kameradaten anzeigen",
     wenigerKameradaten: "Weniger anzeigen",
     ok: "OK",
+    auswaehlen: "Auswählen",
+    fertig: "Fertig",
+    alleAuswaehlen: "Alle auswählen",
+    auswahlAufheben: "Auswahl aufheben",
+    zuAlbum: "Zu Album hinzufügen",
+    neuesAlbum: "Neues Album",
+    umbenennen: "Umbenennen",
+    albumLoeschen: "Album löschen",
+    ausAlbumEntfernen: "Aus dem Album entfernen",
+    alsTitelbild: "Als Titelbild",
+    reihenfolge: "Reihenfolge ändern",
+    nachVorne: "Nach vorne",
+    nachHinten: "Nach hinten",
+    alleAlben: "Alle Alben",
+    abbrechen: "Abbrechen",
+    hinzufuegen: "Hinzufügen",
+    hinzufuegenAnzahl: (n: number) => (n > 0 ? `Hinzufügen (${n.toLocaleString("de-DE")})` : "Hinzufügen"),
+    rueckgaengig: "Rückgängig",
+    anlegen: "Anlegen",
+    speichern: "Speichern",
+    vomComputer: "Vom Computer hinzufügen",
   },
 
   dialog: {
@@ -74,7 +98,72 @@ export const T = {
       "Auf der Festplatte ist nicht mehr genug Platz. Bitte löschen Sie andere Dateien oder wählen Sie in den Einstellungen einen anderen Speicherort.",
   },
 
+  auswahl: {
+    titel: (n: number) =>
+      n === 0 ? "Fotos auswählen" : n === 1 ? "1 Foto ausgewählt" : `${n.toLocaleString("de-DE")} Fotos ausgewählt`,
+    hinweis: "Klicken Sie auf die Fotos, die Sie auswählen möchten. Ein zweiter Klick hebt die Auswahl wieder auf.",
+    fuerAlbum: (name: string) => `Fotos für „${name}“ auswählen`,
+  },
+
+  sortieren: {
+    titel: "Reihenfolge ändern",
+    hinweis:
+      "Ziehen Sie ein Foto mit der Maus oder dem Finger an die gewünschte Stelle. Oder klicken Sie ein Foto an und benutzen Sie die Knöpfe „Nach vorne“ und „Nach hinten“.",
+  },
+
+  alben: {
+    anzahl: (n: number) => (n === 0 ? "Noch leer" : n === 1 ? "1 Foto" : `${n.toLocaleString("de-DE")} Fotos`),
+    leerTitel: "Noch keine Alben",
+    leerText:
+      "Mit Alben ordnen Sie Ihre Fotos – zum Beispiel „Urlaub 2024“ oder „Die Enkel“. Ein Foto kann in mehreren Alben sein, ohne doppelt Platz zu brauchen.",
+    albumLeerTitel: "Dieses Album ist noch leer",
+    albumLeerText:
+      "Klicken Sie auf „Fotos hinzufügen“ und wählen Sie Fotos aus Ihrer Fotothek. Sie können Fotos auch vom Computer in dieses Fenster ziehen.",
+    neuTitel: "Neues Album",
+    umbenennenTitel: "Album umbenennen",
+    nameBeschriftung: "Name des Albums",
+    namePlatzhalter: "zum Beispiel: Urlaub 2024",
+    nameLeer: "Bitte geben Sie einen Namen ein.",
+    nameVorhanden: "Ein Album mit diesem Namen gibt es schon. Bitte wählen Sie einen anderen Namen.",
+    loeschenFrage: (name: string) => `Album „${name}“ löschen?`,
+    loeschenText: "Die Fotos bleiben in Ihrer Fotothek erhalten. Nur das Album verschwindet.",
+    geloescht: (name: string) => `Das Album „${name}“ wurde gelöscht. Die Fotos sind weiter unter „Alle Fotos“.`,
+    wiederhergestellt: (name: string) => `Das Album „${name}“ ist wieder da.`,
+    entfernenFrage: (n: number, name: string) =>
+      n === 1 ? `1 Foto aus dem Album „${name}“ entfernen?` : `${n.toLocaleString("de-DE")} Fotos aus dem Album „${name}“ entfernen?`,
+    entfernenText: (n: number) =>
+      n === 1
+        ? "Das Foto wird nicht gelöscht. Es bleibt unter „Alle Fotos“ und in anderen Alben erhalten."
+        : "Die Fotos werden nicht gelöscht. Sie bleiben unter „Alle Fotos“ und in anderen Alben erhalten.",
+    entfernt: (n: number, name: string) =>
+      n === 1
+        ? `1 Foto wurde aus dem Album „${name}“ entfernt.`
+        : `${n.toLocaleString("de-DE")} Fotos wurden aus dem Album „${name}“ entfernt.`,
+    zurueckgeholt: "Die Fotos sind wieder im Album.",
+    hinzugefuegt: (n: number, name: string) =>
+      n === 1
+        ? `1 Foto wurde zum Album „${name}“ hinzugefügt.`
+        : `${n.toLocaleString("de-DE")} Fotos wurden zum Album „${name}“ hinzugefügt.`,
+    hinzugefuegtMehrere: (fotos: number, alben: number) =>
+      fotos === 1
+        ? `1 Foto wurde zu ${alben} Alben hinzugefügt.`
+        : `${fotos.toLocaleString("de-DE")} Fotos wurden zu ${alben} Alben hinzugefügt.`,
+    schonDrin: (n: number) =>
+      n === 1 ? "1 Foto war schon im Album." : `${n.toLocaleString("de-DE")} Fotos waren schon im Album.`,
+    titelbildGesetzt: (name: string) => `Das Titelbild von „${name}“ wurde geändert.`,
+    imAlbum: (name: string) => `Die Fotos sind jetzt im Album „${name}“.`,
+    wahlTitel: "Zu welchem Album hinzufügen?",
+    wahlText: (n: number) =>
+      n === 1 ? "Wählen Sie ein oder mehrere Alben für 1 Foto." : `Wählen Sie ein oder mehrere Alben für ${n.toLocaleString("de-DE")} Fotos.`,
+    keineAlben: "Sie haben noch keine Alben. Geben Sie unten einen Namen ein, um das erste anzulegen.",
+    neuesAlbumBeschriftung: "Oder ein neues Album anlegen:",
+    albumWeg: "Dieses Album gibt es nicht mehr.",
+    ablegen: (name: string) => `Die Fotos kommen in Ihre Fotothek und in das Album „${name}“.`,
+    titelbild: "Titelbild",
+  },
+
   raster: {
+    ausgewaehlt: "ausgewählt",
     fotoBeschriftung: (datum: string) => `Foto vom ${datum}`,
     wirdVorbereitet: "Wird vorbereitet",
     kaputt: "Dieses Bild kann nicht angezeigt werden",
@@ -84,6 +173,7 @@ export const T = {
     aufgenommen: "Aufgenommen",
     datumAusDatei: "Datum der Datei (kein Aufnahmedatum gespeichert)",
     alben: "Alben",
+    inAlben: "In den Alben:",
     schlagwoerter: "Schlagwörter",
     keineAlben: "In keinem Album",
     keineSchlagwoerter: "Keine",

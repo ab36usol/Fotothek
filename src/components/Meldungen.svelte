@@ -3,6 +3,7 @@
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Info from "@lucide/svelte/icons/info";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
+  import Undo2 from "@lucide/svelte/icons/undo-2";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
@@ -19,6 +20,19 @@
           <p>{z}</p>
         {/each}
       </div>
+      {#if m.aktion}
+        {@const aktion = m.aktion}
+        <button
+          type="button"
+          class="aktion"
+          onclick={() => {
+            zustand.meldungSchliessen(m.id);
+            aktion.ausfuehren();
+          }}
+        >
+          <Undo2 size={24} aria-hidden={true} /><span>{aktion.text}</span>
+        </button>
+      {/if}
       <button type="button" class="ok" onclick={() => zustand.meldungSchliessen(m.id)}>{T.knoepfe.ok}</button>
     </div>
   {/each}
@@ -66,6 +80,20 @@
   }
   p {
     margin: 2px 0;
+  }
+  .aktion {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--knopf-hoehe);
+    padding: 0 18px;
+    border-radius: var(--rundung);
+    border: 2px solid var(--akzent);
+    background: var(--akzent);
+    color: var(--akzent-text);
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
   }
   .ok {
     min-width: 88px;

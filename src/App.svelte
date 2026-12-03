@@ -7,18 +7,38 @@
   import Images from "@lucide/svelte/icons/images";
   import Upload from "@lucide/svelte/icons/upload";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
+  import BookImage from "@lucide/svelte/icons/book-image";
+  import BookPlus from "@lucide/svelte/icons/book-plus";
+  import SquareCheck from "@lucide/svelte/icons/square-check";
+  import Check from "@lucide/svelte/icons/check";
+  import CheckCheck from "@lucide/svelte/icons/check-check";
+  import X from "@lucide/svelte/icons/x";
+  import Plus from "@lucide/svelte/icons/plus";
+  import ListPlus from "@lucide/svelte/icons/list-plus";
+  import FolderMinus from "@lucide/svelte/icons/folder-minus";
+  import ImageUp from "@lucide/svelte/icons/image-up";
+  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+  import ArrowLeftRight from "@lucide/svelte/icons/arrow-left-right";
+  import ArrowBigLeft from "@lucide/svelte/icons/arrow-big-left";
+  import ArrowBigRight from "@lucide/svelte/icons/arrow-big-right";
+  import Pencil from "@lucide/svelte/icons/pencil";
+  import Trash from "@lucide/svelte/icons/trash";
 
   import Knopf from "./components/Knopf.svelte";
   import FotoRaster from "./components/FotoRaster.svelte";
+  import AlbenUebersicht from "./components/AlbenUebersicht.svelte";
   import Grossansicht from "./components/Grossansicht.svelte";
   import Fortschritt from "./components/Fortschritt.svelte";
   import Meldungen from "./components/Meldungen.svelte";
+  import Dialoge from "./components/Dialoge.svelte";
   import { zustand } from "./lib/zustand.svelte";
-  import { T } from "./lib/texte";
+  import { T, mehrzahl } from "./lib/texte";
 
   let fokus = $state(0);
   let ziehen = $state(false);
   let raster: HTMLDivElement | undefined = $state();
+  /** Zuletzt angeklicktes Foto (für Auswahl mit Umschalttaste) */
+  let letzteAuswahl: number | null = null;
 
   const BILD_ENDUNGEN = ["jpg", "jpeg", "jpe", "png", "webp", "gif"];
 
@@ -39,6 +59,13 @@
     return () => aufheben?.();
   });
 
+  // Neue Ansicht → oben anfangen
+  $effect(() => {
+    zustand.ansicht;
+    fokus = 0;
+    letzteAuswahl = null;
+  });
+
   async function fotosWaehlen() {
     const auswahl = await open({
       title: T.dialog.fotosWaehlen,
@@ -54,36 +81,238 @@
     if (auswahl) zustand.fotosHinzufuegen(Array.isArray(auswahl) ? auswahl : [auswahl]);
   }
 
-  function grossansichtSchliessen() {
-    if (zustand.grossansicht !== null) fokus = zustand.grossansicht;
-    zustand.grossansicht = null;
-    // Tastatur-Fokus zurück ins Raster
+  function rasterFokussieren() {
     queueMicrotask(() => raster?.querySelector<HTMLElement>(".scroller")?.focus());
   }
 
+  function grossansichtSchliessen() {
+    if (zustand.grossansicht !== null) fokus = zustand.grossansicht;
+    zustand.grossansicht = null;
+    rasterFokussieren(); // Tastatur-Fokus zurück ins Raster
+  }
+
+  // ---------------------------------------------------------------- Auswahl
+  const auswahlAnzahl = $derived(zustand.auswahl?.size ?? 0);
+  const alleGewaehlt = $derived(auswahlAnzahl > 0 && auswahlAnzahl === zustand.sichtbareFotos.length);
+
+  function auswahlStarten() {
+    letzteAuswahl = null;
+    zustand.auswahlStarten();
+    rasterFokussieren();
+  }
+
+  function auswaehlen(index: number, bereich: boolean) {
+    if (zustand.auswahl === null) return;
+    const liste = zustand.sichtbareFotos;
+    const s = new Set(zustand.auswahl);
+    if (bereich && letzteAuswahl !== null) {
+      const [a, b] = letzteAuswahl < index ? [letzteAuswahl, index] : [index, letzteAuswahl];
+      for (let i = a; i <= b; i++) s.add(liste[i].id);
+    } else {
+      const id = liste[index].id;
+      if (s.has(id)) s.delete(id);
+      else s.add(id);
+    }
+    letzteAuswahl = index;
+    zustand.auswahlSetzen(s);
+  }
+
+  function alleUmschalten() {
+    zustand.auswahlSetzen(alleGewaehlt ? new Set() : new Set(zustand.sichtbareFotos.map((f) => f.id)));
+  }
+
+  function gewaehlteIds(): number[] {
+    // In der Reihenfolge der Ansicht
+    const s = zustand.auswahl ?? new Set<number>();
+    return zustand.sichtbareFotos.filter((f) => s.has(f.id)).map((f) => f.id);
+  }
+
+  function zuAlbumDialog() {
+    const fotos = gewaehlteIds();
+    if (fotos.length === 0) return;
+    zustand.albumWahl = { fotos, danach: () => zustand.auswahlBeenden() };
+  }
+
+  async function inZielAlbumLegen() {
+    const ziel = zustand.auswahlFuer;
+    if (ziel === null || auswahlAnzahl === 0) return;
+    if (await zustand.zuAlbenHinzufuegen([ziel], gewaehlteIds())) zustand.auswahlBeenden();
+  }
+
+  function titelbildAusAuswahl() {
+    const album = zustand.aktuellesAlbum;
+    const ids = gewaehlteIds();
+    if (album && ids.length === 1) {
+      zustand.titelbildSetzen(album.id, ids[0]);
+      zustand.auswahlBeenden();
+    }
+  }
+
+  // ---------------------------------------------------------------- Sortieren
+  async function verschieben(von: number, nach: number) {
+    fokus = await zustand.verschieben(von, nach);
+  }
+
+  function sortierenStarten() {
+    zustand.auswahl = null;
+    zustand.sortieren = true;
+    rasterFokussieren();
+  }
+
+  // ---------------------------------------------------------------- Tastatur (Esc, Entf)
+  function taste(e: KeyboardEvent) {
+    if (zustand.frage || zustand.namensFrage || zustand.albumWahl || zustand.grossansicht !== null) return;
+    if (e.key === "Escape") {
+      if (zustand.auswahl !== null) zustand.auswahlBeenden();
+      else if (zustand.sortieren) zustand.sortieren = false;
+      else return;
+      e.preventDefault();
+      rasterFokussieren();
+    } else if (e.key === "Delete" && zustand.aktuellesAlbum && zustand.auswahl !== null && auswahlAnzahl > 0) {
+      e.preventDefault();
+      zustand.ausAlbumEntfernen(zustand.aktuellesAlbum.id, gewaehlteIds());
+    }
+  }
+
   const beschaeftigt = $derived(zustand.hinzufuegen !== null);
+  const album = $derived(zustand.aktuellesAlbum);
+  const imAlbum = $derived(zustand.ansicht.art === "album");
+  const auswahlModus = $derived(zustand.auswahl !== null);
+  const zielAlbum = $derived(zustand.auswahlFuer !== null ? zustand.albumName(zustand.auswahlFuer) : null);
+
+  const titel = $derived.by(() => {
+    if (zielAlbum !== null) return T.auswahl.fuerAlbum(zielAlbum);
+    if (auswahlModus) return T.auswahl.titel(auswahlAnzahl);
+    if (zustand.sortieren) return T.sortieren.titel;
+    if (zustand.ansicht.art === "alben") return T.navigation.alben;
+    if (zustand.ansicht.art === "album") return album?.name ?? "";
+    return T.navigation.alleFotos;
+  });
+
+  const untertitel = $derived.by(() => {
+    if (zielAlbum !== null) return auswahlAnzahl > 0 ? T.auswahl.titel(auswahlAnzahl) : null;
+    if (auswahlModus) return album?.name ?? null;
+    if (zustand.sortieren) return album?.name ?? null;
+    if (zustand.ansicht.art === "album" && album) return T.alben.anzahl(album.anzahl);
+    if (zustand.ansicht.art === "alle" && zustand.geladen && zustand.fotos.length > 0)
+      return mehrzahl(zustand.fotos.length, "Foto", "Fotos");
+    return null;
+  });
+
+  const hinweis = $derived(auswahlModus ? T.auswahl.hinweis : zustand.sortieren ? T.sortieren.hinweis : null);
 </script>
 
+<svelte:window onkeydown={taste} />
+
 <div class="fenster">
-  <nav class="leiste" aria-label="Bereiche">
+  <nav class="leiste" aria-label={T.navigation.bereiche}>
     <div class="logo">
       <Images size={34} aria-hidden={true} />
       <span>{T.programmName}</span>
     </div>
-    <button type="button" class="bereich aktiv" aria-current="page">
+    <button
+      type="button"
+      class="bereich"
+      class:aktiv={zustand.ansicht.art === "alle" && zielAlbum === null}
+      aria-current={zustand.ansicht.art === "alle" ? "page" : undefined}
+      onclick={() => zustand.zeigen({ art: "alle" })}
+    >
       <Images size={26} aria-hidden={true} />
       <span>{T.navigation.alleFotos}</span>
     </button>
+    <button
+      type="button"
+      class="bereich"
+      class:aktiv={zustand.ansicht.art === "alben"}
+      aria-current={zustand.ansicht.art === "alben" ? "page" : undefined}
+      onclick={() => zustand.zeigen({ art: "alben" })}
+    >
+      <BookImage size={26} aria-hidden={true} />
+      <span>{T.navigation.alben}</span>
+    </button>
+    {#if zustand.alben.length > 0}
+      <ul class="albenliste" aria-label={T.navigation.albenListe}>
+        {#each zustand.alben as a (a.id)}
+          {@const aktiv = zustand.ansicht.art === "album" && zustand.ansicht.id === a.id}
+          <li>
+            <button
+              type="button"
+              class="album-eintrag"
+              class:aktiv
+              aria-current={aktiv ? "page" : undefined}
+              title={a.name}
+              onclick={() => zustand.zeigen({ art: "album", id: a.id })}
+            >
+              {a.name}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   </nav>
 
   <main class="inhalt">
     <header class="kopf">
-      <h1>{T.navigation.alleFotos}</h1>
+      <div class="titel">
+        {#if imAlbum && !auswahlModus && !zustand.sortieren}
+          <Knopf symbol={ArrowLeft} text={T.knoepfe.alleAlben} art="leise" onclick={() => zustand.zeigen({ art: "alben" })} />
+        {/if}
+        <div class="titel-text">
+          <h1>{titel}</h1>
+          {#if untertitel}<span class="unter">{untertitel}</span>{/if}
+        </div>
+      </div>
       <div class="aktionen">
-        <Knopf symbol={ImagePlus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
-        <Knopf symbol={FolderPlus} text={T.knoepfe.ordnerHinzufuegen} onclick={ordnerWaehlen} deaktiviert={beschaeftigt} />
+        {#if zielAlbum !== null}
+          <!-- Fotos für ein Album auswählen -->
+          <Knopf symbol={Check} text={T.knoepfe.hinzufuegenAnzahl(auswahlAnzahl)} art="haupt" deaktiviert={auswahlAnzahl === 0} onclick={inZielAlbumLegen} />
+          <Knopf symbol={ImagePlus} text={T.knoepfe.vomComputer} onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
+          <Knopf symbol={X} text={T.knoepfe.abbrechen} onclick={() => zustand.auswahlBeenden()} />
+        {:else if auswahlModus}
+          {#if imAlbum && album}
+            <Knopf symbol={FolderMinus} text={T.knoepfe.ausAlbumEntfernen} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.ausAlbumEntfernen(album.id, gewaehlteIds())} />
+            <Knopf symbol={ImageUp} text={T.knoepfe.alsTitelbild} deaktiviert={auswahlAnzahl !== 1} onclick={titelbildAusAuswahl} />
+          {/if}
+          <Knopf symbol={ListPlus} text={T.knoepfe.zuAlbum} art="haupt" deaktiviert={auswahlAnzahl === 0} onclick={zuAlbumDialog} />
+          <Knopf symbol={CheckCheck} text={alleGewaehlt ? T.knoepfe.auswahlAufheben : T.knoepfe.alleAuswaehlen} onclick={alleUmschalten} />
+          <Knopf symbol={Check} text={T.knoepfe.fertig} onclick={() => zustand.auswahlBeenden()} />
+        {:else if zustand.sortieren}
+          <Knopf symbol={ArrowBigLeft} text={T.knoepfe.nachVorne} deaktiviert={fokus <= 0} onclick={() => verschieben(fokus, fokus - 1)} />
+          <Knopf symbol={ArrowBigRight} text={T.knoepfe.nachHinten} deaktiviert={fokus >= zustand.albumFotos.length - 1} onclick={() => verschieben(fokus, fokus + 2)} />
+          <Knopf symbol={Check} text={T.knoepfe.fertig} art="haupt" onclick={() => (zustand.sortieren = false)} />
+        {:else if zustand.ansicht.art === "alben"}
+          <Knopf
+            symbol={BookPlus}
+            text={T.knoepfe.neuesAlbum}
+            art="haupt"
+            onclick={async () => {
+              const id = await zustand.neuesAlbum();
+              if (id !== null) zustand.zeigen({ art: "album", id });
+            }}
+          />
+        {:else if imAlbum && album}
+          <Knopf symbol={Plus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={() => zustand.auswahlStarten(album.id)} deaktiviert={beschaeftigt} />
+          {#if album.anzahl > 0}
+            <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
+          {/if}
+          {#if album.anzahl > 1}
+            <Knopf symbol={ArrowLeftRight} text={T.knoepfe.reihenfolge} onclick={sortierenStarten} />
+          {/if}
+          <Knopf symbol={Pencil} text={T.knoepfe.umbenennen} onclick={() => zustand.albumUmbenennen(album.id)} />
+          <Knopf symbol={Trash} text={T.knoepfe.albumLoeschen} onclick={() => zustand.albumLoeschen(album.id)} />
+        {:else if zustand.ansicht.art === "alle"}
+          {#if zustand.fotos.length > 0}
+            <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
+          {/if}
+          <Knopf symbol={ImagePlus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
+          <Knopf symbol={FolderPlus} text={T.knoepfe.ordnerHinzufuegen} onclick={ordnerWaehlen} deaktiviert={beschaeftigt} />
+        {/if}
       </div>
     </header>
+
+    {#if hinweis}
+      <p class="hinweis">{hinweis}</p>
+    {/if}
 
     <Fortschritt />
 
@@ -93,7 +322,37 @@
           <TriangleAlert size={72} aria-hidden={true} />
           <p class="gross">{T.fehler.startFehler}</p>
         </div>
-      {:else if zustand.geladen && zustand.fotos.length === 0}
+      {:else if !zustand.geladen}
+        <!-- lädt -->
+      {:else if zustand.ansicht.art === "alben"}
+        <AlbenUebersicht />
+      {:else if zustand.ansicht.art === "album"}
+        {#if zustand.albumGeladen && zustand.albumFotos.length === 0}
+          <div class="leer">
+            <BookImage size={96} aria-hidden={true} strokeWidth={1.5} />
+            <h2>{T.alben.albumLeerTitel}</h2>
+            <p>{T.alben.albumLeerText}</p>
+            {#if album}
+              <div class="leer-knoepfe">
+                <Knopf symbol={Plus} text={T.knoepfe.fotosHinzufuegen} art="haupt" gross onclick={() => zustand.auswahlStarten(album.id)} />
+              </div>
+            {/if}
+          </div>
+        {:else if zustand.albumGeladen}
+          <FotoRaster
+            fotos={zustand.albumFotos}
+            bind:fokus
+            beschriftung={album?.name ?? T.navigation.alben}
+            gruppieren={false}
+            auswahl={zustand.auswahl}
+            onauswaehlen={auswaehlen}
+            onalleauswaehlen={alleUmschalten}
+            sortieren={zustand.sortieren}
+            onverschieben={verschieben}
+            onoeffnen={(i) => (zustand.grossansicht = i)}
+          />
+        {/if}
+      {:else if zustand.fotos.length === 0}
         <div class="leer">
           <Images size={96} aria-hidden={true} strokeWidth={1.5} />
           <h2>{T.leer.titel}</h2>
@@ -104,27 +363,37 @@
           </div>
           <p class="leise">{T.leer.ziehenHinweis}</p>
         </div>
-      {:else if zustand.geladen}
-        <FotoRaster fotos={zustand.fotos} bind:fokus onoeffnen={(i) => (zustand.grossansicht = i)} />
+      {:else}
+        <FotoRaster
+          fotos={zustand.fotos}
+          bind:fokus
+          beschriftung={T.navigation.alleFotos}
+          auswahl={zustand.auswahl}
+          onauswaehlen={auswaehlen}
+          onalleauswaehlen={alleUmschalten}
+          onoeffnen={(i) => (zustand.grossansicht = i)}
+        />
       {/if}
     </div>
   </main>
 </div>
 
-{#if zustand.grossansicht !== null && zustand.fotos.length > 0}
-  <Grossansicht fotos={zustand.fotos} bind:index={zustand.grossansicht} onschliessen={grossansichtSchliessen} />
+{#if zustand.grossansicht !== null && zustand.sichtbareFotos.length > 0}
+  <Grossansicht fotos={zustand.sichtbareFotos} bind:index={zustand.grossansicht} onschliessen={grossansichtSchliessen} />
 {/if}
 
 {#if ziehen}
+  {@const ziel = album?.name ?? zielAlbum}
   <div class="ablegen" aria-live="assertive">
     <div class="ablegen-karte">
       <Upload size={80} aria-hidden={true} />
       <h2>{T.ablegen.titel}</h2>
-      <p>{T.ablegen.text}</p>
+      <p>{ziel ? T.alben.ablegen(ziel) : T.ablegen.text}</p>
     </div>
   </div>
 {/if}
 
+<Dialoge />
 <Meldungen />
 
 <style>
@@ -141,6 +410,7 @@
     padding: 16px 12px;
     background: var(--hg-flaeche);
     border-right: 2px solid var(--linie);
+    min-height: 0;
   }
   .logo {
     display: flex;
@@ -164,12 +434,39 @@
     text-align: left;
     cursor: pointer;
   }
-  .bereich:hover {
+  .bereich:hover,
+  .album-eintrag:hover {
     background: var(--hg-flaeche-stark);
   }
-  .bereich.aktiv {
+  .bereich.aktiv,
+  .album-eintrag.aktiv {
     background: var(--akzent);
     color: var(--akzent-text);
+  }
+  .albenliste {
+    list-style: none;
+    margin: 0 0 0 26px;
+    padding: 0 0 0 10px;
+    border-left: 2px solid var(--linie);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    min-height: 0;
+    flex: 0 1 auto;
+  }
+  .album-eintrag {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .inhalt {
     flex: 1;
@@ -186,14 +483,38 @@
     padding: 14px var(--rand);
     border-bottom: 2px solid var(--linie);
   }
+  .titel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .titel-text {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 14px;
+    min-width: 0;
+  }
   h1 {
     margin: 0;
     font-size: var(--schrift-titel);
+    overflow-wrap: anywhere;
+  }
+  .unter {
+    color: var(--text-leise);
+    font-size: var(--schrift);
   }
   .aktionen {
     display: flex;
     gap: 12px;
     flex-wrap: wrap;
+  }
+  .hinweis {
+    margin: 0;
+    padding: 10px var(--rand);
+    background: var(--akzent-hell);
+    border-bottom: 2px solid var(--linie);
   }
   .raster {
     flex: 1;

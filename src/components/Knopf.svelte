@@ -6,15 +6,27 @@
     symbol: Component<{ size?: number; "aria-hidden"?: boolean; strokeWidth?: number }>;
     text: string;
     onclick?: () => void;
-    art?: "haupt" | "neben" | "leise";
+    art?: "haupt" | "neben" | "leise" | "gefahr";
     deaktiviert?: boolean;
     gross?: boolean;
+    /** „submit“ für den Hauptknopf eines Formulars (Enter löst ihn aus) */
+    typ?: "button" | "submit";
+    gedrueckt?: boolean;
   }
 
-  let { symbol: Symbol, text, onclick, art = "neben", deaktiviert = false, gross = false }: Props = $props();
+  let {
+    symbol: Symbol,
+    text,
+    onclick,
+    art = "neben",
+    deaktiviert = false,
+    gross = false,
+    typ = "button",
+    gedrueckt,
+  }: Props = $props();
 </script>
 
-<button type="button" class="knopf {art}" class:gross disabled={deaktiviert} {onclick}>
+<button type={typ} class="knopf {art}" class:gross disabled={deaktiviert} aria-pressed={gedrueckt} {onclick}>
   <Symbol size={gross ? 30 : 24} strokeWidth={2.2} aria-hidden={true} />
   <span>{text}</span>
 </button>
@@ -46,6 +58,15 @@
   }
   .haupt:hover:not(:disabled) {
     background: var(--akzent);
+    filter: brightness(1.1);
+  }
+  .gefahr {
+    background: var(--gefahr);
+    border-color: var(--gefahr);
+    color: var(--gefahr-text);
+  }
+  .gefahr:hover:not(:disabled) {
+    background: var(--gefahr);
     filter: brightness(1.1);
   }
   .leise {

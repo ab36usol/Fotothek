@@ -27,6 +27,7 @@
   --linie: #b9c0ca;
   --fokus: #e05a00;
   --gefahr: #b3261e;
+  --gefahr-text: #ffffff;
   --erfolg: #1b6e32;
   --platzhalter: #dfe3e8;
 
@@ -52,6 +53,7 @@
     --linie: #59616c;
     --fokus: #ffb36b;
     --gefahr: #ff8a80;
+    --gefahr-text: #2b0000;
     --erfolg: #7fd492;
     --platzhalter: #2a2f36;
     color-scheme: dark;
@@ -70,6 +72,7 @@
   --linie: #59616c;
   --fokus: #ffb36b;
   --gefahr: #ff8a80;
+  --gefahr-text: #2b0000;
   --erfolg: #7fd492;
   --platzhalter: #2a2f36;
   color-scheme: dark;

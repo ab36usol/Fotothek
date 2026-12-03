@@ -56,7 +56,41 @@ export interface FotoDetails {
   endung: string;
   hinzugefuegt_am: string;
   kamera: Kameradaten | null;
+  /** Alben, in denen das Foto ist */
+  alben: AlbumKurz[];
 }
+
+export interface Album {
+  id: number;
+  name: string;
+  /** Fotos im Album */
+  anzahl: number;
+  /** Foto für die Kachel, null bei leerem Album */
+  titelfoto: number | null;
+  /** Vorschau-Zustand des Titelfotos (wie FotoKurz.v) */
+  titel_v: 0 | 1 | 2;
+  erstellt_am: string;
+}
+
+export interface AlbumKurz {
+  id: number;
+  name: string;
+}
+
+/** Für „Rückgängig“ nach dem Entfernen aus einem Album */
+export interface AlbumEintrag {
+  foto_id: number;
+  position: number;
+  hinzugefuegt_am: string;
+}
+
+export interface ZuAlbenErgebnis {
+  neu: number;
+  schon_drin: number;
+}
+
+/** Kurze Fehlerkennung vom Programmkern */
+export type FehlerKennung = "allgemein" | "nicht_gefunden" | "neuere_version" | "name_leer" | "name_vorhanden";
 
 /** Ein Feld der Experten-Ansicht „Alle Kameradaten“. */
 export interface Feld {
@@ -87,6 +121,8 @@ export interface HinzufuegenErgebnis {
   nicht_unterstuetzt: number;
   nicht_lesbar: number;
   kein_platz: boolean;
+  /** Nur wenn direkt in ein Album hinzugefügt wurde */
+  album: ZuAlbenErgebnis | null;
 }
 
 export interface HinzufuegenFortschritt {
@@ -108,7 +144,21 @@ export const api = {
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
   alleKameradaten: (id: number) => invoke<Feld[]>("alle_kameradaten", { id }),
   histogramm: (id: number) => invoke<Histogramm>("histogramm", { id }),
-  fotosHinzufuegen: (pfade: string[]) => invoke<HinzufuegenErgebnis>("fotos_hinzufuegen", { pfade }),
+  fotosHinzufuegen: (pfade: string[], album: number | null = null) =>
+    invoke<HinzufuegenErgebnis>("fotos_hinzufuegen", { pfade, album }),
+
+  alben: () => invoke<Album[]>("alben"),
+  albumAnlegen: (name: string) => invoke<number>("album_anlegen", { name }),
+  albumUmbenennen: (album: number, name: string) => invoke<void>("album_umbenennen", { album, name }),
+  albumLoeschen: (album: number) => invoke<void>("album_loeschen", { album }),
+  albumWiederherstellen: (album: number) => invoke<void>("album_wiederherstellen", { album }),
+  albumFotos: (album: number) => invoke<FotoKurz[]>("album_fotos", { album }),
+  zuAlbenHinzufuegen: (alben: number[], fotos: number[]) => invoke<ZuAlbenErgebnis>("zu_alben_hinzufuegen", { alben, fotos }),
+  ausAlbumEntfernen: (album: number, fotos: number[]) => invoke<AlbumEintrag[]>("aus_album_entfernen", { album, fotos }),
+  albumEintraegeZurueck: (album: number, eintraege: AlbumEintrag[]) =>
+    invoke<void>("album_eintraege_zurueck", { album, eintraege }),
+  albumReihenfolgeSetzen: (album: number, fotos: number[]) => invoke<void>("album_reihenfolge_setzen", { album, fotos }),
+  albumTitelfotoSetzen: (album: number, foto: number | null) => invoke<void>("album_titelfoto_setzen", { album, foto }),
 };
 
 export const ereignisse = {

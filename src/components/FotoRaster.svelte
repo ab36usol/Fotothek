@@ -1,8 +1,13 @@
 <script lang="ts">
   // Virtualisiertes Fotoraster: Es werden nur die sichtbaren Zeilen gezeichnet,
-  // damit auch 20.000+ Fotos flüssig laufen. Gruppiert nach Monat und Tag, neueste oben.
+  // damit auch 20.000+ Fotos flüssig laufen.
+  // - gruppieren: nach Monat und Tag (Alle Fotos), sonst einfache Reihenfolge (Album)
+  // - auswahl: Auswahlmodus mit Häkchen (Klick wählt aus statt zu öffnen)
+  // - sortieren: Fotos per Ziehen (Maus/Finger) oder Strg+Pfeiltaste verschieben (nur ohne Gruppen)
   import Hourglass from "@lucide/svelte/icons/hourglass";
   import ImageOff from "@lucide/svelte/icons/image-off";
+  import Check from "@lucide/svelte/icons/check";
+  import { onDestroy } from "svelte";
   import { vorschauAdresse, type FotoKurz } from "../lib/api";
   import { zerlegen, monatsTitel, tagesTitel, datumKurz } from "../lib/datum";
   import { T } from "../lib/texte";
@@ -11,10 +16,32 @@
     fotos: FotoKurz[];
     fokus: number;
     onoeffnen: (index: number) => void;
+    beschriftung: string;
     faktor?: number;
+    gruppieren?: boolean;
+    /** Ausgewählte Foto-Nummern; null = kein Auswahlmodus */
+    auswahl?: Set<number> | null;
+    /** Foto an `index` an- oder abwählen; `bereich` = mit Umschalttaste (alles dazwischen) */
+    onauswaehlen?: (index: number, bereich: boolean) => void;
+    onalleauswaehlen?: () => void;
+    sortieren?: boolean;
+    /** Foto an `von` an die Einfügestelle `nach` (0 … Anzahl) verschieben */
+    onverschieben?: (von: number, nach: number) => void;
   }
 
-  let { fotos, fokus = $bindable(0), onoeffnen, faktor = 1 }: Props = $props();
+  let {
+    fotos,
+    fokus = $bindable(0),
+    onoeffnen,
+    beschriftung,
+    faktor = 1,
+    gruppieren = true,
+    auswahl = null,
+    onauswaehlen,
+    onalleauswaehlen,
+    sortieren = false,
+    onverschieben,
+  }: Props = $props();
 
   type Zeile =
     | { art: "monat" | "tag"; text: string; y: number; h: number }
@@ -22,6 +49,7 @@
 
   const RAND = 16;
   const ABSTAND = 6;
+  const OBEN = 8; // Abstand der ersten Zeile
   const UEBERHANG = 600; // Pixel, die über/unter dem Sichtbereich vorbereitet werden
 
   let breite = $state(0);
@@ -39,7 +67,16 @@
     const hMonat = Math.round(76 * faktor);
     const hTag = Math.round(52 * faktor);
     const hFotos = kachel + ABSTAND;
-    let y = 8;
+    let y = OBEN;
+    if (!gruppieren) {
+      for (let s = 0; s < fotos.length; s += spalten) {
+        const e = Math.min(fotos.length, s + spalten);
+        for (let k = s; k < e; k++) zeileVonFoto[k] = zeilen.length;
+        zeilen.push({ art: "fotos", start: s, ende: e, y, h: hFotos });
+        y += hFotos;
+      }
+      return { zeilen, zeileVonFoto, gesamtHoehe: y + 120 };
+    }
     let i = 0;
     while (i < fotos.length) {
       const t = zerlegen(fotos[i].zeit);
@@ -105,6 +142,11 @@
     if (fokus >= 0 && fokus < fotos.length) inSichtBringen(fokus);
   });
 
+  // Fokus im gültigen Bereich halten (z. B. nach dem Entfernen von Fotos)
+  $effect(() => {
+    if (fotos.length > 0 && fokus >= fotos.length) fokus = fotos.length - 1;
+  });
+
   function fotoZeileNachbar(index: number, richtung: 1 | -1): number {
     const z = aufbau.zeilen;
     const zi = aufbau.zeileVonFoto[index];
@@ -119,6 +161,18 @@
 
   function taste(e: KeyboardEvent) {
     if (fotos.length === 0) return;
+    // Sortieren: Strg + Pfeil verschiebt das Foto
+    if (sortieren && e.ctrlKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      if (e.key === "ArrowLeft" && fokus > 0) onverschieben?.(fokus, fokus - 1);
+      if (e.key === "ArrowRight" && fokus < fotos.length - 1) onverschieben?.(fokus, fokus + 2);
+      return;
+    }
+    if (auswahl !== null && e.ctrlKey && (e.key === "a" || e.key === "A")) {
+      e.preventDefault();
+      onalleauswaehlen?.();
+      return;
+    }
     let neu = fokus;
     switch (e.key) {
       case "ArrowRight": neu = Math.min(fotos.length - 1, fokus + 1); break;
@@ -136,22 +190,144 @@
       case "Enter":
       case " ":
         e.preventDefault();
-        onoeffnen(fokus);
+        if (auswahl !== null) onauswaehlen?.(fokus, e.shiftKey);
+        else if (!sortieren || e.key === "Enter") onoeffnen(fokus);
         return;
       default:
         return;
     }
     e.preventDefault();
+    if (auswahl !== null && e.shiftKey && neu !== fokus) {
+      fokus = neu;
+      onauswaehlen?.(neu, true);
+      return;
+    }
     fokus = neu;
   }
 
   function bildFehler(id: number) {
     kaputt = new Set(kaputt).add(id);
   }
+
+  function kachelKlick(e: MouseEvent, index: number) {
+    if (klickUnterdruecken) {
+      klickUnterdruecken = false;
+      return;
+    }
+    fokus = index;
+    if (auswahl !== null) onauswaehlen?.(index, e.shiftKey);
+    else if (sortieren) return; // beim Sortieren nur auswählen (für die Knöpfe)
+    else onoeffnen(index);
+  }
+
+  // ------------------------------------------------------------------ Ziehen zum Sortieren
+  interface Ziehen {
+    von: number;
+    startX: number;
+    startY: number;
+    x: number;
+    y: number;
+    aktiv: boolean;
+    pointerId: number;
+  }
+  let ziehen = $state<Ziehen | null>(null);
+  let einfuegen = $state<{ k: number; x: number; y: number } | null>(null);
+  let klickUnterdruecken = false;
+  let rollen = 0;
+
+  function zeigerRunter(e: PointerEvent, index: number) {
+    if (!sortieren || gruppieren || e.button !== 0) return;
+    ziehen = { von: index, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, aktiv: false, pointerId: e.pointerId };
+    window.addEventListener("pointermove", zeigerBewegt);
+    window.addEventListener("pointerup", zeigerHoch);
+    window.addEventListener("pointercancel", ziehenAbbrechen);
+  }
+
+  function zeigerBewegt(e: PointerEvent) {
+    if (!ziehen || e.pointerId !== ziehen.pointerId) return;
+    ziehen.x = e.clientX;
+    ziehen.y = e.clientY;
+    if (!ziehen.aktiv && Math.hypot(e.clientX - ziehen.startX, e.clientY - ziehen.startY) > 8) {
+      ziehen.aktiv = true;
+      fokus = ziehen.von;
+      rollenStarten();
+    }
+    if (ziehen.aktiv) {
+      e.preventDefault();
+      einfuegeStelleBerechnen();
+    }
+  }
+
+  function zeigerHoch(e: PointerEvent) {
+    if (!ziehen || e.pointerId !== ziehen.pointerId) return;
+    const z = ziehen;
+    const ziel = einfuegen?.k;
+    aufraeumen();
+    if (z.aktiv) {
+      klickUnterdruecken = true;
+      // Der Klick folgt direkt; falls nicht (Finger), Sperre bald wieder lösen
+      setTimeout(() => (klickUnterdruecken = false), 50);
+      if (ziel !== undefined && ziel !== z.von && ziel !== z.von + 1) onverschieben?.(z.von, ziel);
+    }
+  }
+
+  function ziehenAbbrechen() {
+    aufraeumen();
+  }
+
+  function aufraeumen() {
+    ziehen = null;
+    einfuegen = null;
+    cancelAnimationFrame(rollen);
+    window.removeEventListener("pointermove", zeigerBewegt);
+    window.removeEventListener("pointerup", zeigerHoch);
+    window.removeEventListener("pointercancel", ziehenAbbrechen);
+  }
+
+  onDestroy(aufraeumen);
+
+  /** Einfügestelle unter dem Zeiger: zwischen zwei Fotos (0 … Anzahl). */
+  function einfuegeStelleBerechnen() {
+    if (!ziehen || !scroller || fotos.length === 0) return;
+    const r = scroller.getBoundingClientRect();
+    const schritt = kachel + ABSTAND;
+    const x = ziehen.x - r.left - RAND;
+    const y = ziehen.y - r.top + scroller.scrollTop - OBEN;
+    const reihen = Math.ceil(fotos.length / spalten);
+    const reihe = Math.min(reihen - 1, Math.max(0, Math.floor(y / schritt)));
+    const inReihe = Math.min(spalten, fotos.length - reihe * spalten);
+    const spalte = Math.min(inReihe, Math.max(0, Math.round(x / schritt)));
+    einfuegen = {
+      k: reihe * spalten + spalte,
+      x: RAND + spalte * schritt - ABSTAND / 2 - 3,
+      y: OBEN + reihe * schritt,
+    };
+  }
+
+  /** Am oberen/unteren Rand automatisch weiterrollen. */
+  function rollenStarten() {
+    const schritt = () => {
+      if (!ziehen?.aktiv || !scroller) return;
+      const r = scroller.getBoundingClientRect();
+      const zone = 80;
+      let dy = 0;
+      if (ziehen.y < r.top + zone) dy = -Math.ceil((r.top + zone - ziehen.y) / 6);
+      else if (ziehen.y > r.bottom - zone) dy = Math.ceil((ziehen.y - (r.bottom - zone)) / 6);
+      if (dy !== 0) {
+        scroller.scrollTop += dy;
+        einfuegeStelleBerechnen();
+      }
+      rollen = requestAnimationFrame(schritt);
+    };
+    rollen = requestAnimationFrame(schritt);
+  }
+
+  const gezogenesFoto = $derived(ziehen?.aktiv ? fotos[ziehen.von] : null);
 </script>
 
 <div
   class="scroller"
+  class:sortieren
   bind:this={scroller}
   bind:clientWidth={breite}
   bind:clientHeight={hoehe}
@@ -159,7 +335,8 @@
   onkeydown={taste}
   tabindex="0"
   role="grid"
-  aria-label={T.navigation.alleFotos}
+  aria-label={beschriftung}
+  aria-multiselectable={auswahl !== null ? true : undefined}
 >
   <div class="innen" style:height="{aufbau.gesamtHoehe}px">
     {#each sichtbar as z (z.y)}
@@ -171,19 +348,21 @@
         <div class="reihe" role="row" style:transform="translateY({z.y}px)" style:gap="{ABSTAND}px">
           {#each fotos.slice(z.start, z.ende) as f, k (f.id)}
             {@const index = z.start + k}
+            {@const gewaehlt = auswahl?.has(f.id) ?? false}
             <button
               type="button"
               class="kachel"
               class:fokus={index === fokus}
+              class:gewaehlt
+              class:gezogen={ziehen?.aktiv && ziehen.von === index}
               style:width="{kachel}px"
               style:height="{kachel}px"
               tabindex="-1"
               role="gridcell"
+              aria-selected={auswahl !== null ? gewaehlt : undefined}
               aria-label={T.raster.fotoBeschriftung(datumKurz(f.zeit))}
-              onclick={() => {
-                fokus = index;
-                onoeffnen(index);
-              }}
+              onclick={(e) => kachelKlick(e, index)}
+              onpointerdown={(e) => zeigerRunter(e, index)}
             >
               {#if f.v === 1 && !kaputt.has(f.id)}
                 <img src={vorschauAdresse(f.id)} alt="" decoding="async" onerror={() => bildFehler(f.id)} />
@@ -192,13 +371,29 @@
               {:else}
                 <span class="platzhalter warten" title={T.raster.wirdVorbereitet}><Hourglass size={28} aria-hidden={true} /></span>
               {/if}
+              {#if auswahl !== null}
+                <span class="haken" aria-hidden="true">
+                  {#if gewaehlt}<Check size={26} strokeWidth={3.2} />{/if}
+                </span>
+              {/if}
             </button>
           {/each}
         </div>
       {/if}
     {/each}
+    {#if einfuegen}
+      <div class="einfuegen" style:transform="translate({einfuegen.x}px, {einfuegen.y}px)" style:height="{kachel}px"></div>
+    {/if}
   </div>
 </div>
+
+{#if ziehen?.aktiv && gezogenesFoto}
+  <div class="geist" style:transform="translate({ziehen.x - kachel * 0.3}px, {ziehen.y - kachel * 0.3}px)" style:width="{kachel * 0.6}px" style:height="{kachel * 0.6}px">
+    {#if gezogenesFoto.v === 1}
+      <img src={vorschauAdresse(gezogenesFoto.id)} alt="" />
+    {/if}
+  </div>
+{/if}
 
 <style>
   .scroller {
@@ -274,5 +469,76 @@
   }
   .warten {
     opacity: 0.6;
+  }
+
+  /* ---- Auswahl ---- */
+  .haken {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  }
+  .gewaehlt .haken {
+    background: #0a4fbf;
+    border-color: #fff;
+  }
+  .gewaehlt::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 6px solid var(--akzent);
+    border-radius: 6px;
+    pointer-events: none;
+  }
+  .gewaehlt img {
+    transform: scale(0.94);
+    border-radius: 4px;
+  }
+
+  /* ---- Sortieren ---- */
+  .sortieren .kachel {
+    cursor: grab;
+    touch-action: none; /* Finger zieht das Foto statt zu rollen */
+  }
+  .kachel.gezogen {
+    opacity: 0.3;
+  }
+  .einfuegen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6px;
+    border-radius: 3px;
+    background: var(--fokus);
+    box-shadow: 0 0 0 2px var(--hg);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .geist {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 70;
+    pointer-events: none;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 3px solid var(--fokus);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    background: var(--platzhalter);
+    opacity: 0.9;
+  }
+  .geist img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 </style>

@@ -35,11 +35,17 @@ Abweichungen vom ursprünglichen Plan:
 - „Alle Kameradaten anzeigen“: Experten-Liste mit deutschen Feldnamen und -werten (Datum, GPS, Aufzählungen übersetzt).
 - Demo-Fotos mit vollen Kameradaten: `cd src-tauri; cargo run --example demofotos -- <bibliotheksordner>`.
 
-## Etappe 2 – Alben
+## Etappe 2 – Alben ✅ (3.12.2026)
 - Album-Übersicht als große Kacheln mit Titelbild; anlegen, umbenennen, löschen (mit Rückfrage + Rückgängig; Fotos bleiben).
 - Fotos per Mehrfachauswahl zu einem oder mehreren Alben hinzufügen (Dialog mit Häkchen + „Neues Album“).
 - Aus Album entfernen (löscht nie), Reihenfolge per Drag & Drop (auch Touch) und alternativ Knöpfe „nach vorne/hinten“.
 - Titelbild wählen. Tests für Album-Logik.
+- Umsetzung: Migration 0003 (Album-Löschen nur vorgemerkt → „Rückgängig“; endgültig beim nächsten Start).
+  Seitenleiste mit Album-Liste (1 Klick ins Album). Im Album: „Fotos hinzufügen“ wählt aus „Alle Fotos“ aus;
+  Fotos, die man vom Computer ins offene Album zieht, landen auch im Album. Neue Fotos kommen nach Aufnahmezeit ans Ende.
+  Auswahl: Klick, Umschalt+Klick (Bereich), Strg+A, Leertaste; Esc beendet. Sortieren: eigener Modus „Reihenfolge ändern“
+  (Ziehen mit Maus/Finger, Knöpfe, Strg+Pfeil). Großansicht: „Zu Album hinzufügen“, im Album „Als Titelbild“,
+  „Aus dem Album entfernen“ (auch Entf), Anzeige „In den Alben: …“.
 
 ## Etappe 3 – Schlagwörter, Favoriten, Suche
 - Schlagwörter frei vergeben mit Vorschlägen beim Tippen, an mehrere Fotos gleichzeitig; Filter nach Schlagwort.

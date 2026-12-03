@@ -7,6 +7,11 @@
   import ImageOff from "@lucide/svelte/icons/image-off";
   import Camera from "@lucide/svelte/icons/camera";
   import Info from "@lucide/svelte/icons/info";
+  import BookImage from "@lucide/svelte/icons/book-image";
+  import ListPlus from "@lucide/svelte/icons/list-plus";
+  import ImageUp from "@lucide/svelte/icons/image-up";
+  import FolderMinus from "@lucide/svelte/icons/folder-minus";
+  import { zustand } from "../lib/zustand.svelte";
   import FotoDetailsBereich from "./FotoDetailsBereich.svelte";
   import { kurzzeile } from "../lib/kamera";
   import Maximize from "@lucide/svelte/icons/maximize";
@@ -31,12 +36,19 @@
   let fehler = $state(false);
   let wurzel: HTMLDivElement | undefined = $state();
 
+  // Bild-Zustand nur beim Wechsel des Fotos zurücksetzen
   $effect(() => {
-    const id = foto?.id;
-    if (id === undefined) return;
+    if (foto?.id === undefined) return;
     geladen = false;
     fehler = false;
     details = null;
+  });
+
+  // Angaben laden – auch neu, wenn sich Alben geändert haben
+  $effect(() => {
+    const id = foto?.id;
+    zustand.albenStand;
+    if (id === undefined) return;
     api
       .fotoDetails(id)
       .then((d) => {
@@ -109,8 +121,20 @@
     if (vollbild) getCurrentWindow().setFullscreen(false).catch(() => {});
   });
 
+  const album = $derived(zustand.aktuellesAlbum);
+  const istTitelbild = $derived(album !== null && foto !== undefined && album.titelfoto === foto.id);
+
+  function zuAlbum() {
+    if (foto) zustand.albumWahl = { fotos: [foto.id] };
+  }
+
+  function ausAlbum() {
+    if (album && foto) zustand.ausAlbumEntfernen(album.id, [foto.id]);
+  }
+
   function taste(e: KeyboardEvent) {
-    if (e.key === "ArrowLeft") zurueck();
+    if (e.key === "Delete" && album && !vollbild) ausAlbum();
+    else if (e.key === "ArrowLeft") zurueck();
     else if (e.key === "ArrowRight") weiter();
     else if (e.key === "Escape") {
       if (vollbild) vollbildSetzen(false);
@@ -177,7 +201,22 @@
           <Maximize size={26} aria-hidden={true} /><span>{T.knoepfe.vollbild}</span>
         </button>
       </div>
-      <span class="position">{T.grossansicht.position(index + 1, fotos.length)}</span>
+      <div class="gruppe rechts-oben">
+        {#if album}
+          <button type="button" class="knopf" onclick={ausAlbum}>
+            <FolderMinus size={26} aria-hidden={true} /><span>{T.knoepfe.ausAlbumEntfernen}</span>
+          </button>
+          <button
+            type="button"
+            class="knopf"
+            disabled={istTitelbild}
+            onclick={() => album && foto && zustand.titelbildSetzen(album.id, foto.id)}
+          >
+            <ImageUp size={26} aria-hidden={true} /><span>{istTitelbild ? T.alben.titelbild : T.knoepfe.alsTitelbild}</span>
+          </button>
+        {/if}
+        <span class="position">{T.grossansicht.position(index + 1, fotos.length)}</span>
+      </div>
     {/if}
   </div>
 
@@ -236,8 +275,17 @@
             <span>{kurzzeile(details.kamera)}</span>
           </div>
         {/if}
+        {#if details.alben.length > 0}
+          <div class="zeile leise">
+            <BookImage size={26} aria-hidden={true} />
+            <span>{T.grossansicht.inAlben} {details.alben.map((a) => a.name).join(" · ")}</span>
+          </div>
+        {/if}
       {/if}
     </div>
+    <button type="button" class="knopf" onclick={zuAlbum}>
+      <ListPlus size={26} aria-hidden={true} /><span>{T.knoepfe.zuAlbum}</span>
+    </button>
     <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
       <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>
     </button>
@@ -260,6 +308,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
     padding: 12px 16px;
   }
   .position {
@@ -281,7 +331,11 @@
     cursor: pointer;
     touch-action: manipulation;
   }
-  .knopf:hover,
+  .knopf:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .knopf:hover:not(:disabled),
   .pfeil:hover:not(:disabled) {
     background: rgba(70, 70, 70, 0.95);
   }
@@ -337,14 +391,15 @@
   .info {
     display: flex;
     align-items: center;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px 16px;
     min-height: calc(64px * var(--schrift-faktor));
     padding: 12px 24px 14px;
     background: #111;
     border-top: 1px solid #333;
   }
   .info-text {
-    flex: 1;
+    flex: 1 1 320px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -366,6 +421,12 @@
   .gruppe {
     display: flex;
     gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .rechts-oben {
+    justify-content: flex-end;
+    margin-left: auto;
   }
 
   /* ---- Vollbild: nur das Foto, Knöpfe erscheinen kurz bei Mausbewegung/Tippen ---- */
