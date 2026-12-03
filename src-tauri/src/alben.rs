@@ -110,6 +110,11 @@ fn name_vergeben(db: &Connection, name: &str, eltern: Option<i64>, ausser: Optio
     Ok(false)
 }
 
+/// Gibt es das Album (und ist es nicht gelöscht)?
+pub(crate) fn album_da(bib: &Bibliothek, album_id: i64) -> Ergebnis<()> {
+    album_pruefen(&bib.db(), album_id)
+}
+
 fn album_pruefen(db: &Connection, album_id: i64) -> Ergebnis<()> {
     let da: Option<i64> = db
         .query_row("SELECT id FROM alben WHERE id = ?1 AND geloescht_am IS NULL", [album_id], |r| r.get(0))
@@ -328,6 +333,32 @@ impl Bibliothek {
     }
 
     /// Neues Album, mit `eltern` als Unteralbum davon.
+    /// Album mit diesem Namen an diesem Platz suchen (groß/klein egal) oder neu anlegen.
+    /// Rückgabe: Nummer und ob es neu angelegt wurde.
+    pub fn album_finden_oder_anlegen(&self, eltern: Option<i64>, name: &str) -> Ergebnis<(i64, bool)> {
+        let name = name_bereinigen(name)?;
+        let db = self.db();
+        if let Some(e) = eltern {
+            album_pruefen(&db, e)?;
+        }
+        let klein = name.to_lowercase();
+        {
+            let mut st = db.prepare_cached("SELECT id, name FROM alben WHERE geloescht_am IS NULL AND eltern_id IS ?1")?;
+            let zeilen = st.query_map([eltern], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+            for z in zeilen {
+                let (id, n) = z?;
+                if n.to_lowercase() == klein {
+                    return Ok((id, false));
+                }
+            }
+        }
+        db.execute(
+            "INSERT INTO alben (name, erstellt_am, eltern_id) VALUES (?1, ?2, ?3)",
+            params![name, jetzt(), eltern],
+        )?;
+        Ok((db.last_insert_rowid(), true))
+    }
+
     pub fn album_anlegen_in(&self, eltern: Option<i64>, name: &str) -> Ergebnis<i64> {
         let name = name_bereinigen(name)?;
         let db = self.db();

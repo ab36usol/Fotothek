@@ -10,6 +10,7 @@ pub mod db;
 pub mod fehler;
 pub mod hinzufuegen;
 pub mod metadaten;
+pub mod ordner;
 pub mod protokoll;
 pub mod schlagwoerter;
 pub mod sortierung;
@@ -174,6 +175,18 @@ struct HinzufuegenAntwort {
     zusammenfassung: Zusammenfassung,
     /// Nur wenn direkt in ein Album hinzugefügt wurde
     album: Option<ZuAlbenErgebnis>,
+    /// Nur wenn Ordner gleich in Alben einsortiert wurden
+    ordner: Option<ordner::OrdnerAlbenErgebnis>,
+}
+
+/// Ordner vor dem Hinzufügen ansehen (Zahl der Fotos und Unterordner) – für die Rückfrage „In ein Album?“
+#[tauri::command]
+async fn ordner_ansehen(zustand: State<'_, Zustand>, pfade: Vec<String>) -> Result<Vec<ordner::OrdnerInfo>, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    let pfade: Vec<PathBuf> = pfade.into_iter().map(PathBuf::from).collect();
+    tauri::async_runtime::spawn_blocking(move || ordner::ansehen(&bib, &pfade))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))
 }
 
 /// Fotos hinzufügen; mit `album` landen sie (auch schon vorhandene) zusätzlich in diesem Album.
@@ -183,6 +196,7 @@ async fn fotos_hinzufuegen(
     zustand: State<'_, Zustand>,
     pfade: Vec<String>,
     album: Option<i64>,
+    ordner_alben: Option<ordner::OrdnerAlben>,
 ) -> Result<HinzufuegenAntwort, Fehler> {
     let k = zustand.kern()?;
     let bib = k.bib.clone();
@@ -193,7 +207,7 @@ async fn fotos_hinzufuegen(
     tauri::async_runtime::spawn_blocking(move || {
         let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
         let mut zuletzt = Instant::now() - Duration::from_secs(1);
-        let (zusammenfassung, nummern) = hinzufuegen::hinzufuegen_mit_nummern(
+        let (zusammenfassung, zuordnung) = hinzufuegen::hinzufuegen_mit_dateien(
             &bib,
             &pfade,
             |phase, erledigt, gesamt| {
@@ -205,11 +219,16 @@ async fn fotos_hinzufuegen(
             },
             || dienst.wecken(),
         );
+        let nummern: Vec<i64> = zuordnung.iter().map(|(_, id)| *id).collect();
         let album = match album {
             Some(a) if !nummern.is_empty() => Some(bib.zu_alben_hinzufuegen(&[a], &nummern)?),
             _ => None,
         };
-        Ok(HinzufuegenAntwort { zusammenfassung, album })
+        let ordner = match &ordner_alben {
+            Some(plan) if !zuordnung.is_empty() => Some(ordner::einsortieren(&bib, &pfade, &zuordnung, plan)?),
+            _ => None,
+        };
+        Ok(HinzufuegenAntwort { zusammenfassung, album, ordner })
     })
     .await
     .map_err(|e| Fehler::Sonstiges(e.to_string()))?
@@ -458,6 +477,7 @@ pub fn run() {
             alle_kameradaten,
             histogramm,
             fotos_hinzufuegen,
+            ordner_ansehen,
             alben,
             album_anlegen,
             album_verschieben,

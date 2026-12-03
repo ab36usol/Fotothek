@@ -114,9 +114,20 @@ pub fn hinzufuegen(
 pub fn hinzufuegen_mit_nummern(
     bib: &Bibliothek,
     pfade: &[PathBuf],
+    melden: impl FnMut(Phase, usize, usize),
+    neu_eingetragen: impl FnMut(),
+) -> (Zusammenfassung, Vec<i64>) {
+    let (z, zuordnung) = hinzufuegen_mit_dateien(bib, pfade, melden, neu_eingetragen);
+    (z, zuordnung.into_iter().map(|(_, id)| id).collect())
+}
+
+/// Wie `hinzufuegen_mit_nummern`, aber mit der Datei zu jeder Nummer (z. B. um Unterordner in Unteralben zu legen).
+pub fn hinzufuegen_mit_dateien(
+    bib: &Bibliothek,
+    pfade: &[PathBuf],
     mut melden: impl FnMut(Phase, usize, usize),
     mut neu_eingetragen: impl FnMut(),
-) -> (Zusammenfassung, Vec<i64>) {
+) -> (Zusammenfassung, Vec<(PathBuf, i64)>) {
     melden(Phase::Suchen, 0, 0);
     let dateien = dateien_sammeln(pfade, bib.wurzel());
     let gesamt = dateien.len();
@@ -132,12 +143,12 @@ pub fn hinzufuegen_mit_nummern(
         match eine_datei(bib, datei) {
             Ausgang::Neu(id) => {
                 z.hinzugefuegt += 1;
-                nummern.push(id);
+                nummern.push((datei.clone(), id));
                 neu_eingetragen();
             }
             Ausgang::SchonDa(id) => {
                 z.schon_vorhanden += 1;
-                nummern.push(id);
+                nummern.push((datei.clone(), id));
             }
             Ausgang::Beschaedigt => z.beschaedigt += 1,
             Ausgang::NichtUnterstuetzt => z.nicht_unterstuetzt += 1,
