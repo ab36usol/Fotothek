@@ -219,6 +219,8 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
         zeit_aus_aufnahme: aus_aufnahme,
         original_name: &name,
         original_pfad: &original_pfad,
+        meta: &info.meta,
+        datei_geaendert: Some(bildinfo::zeit_text(&bildinfo::datei_zeit(quelle))),
     };
     match bib.eintragen(&neu) {
         Ok(_) => Ausgang::Neu,

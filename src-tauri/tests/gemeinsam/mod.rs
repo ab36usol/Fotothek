@@ -67,6 +67,117 @@ fn exif_tiff(ausrichtung: u16, datum: &str) -> Vec<u8> {
     t
 }
 
+/// Wert eines EXIF-Felds für den Test-Generator.
+pub enum W {
+    A(&'static str),
+    S(u16),
+    B(u8),
+    R(Vec<(u32, u32)>),
+    SR(i32, i32),
+}
+
+impl W {
+    fn typ_anzahl_daten(&self) -> (u16, u32, Vec<u8>) {
+        match self {
+            W::A(s) => {
+                let mut d = s.as_bytes().to_vec();
+                d.push(0);
+                (2, d.len() as u32, d)
+            }
+            W::S(v) => (3, 1, v.to_le_bytes().to_vec()),
+            W::B(v) => (1, 1, vec![*v]),
+            W::R(v) => (5, v.len() as u32, v.iter().flat_map(|(z, n)| [z.to_le_bytes(), n.to_le_bytes()].concat()).collect()),
+            W::SR(z, n) => (10, 1, [z.to_le_bytes(), n.to_le_bytes()].concat()),
+        }
+    }
+}
+
+/// Baut einen vollständigen EXIF-Block (TIFF, little endian) mit IFD0, Exif-IFD und GPS-IFD.
+pub fn exif_bauen(ifd0: Vec<(u16, W)>, exif: Vec<(u16, W)>, gps: Vec<(u16, W)>) -> Vec<u8> {
+    fn groesse(eintraege: usize, werte: &[(u16, W)]) -> usize {
+        let daten: usize = werte
+            .iter()
+            .map(|(_, w)| {
+                let l = w.typ_anzahl_daten().2.len();
+                if l > 4 { l + (l & 1) } else { 0 }
+            })
+            .sum();
+        2 + 12 * eintraege + 4 + daten
+    }
+    fn schreiben(start: usize, mut werte: Vec<(u16, W)>, zeiger: Vec<(u16, u32)>) -> Vec<u8> {
+        let mut alle: Vec<(u16, u16, u32, Vec<u8>)> =
+            werte.drain(..).map(|(t, w)| { let (ty, n, d) = w.typ_anzahl_daten(); (t, ty, n, d) }).collect();
+        for (t, z) in zeiger {
+            alle.push((t, 4, 1, z.to_le_bytes().to_vec()));
+        }
+        alle.sort_by_key(|e| e.0);
+        let mut kopf = Vec::new();
+        let mut daten = Vec::new();
+        let daten_start = start + 2 + 12 * alle.len() + 4;
+        kopf.extend_from_slice(&(alle.len() as u16).to_le_bytes());
+        for (t, ty, n, d) in alle {
+            kopf.extend_from_slice(&t.to_le_bytes());
+            kopf.extend_from_slice(&ty.to_le_bytes());
+            kopf.extend_from_slice(&n.to_le_bytes());
+            if d.len() <= 4 {
+                let mut feld = d.clone();
+                feld.resize(4, 0);
+                kopf.extend_from_slice(&feld);
+            } else {
+                kopf.extend_from_slice(&((daten_start + daten.len()) as u32).to_le_bytes());
+                daten.extend_from_slice(&d);
+                if daten.len() & 1 == 1 {
+                    daten.push(0);
+                }
+            }
+        }
+        kopf.extend_from_slice(&0u32.to_le_bytes());
+        kopf.extend_from_slice(&daten);
+        kopf
+    }
+    let n0 = ifd0.len() + usize::from(!exif.is_empty()) + usize::from(!gps.is_empty());
+    let g0 = groesse(n0, &ifd0);
+    let exif_start = 8 + g0;
+    let g_exif = if exif.is_empty() { 0 } else { groesse(exif.len(), &exif) };
+    let gps_start = exif_start + g_exif;
+
+    let mut zeiger = Vec::new();
+    if !exif.is_empty() {
+        zeiger.push((0x8769, exif_start as u32));
+    }
+    if !gps.is_empty() {
+        zeiger.push((0x8825, gps_start as u32));
+    }
+    let mut t = b"II\x2A\x00\x08\x00\x00\x00".to_vec();
+    t.extend(schreiben(8, ifd0, zeiger));
+    if !exif.is_empty() {
+        t.extend(schreiben(exif_start, exif, vec![]));
+    }
+    if !gps.is_empty() {
+        t.extend(schreiben(gps_start, gps, vec![]));
+    }
+    t
+}
+
+/// JPEG mit beliebigem EXIF-Block und optionalem XMP-Paket.
+pub fn jpeg_mit_metadaten(b: u32, h: u32, saat: u8, tiff: &[u8], xmp: Option<&str>) -> Vec<u8> {
+    let roh = jpeg(b, h, saat);
+    let mut out = vec![0xFF, 0xD8];
+    out.extend_from_slice(&[0xFF, 0xE1]);
+    out.extend_from_slice(&((2 + 6 + tiff.len()) as u16).to_be_bytes());
+    out.extend_from_slice(b"Exif\0\0");
+    out.extend_from_slice(tiff);
+    if let Some(x) = xmp {
+        let ns = b"http://ns.adobe.com/xap/1.0/\0";
+        out.extend_from_slice(&[0xFF, 0xE1]);
+        out.extend_from_slice(&((2 + ns.len() + x.len()) as u16).to_be_bytes());
+        out.extend_from_slice(ns);
+        out.extend_from_slice(x.as_bytes());
+    }
+    out.extend_from_slice(&roh[2..]);
+    out
+}
+
 pub fn png(b: u32, h: u32, saat: u8) -> Vec<u8> {
     let bild: ImageBuffer<Rgba<u8>, Vec<u8>> =
         ImageBuffer::from_fn(b, h, |x, y| Rgba([x as u8 ^ saat, y as u8, saat, if x < b / 2 { 255 } else { 0 }]));

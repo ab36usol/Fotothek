@@ -8,6 +8,7 @@ pub mod bildinfo;
 pub mod db;
 pub mod fehler;
 pub mod hinzufuegen;
+pub mod metadaten;
 pub mod protokoll;
 pub mod vorschau;
 
@@ -79,23 +80,16 @@ impl Zustand {
     }
 }
 
-fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
+fn bibliothek_ordner(app: &AppHandle) -> Result<PathBuf, Fehler> {
     // Nur beim Entwickeln: Test-Bibliothek per Umgebungsvariable, damit echte Fotos unberührt bleiben.
     #[cfg(debug_assertions)]
     if let Some(p) = std::env::var_os("FOTOTHEK_BIBLIOTHEK") {
-        let wurzel = PathBuf::from(p);
-        protokoll::schreiben(&format!("Entwicklung: Test-Bibliothek {}", wurzel.display()));
-        let bib = Arc::new(Bibliothek::oeffnen(&wurzel)?);
-        let melder = app.clone();
-        let vorschau = VorschauDienst::starten(bib.clone(), move |f| {
-            let _ = melder.emit("vorschau-fortschritt", f);
-        });
-        return Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())) });
+        protokoll::schreiben("Entwicklung: Test-Bibliothek aus FOTOTHEK_BIBLIOTHEK");
+        return Ok(PathBuf::from(p));
     }
-
     let pfad = grundeinstellungen_pfad(app)?;
     let mut e = grundeinstellungen_lesen(&pfad);
-    let wurzel = match &e.bibliothek {
+    Ok(match &e.bibliothek {
         Some(p) => p.clone(),
         None => {
             let p = standard_bibliothek(app)?;
@@ -103,7 +97,11 @@ fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
             grundeinstellungen_schreiben(&pfad, &e)?;
             p
         }
-    };
+    })
+}
+
+fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
+    let wurzel = bibliothek_ordner(app)?;
     protokoll::schreiben(&format!("Bibliothek: {}", wurzel.display()));
     let bib = Arc::new(Bibliothek::oeffnen(&wurzel)?);
 
@@ -111,6 +109,10 @@ fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
     let vorschau = VorschauDienst::starten(bib.clone(), move |f| {
         let _ = melder.emit("vorschau-fortschritt", f);
     });
+
+    // Kameradaten für ältere Fotos (oder nach Verbesserungen am Auslesen) im Hintergrund nachtragen
+    let b = bib.clone();
+    let _ = std::thread::Builder::new().name("kameradaten".into()).spawn(move || metadaten::nachtragen(&b));
 
     Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())) })
 }
@@ -138,6 +140,20 @@ fn alle_fotos(zustand: State<'_, Zustand>) -> Result<Vec<FotoKurz>, Fehler> {
 #[tauri::command]
 fn foto_details(zustand: State<'_, Zustand>, id: i64) -> Result<FotoDetails, Fehler> {
     zustand.kern()?.bib.foto_details(id)
+}
+
+#[tauri::command]
+fn alle_kameradaten(zustand: State<'_, Zustand>, id: i64) -> Result<Vec<metadaten::Feld>, Fehler> {
+    zustand.kern()?.bib.alle_kameradaten(id)
+}
+
+#[tauri::command]
+async fn histogramm(zustand: State<'_, Zustand>, id: i64) -> Result<vorschau::Histogramm, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || vorschau::histogramm_fuer(&bib, id))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+        .map_err(Fehler::Sonstiges)
 }
 
 #[derive(Clone, Serialize)]
@@ -244,7 +260,14 @@ pub fn run() {
             app.manage(Zustand { kern });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![start_info, alle_fotos, foto_details, fotos_hinzufuegen])
+        .invoke_handler(tauri::generate_handler![
+            start_info,
+            alle_fotos,
+            foto_details,
+            alle_kameradaten,
+            histogramm,
+            fotos_hinzufuegen
+        ])
         .run(tauri::generate_context!())
         .expect("Fotothek konnte nicht starten");
 }

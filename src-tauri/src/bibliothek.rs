@@ -16,6 +16,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use crate::bildinfo::Format;
 use crate::db;
+use crate::metadaten::{self, Feld, Gelesen, Kameradaten};
 use crate::fehler::{Ergebnis, Fehler};
 
 pub const DATENBANK_NAME: &str = "fotothek.db";
@@ -47,6 +48,10 @@ pub struct FotoDetails {
     pub breite: u32,
     pub hoehe: u32,
     pub original_name: String,
+    pub groesse: u64,
+    pub endung: String,
+    pub hinzugefuegt_am: String,
+    pub kamera: Option<Kameradaten>,
 }
 
 /// Was man braucht, um eine Bilddatei zu finden.
@@ -72,6 +77,113 @@ pub struct NeuesFoto<'a> {
     pub zeit_aus_aufnahme: bool,
     pub original_name: &'a str,
     pub original_pfad: &'a str,
+    pub meta: &'a Gelesen,
+    pub datei_geaendert: Option<String>,
+}
+
+const KAMERA_SPALTEN: &[&str] = &[
+    "foto_id", "version", "hersteller", "modell", "seriennummer", "objektiv", "objektiv_hersteller",
+    "objektiv_seriennummer", "brennweite", "brennweite_kb", "blende", "belichtungszeit", "iso",
+    "belichtungskorrektur", "blitz", "belichtungsprogramm", "messmethode", "weissabgleich", "farbraum",
+    "software", "fotograf", "copyright", "titel", "beschreibung", "bewertung", "farbmarkierung", "stichwoerter",
+    "gps_breite", "gps_laenge", "gps_hoehe", "zeitzone", "datei_geaendert", "alle_felder", "xmp",
+];
+
+/// Speichert (oder ersetzt) die Kameradaten eines Fotos. Ein bekanntes Datei-Änderungsdatum bleibt erhalten.
+fn kameradaten_schreiben(db: &Connection, foto_id: i64, g: &Gelesen, datei_geaendert: Option<&str>) -> Ergebnis<()> {
+    let platzhalter: Vec<String> = (1..=KAMERA_SPALTEN.len()).map(|i| format!("?{i}")).collect();
+    let aktualisieren: Vec<String> = KAMERA_SPALTEN[1..]
+        .iter()
+        .map(|s| {
+            if *s == "datei_geaendert" {
+                "datei_geaendert = COALESCE(excluded.datei_geaendert, datei_geaendert)".to_string()
+            } else {
+                format!("{s} = excluded.{s}")
+            }
+        })
+        .collect();
+    let sql = format!(
+        "INSERT INTO foto_kameradaten ({}) VALUES ({}) ON CONFLICT(foto_id) DO UPDATE SET {}",
+        KAMERA_SPALTEN.join(", "),
+        platzhalter.join(", "),
+        aktualisieren.join(", ")
+    );
+    let k = &g.kamera;
+    let stichwoerter = (!k.stichwoerter.is_empty()).then(|| serde_json::to_string(&k.stichwoerter).unwrap_or_default());
+    let alle = serde_json::to_string(&g.alle_felder).unwrap_or_else(|_| "[]".into());
+    db.prepare_cached(&sql)?.execute(params![
+        foto_id,
+        metadaten::VERSION,
+        k.hersteller,
+        k.modell,
+        k.seriennummer,
+        k.objektiv,
+        k.objektiv_hersteller,
+        k.objektiv_seriennummer,
+        k.brennweite,
+        k.brennweite_kb,
+        k.blende,
+        k.belichtungszeit,
+        k.iso,
+        k.belichtungskorrektur,
+        k.blitz,
+        k.belichtungsprogramm,
+        k.messmethode,
+        k.weissabgleich,
+        k.farbraum,
+        k.software,
+        k.fotograf,
+        k.copyright,
+        k.titel,
+        k.beschreibung,
+        k.bewertung,
+        k.farbmarkierung,
+        stichwoerter,
+        k.gps_breite,
+        k.gps_laenge,
+        k.gps_hoehe,
+        k.zeitzone,
+        datei_geaendert,
+        alle,
+        g.xmp,
+    ])?;
+    Ok(())
+}
+
+fn kameradaten_aus_zeile(r: &rusqlite::Row) -> rusqlite::Result<Kameradaten> {
+    let stichwoerter: Option<String> = r.get("stichwoerter")?;
+    Ok(Kameradaten {
+        hersteller: r.get("hersteller")?,
+        modell: r.get("modell")?,
+        seriennummer: r.get("seriennummer")?,
+        objektiv: r.get("objektiv")?,
+        objektiv_hersteller: r.get("objektiv_hersteller")?,
+        objektiv_seriennummer: r.get("objektiv_seriennummer")?,
+        brennweite: r.get("brennweite")?,
+        brennweite_kb: r.get("brennweite_kb")?,
+        blende: r.get("blende")?,
+        belichtungszeit: r.get("belichtungszeit")?,
+        iso: r.get("iso")?,
+        belichtungskorrektur: r.get("belichtungskorrektur")?,
+        blitz: r.get("blitz")?,
+        belichtungsprogramm: r.get("belichtungsprogramm")?,
+        messmethode: r.get("messmethode")?,
+        weissabgleich: r.get("weissabgleich")?,
+        farbraum: r.get("farbraum")?,
+        software: r.get("software")?,
+        fotograf: r.get("fotograf")?,
+        copyright: r.get("copyright")?,
+        titel: r.get("titel")?,
+        beschreibung: r.get("beschreibung")?,
+        bewertung: r.get("bewertung")?,
+        farbmarkierung: r.get("farbmarkierung")?,
+        stichwoerter: stichwoerter.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default(),
+        gps_breite: r.get("gps_breite")?,
+        gps_laenge: r.get("gps_laenge")?,
+        gps_hoehe: r.get("gps_hoehe")?,
+        zeitzone: r.get("zeitzone")?,
+        datei_geaendert: r.get("datei_geaendert")?,
+    })
 }
 
 impl Bibliothek {
@@ -172,8 +284,54 @@ impl Bibliothek {
             ],
         )?;
         let id = tx.last_insert_rowid();
+        kameradaten_schreiben(&tx, id, f.meta, f.datei_geaendert.as_deref())?;
         tx.commit()?;
         Ok(id)
+    }
+
+    // ---------- Kameradaten ----------
+
+    /// Fotos ohne Kameradaten oder mit älterem Auslese-Stand (zum Nachtragen im Hintergrund).
+    pub fn fotos_fuer_kameradaten(&self, anzahl: usize) -> Ergebnis<Vec<(i64, PathBuf)>> {
+        let roh: Vec<(i64, String)> = {
+            let db = self.db();
+            let mut st = db.prepare_cached(
+                "SELECT f.id, f.datei FROM fotos f
+                 LEFT JOIN foto_kameradaten k ON k.foto_id = f.id
+                 WHERE k.foto_id IS NULL OR k.version < ?1
+                 ORDER BY f.id LIMIT ?2",
+            )?;
+            let z = st.query_map(params![metadaten::VERSION, anzahl as i64], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            z.collect::<Result<Vec<_>, _>>()?
+        };
+        Ok(roh.into_iter().map(|(id, rel)| (id, self.absolut(&rel))).collect())
+    }
+
+    pub fn kameradaten_nachtragen(&self, eintraege: &[(i64, Gelesen)]) -> Ergebnis<()> {
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        for (id, g) in eintraege {
+            kameradaten_schreiben(&tx, *id, g, None)?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn kameradaten(&self, id: i64) -> Ergebnis<Option<Kameradaten>> {
+        let db = self.db();
+        Ok(db
+            .query_row("SELECT * FROM foto_kameradaten WHERE foto_id = ?1", [id], kameradaten_aus_zeile)
+            .optional()?)
+    }
+
+    /// Alle lesbaren Felder (Experten-Ansicht).
+    pub fn alle_kameradaten(&self, id: i64) -> Ergebnis<Vec<Feld>> {
+        let db = self.db();
+        let json: Option<String> = db
+            .query_row("SELECT alle_felder FROM foto_kameradaten WHERE foto_id = ?1", [id], |r| r.get(0))
+            .optional()?
+            .flatten();
+        Ok(json.and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default())
     }
 
     /// Alle Fotos außerhalb des Papierkorbs, neueste zuerst.
@@ -194,21 +352,31 @@ impl Bibliothek {
     }
 
     pub fn foto_details(&self, id: i64) -> Ergebnis<FotoDetails> {
-        let db = self.db();
-        Ok(db.query_row(
-            "SELECT id, aufnahme_zeit, zeit_aus_aufnahme, breite, hoehe, original_name FROM fotos WHERE id = ?1",
-            [id],
-            |r| {
-                Ok(FotoDetails {
-                    id: r.get(0)?,
-                    zeit: r.get(1)?,
-                    zeit_aus_aufnahme: r.get(2)?,
-                    breite: r.get(3)?,
-                    hoehe: r.get(4)?,
-                    original_name: r.get(5)?,
-                })
-            },
-        )?)
+        let mut d = {
+            let db = self.db();
+            db.query_row(
+                "SELECT id, aufnahme_zeit, zeit_aus_aufnahme, breite, hoehe, original_name, groesse, endung,
+                        hinzugefuegt_am
+                 FROM fotos WHERE id = ?1",
+                [id],
+                |r| {
+                    Ok(FotoDetails {
+                        id: r.get(0)?,
+                        zeit: r.get(1)?,
+                        zeit_aus_aufnahme: r.get(2)?,
+                        breite: r.get(3)?,
+                        hoehe: r.get(4)?,
+                        original_name: r.get(5)?,
+                        groesse: r.get::<_, i64>(6)? as u64,
+                        endung: r.get(7)?,
+                        hinzugefuegt_am: r.get(8)?,
+                        kamera: None,
+                    })
+                },
+            )?
+        };
+        d.kamera = self.kameradaten(id)?;
+        Ok(d)
     }
 
     pub fn foto_datei(&self, id: i64) -> Ergebnis<FotoDatei> {

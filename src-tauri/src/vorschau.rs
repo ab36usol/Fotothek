@@ -109,6 +109,46 @@ fn auf_weiss(bild: DynamicImage) -> RgbImage {
 }
 
 // ---------------------------------------------------------------------------
+// Histogramm
+// ---------------------------------------------------------------------------
+
+/// Häufigkeit jeder Helligkeitsstufe (0–255) für Rot, Grün, Blau und Helligkeit (Luminanz).
+#[derive(Debug, Clone, Serialize)]
+pub struct Histogramm {
+    pub r: Vec<u32>,
+    pub g: Vec<u32>,
+    pub b: Vec<u32>,
+    pub l: Vec<u32>,
+}
+
+pub fn histogramm(bild: &DynamicImage) -> Histogramm {
+    let rgb = bild.to_rgb8();
+    let (mut r, mut g, mut b, mut l) = (vec![0u32; 256], vec![0u32; 256], vec![0u32; 256], vec![0u32; 256]);
+    for p in rgb.pixels() {
+        let [pr, pg, pb] = p.0;
+        r[pr as usize] += 1;
+        g[pg as usize] += 1;
+        b[pb as usize] += 1;
+        // Rec. 709 Luminanz
+        let y = (0.2126 * pr as f32 + 0.7152 * pg as f32 + 0.0722 * pb as f32).round() as usize;
+        l[y.min(255)] += 1;
+    }
+    Histogramm { r, g, b, l }
+}
+
+/// Histogramm eines Fotos – aus dem Vorschaubild (schnell), sonst aus dem Original.
+pub fn histogramm_fuer(bib: &Bibliothek, id: i64) -> Result<Histogramm, String> {
+    let f = bib.foto_datei(id).map_err(|e| e.to_string())?;
+    let vorschau = bib.vorschau_pfad(&f.sha256);
+    let bild = if vorschau.is_file() {
+        dekodieren(&vorschau, Format::Jpeg)?
+    } else {
+        verkleinern(dekodieren(&f.datei, f.format)?)
+    };
+    Ok(histogramm(&bild))
+}
+
+// ---------------------------------------------------------------------------
 // Hintergrund-Dienst
 // ---------------------------------------------------------------------------
 

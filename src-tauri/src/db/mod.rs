@@ -7,7 +7,10 @@ use crate::fehler::{Fehler, Ergebnis};
 
 /// Alle Migrationen in Reihenfolge. Nur hinten anhängen, nie bestehende ändern!
 /// Die aktuelle Version steht in `PRAGMA user_version`.
-const MIGRATIONEN: &[&str] = &[include_str!("migrationen/0001_start.sql")];
+const MIGRATIONEN: &[&str] = &[
+    include_str!("migrationen/0001_start.sql"),
+    include_str!("migrationen/0002_kameradaten.sql"),
+];
 
 pub fn schema_version_aktuell() -> u32 {
     MIGRATIONEN.len() as u32

@@ -4,9 +4,9 @@
 //! Neue Formate (z. B. HEIC) kommen später hier hinzu: `Format` erweitern,
 //! Erkennung in `Format::erkennen`, Dekodierung in `vorschau::dekodieren`.
 
-use chrono::{DateTime, Local, NaiveDate, NaiveDateTime};
+use chrono::{DateTime, Local, NaiveDateTime};
 use std::fs::File;
-use std::io::{BufReader, Read};
+use std::io::Read;
 use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -85,6 +85,8 @@ pub struct BildInfo {
     pub ausrichtung: u16,
     /// Aufnahmezeitpunkt aus den Kameradaten, falls vorhanden und plausibel
     pub aufnahme: Option<NaiveDateTime>,
+    /// Alle übrigen Kameradaten (Kamera, Objektiv, Belichtung, XMP …)
+    pub meta: crate::metadaten::Gelesen,
 }
 
 #[derive(Debug)]
@@ -126,46 +128,13 @@ pub fn lesen(pfad: &Path) -> Result<BildInfo, BildFehler> {
         return Err(BildFehler::Beschaedigt("Größe 0".into()));
     }
 
-    let (ausrichtung, aufnahme) = match format {
-        Format::Gif => (1, None),
-        _ => exif_lesen(pfad),
-    };
+    let meta = crate::metadaten::lesen(pfad);
+    // GIF hat keine Kameradaten zur Ausrichtung
+    let ausrichtung = if format == Format::Gif { 1 } else { meta.ausrichtung };
+    let aufnahme = meta.aufnahme;
     let (breite, hoehe) = if (5..=8).contains(&ausrichtung) { (h, b) } else { (b, h) };
 
-    Ok(BildInfo { format, breite, hoehe, ausrichtung, aufnahme })
-}
-
-fn exif_lesen(pfad: &Path) -> (u16, Option<NaiveDateTime>) {
-    let Ok(datei) = File::open(pfad) else { return (1, None) };
-    let mut r = BufReader::new(datei);
-    let Ok(exif) = exif::Reader::new().read_from_container(&mut r) else { return (1, None) };
-
-    let ausrichtung = exif
-        .get_field(exif::Tag::Orientation, exif::In::PRIMARY)
-        .and_then(|f| f.value.get_uint(0))
-        .filter(|v| (1..=8).contains(v))
-        .unwrap_or(1) as u16;
-
-    let aufnahme = [exif::Tag::DateTimeOriginal, exif::Tag::DateTimeDigitized, exif::Tag::DateTime]
-        .iter()
-        .find_map(|tag| {
-            let feld = exif.get_field(*tag, exif::In::PRIMARY)?;
-            match &feld.value {
-                exif::Value::Ascii(v) if !v.is_empty() => exif_datum(&v[0]),
-                _ => None,
-            }
-        });
-
-    (ausrichtung, aufnahme)
-}
-
-fn exif_datum(roh: &[u8]) -> Option<NaiveDateTime> {
-    let d = exif::DateTime::from_ascii(roh).ok()?;
-    if !(1900..=2200).contains(&d.year) {
-        return None;
-    }
-    NaiveDate::from_ymd_opt(d.year as i32, d.month as u32, d.day as u32)?
-        .and_hms_opt(d.hour as u32, d.minute as u32, d.second.min(59) as u32)
+    Ok(BildInfo { format, breite, hoehe, ausrichtung, aufnahme, meta })
 }
 
 /// Änderungsdatum der Datei als Ortszeit (Ersatz, wenn keine Kameradaten vorhanden sind).
@@ -194,13 +163,4 @@ mod tests {
         assert_eq!(Format::erkennen(b""), None);
     }
 
-    #[test]
-    fn exif_datum_wird_gelesen_und_unsinn_verworfen() {
-        assert_eq!(
-            exif_datum(b"2024:07:14 10:22:01").map(|d| zeit_text(&d)),
-            Some("2024-07-14T10:22:01".into())
-        );
-        assert_eq!(exif_datum(b"0000:00:00 00:00:00"), None);
-        assert_eq!(exif_datum(b"kaputt"), None);
-    }
 }

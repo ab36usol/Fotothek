@@ -23,6 +23,16 @@ Abweichungen vom ursprünglichen Plan:
 7. Großansicht: Pfeiltasten/Wischen, Esc, unten Datum (+ Platz für Alben/Schlagwörter).
 8. Tests (`cargo test`): erzeugte Testbilder (JPG mit/ohne EXIF, PNG, WebP, GIF, kaputte Datei), Hinzufügen, Duplikate, Ablagepfad, Original unverändert, Absturz-Simulation.
 
+## Etappe 1b – Kameradaten (Wunsch des Nutzers, Fotograf)
+- Beim Hinzufügen möglichst alle Metadaten erfassen: EXIF (Kamera, Objektiv, Seriennummern, Blende, Zeit, ISO,
+  Brennweite/KB, Belichtungskorrektur, Blitz, Programm, Messmethode, Weißabgleich, Farbraum, Software, Fotograf,
+  Copyright, Beschreibung, GPS, Zeitzone) + XMP (Bewertung, Stichwörter, Titel, Beschreibung, Farbmarkierung).
+- Zusätzlich alle lesbaren Felder als Liste (für die Experten-Ansicht) und das rohe XMP. Vollständige Quelle bleibt das
+  Original in der Bibliothek → spätere Programmversionen können nachlesen (Spalte `version`).
+- Migration 0002 (`foto_kameradaten`), Nachtragen für vorhandene Fotos im Hintergrund.
+- Großansicht: Kurzzeile (Kamera · Objektiv · f/… · 1/… s · ISO · mm) + Knopf „Details“ (Taste I) mit allen Angaben
+  und Histogramm (aus dem Vorschaubild berechnet).
+
 ## Etappe 2 – Alben
 - Album-Übersicht als große Kacheln mit Titelbild; anlegen, umbenennen, löschen (mit Rückfrage + Rückgängig; Fotos bleiben).
 - Fotos per Mehrfachauswahl zu einem oder mehreren Alben hinzufügen (Dialog mit Häkchen + „Neues Album“).
@@ -33,6 +43,9 @@ Abweichungen vom ursprünglichen Plan:
 - Schlagwörter frei vergeben mit Vorschlägen beim Tippen, an mehrere Fotos gleichzeitig; Filter nach Schlagwort.
 - Herz-Knopf (Raster, Großansicht, Mehrfachauswahl) + Ansicht „Favoriten“.
 - Ein Suchfeld: Albumname, Schlagwort, Monat/Jahr („Juli 2024“, „2024“, „Juli“). Großansicht zeigt Alben und Schlagwörter.
+- Sortieren: Aufnahmedatum (neu/alt), zuletzt hinzugefügt, Kamera, Objektiv, Bewertung, Brennweite, ISO, Blende.
+- Filtern nach Kamera, Objektiv, Bewertung (Sterne), Brennweitenbereich; Suchfeld versteht auch Kamera-/Objektivnamen.
+- Automatische Schlagwörter: Kameramodell, Objektiv, XMP-Stichwörter (z. B. aus Lightroom) – als „automatisch“ markiert.
 
 ## Etappe 4 – Papierkorb, Einstellungen, Sicherung, Begrüßung
 - Papierkorb: in den Papierkorb legen (Rückfrage + „Rückgängig“ für einige Sekunden), Wiederherstellen, „Papierkorb leeren“ (deutliche Rückfrage, dann erst endgültig löschen). Tests.
