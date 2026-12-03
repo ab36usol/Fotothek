@@ -1,5 +1,5 @@
 // Gemeinsamer Zustand der Oberfläche.
-import { api, ereignisse, type Album, type FehlerKennung, type FotoKurz, type HinzufuegenErgebnis } from "./api";
+import { api, ereignisse, type Album, type FehlerKennung, type FotoKurz, type HinzufuegenErgebnis, type Sortierung } from "./api";
 import { T } from "./texte";
 
 export interface Meldung {
@@ -80,6 +80,8 @@ class Zustand {
   frage = $state<Frage | null>(null);
   namensFrage = $state<NamensFrage | null>(null);
   albumWahl = $state<AlbumWahl | null>(null);
+  /** Album, dessen Sortier-Fenster offen ist */
+  sortierDialog = $state<number | null>(null);
 
   meldungen = $state<Meldung[]>([]);
   private naechsteMeldung = 1;
@@ -363,6 +365,28 @@ class Zustand {
         }
       },
     });
+  }
+
+  /** Anzeige-Sortierung eines Albums ändern (die eigene Reihenfolge bleibt dabei erhalten). */
+  async albumSortieren(album: number, nach: Sortierung, umgekehrt: boolean) {
+    try {
+      await api.albumSortierungSetzen(album, nach, umgekehrt);
+    } catch (e) {
+      return this.fehlerMelden(e);
+    }
+    await this.albenAktualisieren();
+  }
+
+  /** „Reihenfolge ändern“: Dazu muss die eigene Reihenfolge zu sehen sein. */
+  async sortierenStarten() {
+    const album = this.aktuellesAlbum;
+    if (!album) return;
+    this.auswahl = null;
+    if (album.sortiert_nach !== "eigene") {
+      await this.albumSortieren(album.id, "eigene", false);
+      this.melden([T.sortierung.eigeneWirdGezeigt], "info", 6000);
+    }
+    this.sortieren = true;
   }
 
   async titelbildSetzen(album: number, foto: number) {

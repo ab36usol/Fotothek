@@ -23,6 +23,7 @@
   import ArrowBigRight from "@lucide/svelte/icons/arrow-big-right";
   import Pencil from "@lucide/svelte/icons/pencil";
   import Trash from "@lucide/svelte/icons/trash";
+  import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 
   import Knopf from "./components/Knopf.svelte";
   import FotoRaster from "./components/FotoRaster.svelte";
@@ -153,9 +154,9 @@
     fokus = await zustand.verschieben(von, nach);
   }
 
-  function sortierenStarten() {
-    zustand.auswahl = null;
-    zustand.sortieren = true;
+  async function sortierenStarten() {
+    await zustand.sortierenStarten();
+    fokus = 0;
     rasterFokussieren();
   }
 
@@ -193,7 +194,12 @@
     if (zielAlbum !== null) return auswahlAnzahl > 0 ? T.auswahl.titel(auswahlAnzahl) : null;
     if (auswahlModus) return album?.name ?? null;
     if (zustand.sortieren) return album?.name ?? null;
-    if (zustand.ansicht.art === "album" && album) return T.alben.anzahl(album.anzahl);
+    if (zustand.ansicht.art === "album" && album) {
+      const anzahl = T.alben.anzahl(album.anzahl);
+      if (album.sortiert_nach === "eigene" || album.anzahl < 2) return anzahl;
+      const art = T.sortierung.arten[album.sortiert_nach];
+      return `${anzahl} · ${T.sortierung.untertitel(art.name, album.umgekehrt ? art.umgekehrt : art.normal)}`;
+    }
     if (zustand.ansicht.art === "alle" && zustand.geladen && zustand.fotos.length > 0)
       return mehrzahl(zustand.fotos.length, "Foto", "Fotos");
     return null;
@@ -296,6 +302,7 @@
             <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
           {/if}
           {#if album.anzahl > 1}
+            <Knopf symbol={ArrowUpDown} text={T.knoepfe.sortieren} onclick={() => (zustand.sortierDialog = album.id)} />
             <Knopf symbol={ArrowLeftRight} text={T.knoepfe.reihenfolge} onclick={sortierenStarten} />
           {/if}
           <Knopf symbol={Pencil} text={T.knoepfe.umbenennen} onclick={() => zustand.albumUmbenennen(album.id)} />

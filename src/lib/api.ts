@@ -60,6 +60,24 @@ export interface FotoDetails {
   alben: AlbumKurz[];
 }
 
+/** Wonach ein Album angezeigt wird. „eigene“ = von Hand festgelegte Reihenfolge. */
+export type Sortierung =
+  | "eigene"
+  | "datum"
+  | "name"
+  | "hinzugefuegt"
+  | "bewertung"
+  | "kamera"
+  | "objektiv"
+  | "brennweite"
+  | "blende"
+  | "belichtungszeit"
+  | "iso";
+
+export const SORTIERUNGEN: Sortierung[] = [
+  "eigene", "datum", "name", "hinzugefuegt", "bewertung", "kamera", "objektiv", "brennweite", "blende", "belichtungszeit", "iso",
+];
+
 export interface Album {
   id: number;
   name: string;
@@ -70,6 +88,8 @@ export interface Album {
   /** Vorschau-Zustand des Titelfotos (wie FotoKurz.v) */
   titel_v: 0 | 1 | 2;
   erstellt_am: string;
+  sortiert_nach: Sortierung;
+  umgekehrt: boolean;
 }
 
 export interface AlbumKurz {
@@ -158,6 +178,8 @@ export const api = {
   albumEintraegeZurueck: (album: number, eintraege: AlbumEintrag[]) =>
     invoke<void>("album_eintraege_zurueck", { album, eintraege }),
   albumReihenfolgeSetzen: (album: number, fotos: number[]) => invoke<void>("album_reihenfolge_setzen", { album, fotos }),
+  albumSortierungSetzen: (album: number, nach: Sortierung, umgekehrt: boolean) =>
+    invoke<void>("album_sortierung_setzen", { album, nach, umgekehrt }),
   albumTitelfotoSetzen: (album: number, foto: number | null) => invoke<void>("album_titelfoto_setzen", { album, foto }),
 };
 

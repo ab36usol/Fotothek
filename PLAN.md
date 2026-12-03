@@ -46,6 +46,12 @@ Abweichungen vom ursprünglichen Plan:
   Auswahl: Klick, Umschalt+Klick (Bereich), Strg+A, Leertaste; Esc beendet. Sortieren: eigener Modus „Reihenfolge ändern“
   (Ziehen mit Maus/Finger, Knöpfe, Strg+Pfeil). Großansicht: „Zu Album hinzufügen“, im Album „Als Titelbild“,
   „Aus dem Album entfernen“ (auch Entf), Anzeige „In den Alben: …“.
+- Nachtrag (Wunsch des Nutzers, 3.12.2026): Knopf „Sortieren“ im Album – Aufnahmedatum, Dateiname, Zeitpunkt des
+  Hinzufügens, Sterne, Kamera, Objektiv, Brennweite, Blende, Belichtungszeit, ISO, jeweils auch umgekehrt.
+  Gespeichert pro Album in der Datenbank (Migration 0004: `sortiert_nach`, `sortierung_umgekehrt`), nicht als JSON.
+  Sortieren ist nur eine Ansicht: die eigene Reihenfolge (`album_fotos.position`) bleibt immer unverändert erhalten.
+  „Reihenfolge ändern“ schaltet automatisch zurück auf die eigene Reihenfolge. Logik in `sortierung.rs` (für Etappe 3
+  „Alle Fotos“ wiederverwendbar).
 
 ## Etappe 3 – Schlagwörter, Favoriten, Suche
 - Schlagwörter frei vergeben mit Vorschlägen beim Tippen, an mehrere Fotos gleichzeitig; Filter nach Schlagwort.

@@ -39,6 +39,7 @@ export const T = {
     ausAlbumEntfernen: "Aus dem Album entfernen",
     alsTitelbild: "Als Titelbild",
     reihenfolge: "Reihenfolge ändern",
+    sortieren: "Sortieren",
     nachVorne: "Nach vorne",
     nachHinten: "Nach hinten",
     alleAlben: "Alle Alben",
@@ -103,6 +104,30 @@ export const T = {
       n === 0 ? "Fotos auswählen" : n === 1 ? "1 Foto ausgewählt" : `${n.toLocaleString("de-DE")} Fotos ausgewählt`,
     hinweis: "Klicken Sie auf die Fotos, die Sie auswählen möchten. Ein zweiter Klick hebt die Auswahl wieder auf.",
     fuerAlbum: (name: string) => `Fotos für „${name}“ auswählen`,
+  },
+
+  sortierung: {
+    titel: "Wie sollen die Fotos sortiert werden?",
+    text: "Ihre eigene Reihenfolge bleibt immer gespeichert – Sie können jederzeit zu ihr zurückkehren.",
+    umgekehrt: "Umgekehrte Reihenfolge",
+    schliessen: "Schließen",
+    /** Untertitel im Album, z. B. „nach Aufnahmedatum (neueste zuerst)“ */
+    untertitel: (name: string, richtung: string) => `sortiert nach ${name} (${richtung})`,
+    eigeneWirdGezeigt: "Ihre eigene Reihenfolge wird jetzt angezeigt. Sie können sie hier verändern.",
+    arten: {
+      eigene: { name: "Eigene Reihenfolge", normal: "von Hand angeordnet", umgekehrt: "" },
+      datum: { name: "Aufnahmedatum", normal: "älteste zuerst", umgekehrt: "neueste zuerst" },
+      name: { name: "Dateiname", normal: "A bis Z", umgekehrt: "Z bis A" },
+      hinzugefuegt: { name: "Zeitpunkt des Hinzufügens", normal: "zuerst hinzugefügte zuerst", umgekehrt: "zuletzt hinzugefügte zuerst" },
+      bewertung: { name: "Sterne", normal: "beste zuerst", umgekehrt: "schlechteste zuerst" },
+      kamera: { name: "Kamera", normal: "A bis Z", umgekehrt: "Z bis A" },
+      objektiv: { name: "Objektiv", normal: "A bis Z", umgekehrt: "Z bis A" },
+      brennweite: { name: "Brennweite", normal: "Weitwinkel zuerst", umgekehrt: "Tele zuerst" },
+      blende: { name: "Blende", normal: "offene Blende zuerst (f/1,4 vor f/8)", umgekehrt: "geschlossene Blende zuerst" },
+      belichtungszeit: { name: "Belichtungszeit", normal: "kurze Zeiten zuerst", umgekehrt: "lange Zeiten zuerst" },
+      iso: { name: "ISO", normal: "niedrige Werte zuerst", umgekehrt: "hohe Werte zuerst" },
+    } as Record<string, { name: string; normal: string; umgekehrt: string }>,
+    fehlendHinweis: "Fotos ohne diese Angabe stehen am Ende.",
   },
 
   sortieren: {

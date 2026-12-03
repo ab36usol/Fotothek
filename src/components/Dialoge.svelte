@@ -9,7 +9,9 @@
   import Dialog from "./Dialog.svelte";
   import Knopf from "./Knopf.svelte";
   import { zustand } from "../lib/zustand.svelte";
-  import { vorschauAdresse } from "../lib/api";
+  import { SORTIERUNGEN, vorschauAdresse, type Sortierung } from "../lib/api";
+  import CircleCheck from "@lucide/svelte/icons/circle-check";
+  import Circle from "@lucide/svelte/icons/circle";
   import { T } from "../lib/texte";
 
   // ---------- Namen eingeben ----------
@@ -82,6 +84,25 @@
     neuFehler = null;
     neuerName = "";
     gewaehlt = new Set(gewaehlt).add(r.id);
+  }
+
+  // ---------- Sortieren ----------
+  const sortierAlbum = $derived(
+    zustand.sortierDialog !== null ? zustand.alben.find((a) => a.id === zustand.sortierDialog) ?? null : null,
+  );
+
+  function sortierungWaehlen(nach: Sortierung) {
+    const a = sortierAlbum;
+    if (!a) return;
+    // Wahl gilt sofort; das Fenster schließt sich (2 Klicks: „Sortieren“ → Merkmal)
+    zustand.albumSortieren(a.id, nach, nach === "eigene" ? false : a.umgekehrt);
+    zustand.sortierDialog = null;
+  }
+
+  function umkehren(e: Event) {
+    const a = sortierAlbum;
+    if (!a) return;
+    zustand.albumSortieren(a.id, a.sortiert_nach, (e.currentTarget as HTMLInputElement).checked);
   }
 
   async function wahlHinzufuegen() {
@@ -200,6 +221,38 @@
   </Dialog>
 {/if}
 
+{#if zustand.sortierDialog !== null && sortierAlbum}
+  {@const a = sortierAlbum}
+  <Dialog titel={T.sortierung.titel} onabbrechen={() => (zustand.sortierDialog = null)} breit>
+    <p class="leise">{T.sortierung.text}</p>
+    <label class="umkehren" class:aus={a.sortiert_nach === "eigene"}>
+      <input type="checkbox" checked={a.umgekehrt} disabled={a.sortiert_nach === "eigene"} onchange={umkehren} />
+      <span>{T.sortierung.umgekehrt}</span>
+    </label>
+    <div class="sortierliste" role="radiogroup" aria-label={T.sortierung.titel}>
+      {#each SORTIERUNGEN as s (s)}
+        {@const art = T.sortierung.arten[s]}
+        {@const an = a.sortiert_nach === s}
+        <button type="button" class="sortierart" class:an role="radio" aria-checked={an} onclick={() => sortierungWaehlen(s)}>
+          {#if an}
+            <CircleCheck size={28} aria-hidden={true} />
+          {:else}
+            <Circle size={28} aria-hidden={true} />
+          {/if}
+          <span class="art-text">
+            <span class="art-name">{art.name}</span>
+            <span class="art-richtung">{an && a.umgekehrt ? art.umgekehrt : art.normal}</span>
+          </span>
+        </button>
+      {/each}
+    </div>
+    <p class="leise klein">{T.sortierung.fehlendHinweis}</p>
+    {#snippet knoepfe()}
+      <Knopf symbol={Check} text={T.sortierung.schliessen} art="haupt" onclick={() => (zustand.sortierDialog = null)} />
+    {/snippet}
+  </Dialog>
+{/if}
+
 <style>
   p {
     margin: 0 0 12px;
@@ -306,6 +359,61 @@
   .anzahl {
     color: var(--text-leise);
     white-space: nowrap;
+  }
+  .sortierliste {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sortierart {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 8px 16px;
+    border: 2px solid var(--linie);
+    border-radius: 12px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    font-size: var(--schrift);
+  }
+  .sortierart:hover {
+    background: var(--hg-flaeche);
+  }
+  .sortierart.an {
+    border-color: var(--akzent);
+    background: var(--akzent-hell);
+  }
+  .sortierart.an :global(svg) {
+    color: var(--akzent);
+  }
+  .art-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .art-name {
+    font-weight: 700;
+  }
+  .art-richtung {
+    color: var(--text-leise);
+  }
+  .umkehren {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    margin: 0;
+    cursor: pointer;
+  }
+  .umkehren.aus {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .klein {
+    font-size: var(--schrift);
   }
   .neu {
     border-top: 2px solid var(--linie);
