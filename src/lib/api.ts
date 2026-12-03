@@ -9,6 +9,8 @@ export interface FotoKurz {
   zeit: string;
   /** Vorschau: 0 = in Arbeit, 1 = fertig, 2 = nicht möglich */
   v: 0 | 1 | 2;
+  /** Favorit (Herz) */
+  fav: boolean;
 }
 
 /** Kameradaten (aus EXIF/XMP). Fehlende Angaben sind null. */
@@ -58,6 +60,70 @@ export interface FotoDetails {
   kamera: Kameradaten | null;
   /** Alben, in denen das Foto ist */
   alben: AlbumKurz[];
+  favorit: boolean;
+  schlagwoerter: SchlagwortKurz[];
+}
+
+/** Schlagwort mit der Zahl seiner Fotos */
+export interface Schlagwort {
+  id: number;
+  name: string;
+  anzahl: number;
+  /** Nur automatisch aus den Dateien übernommen */
+  automatisch: boolean;
+}
+
+export interface SchlagwortKurz {
+  id: number;
+  name: string;
+  automatisch: boolean;
+}
+
+/** Schlagwort in einer Auswahl: bei wie vielen der Fotos? */
+export interface SchlagwortInAuswahl {
+  id: number;
+  name: string;
+  anzahl: number;
+}
+
+/** Für „Rückgängig“ beim Entfernen von Schlagwörtern */
+export interface SchlagwortEintrag {
+  foto_id: number;
+  name: string;
+  automatisch: boolean;
+}
+
+export type Brennweite = "weitwinkel" | "normal" | "tele" | "supertele";
+export const BRENNWEITEN: Brennweite[] = ["weitwinkel", "normal", "tele", "supertele"];
+
+/** Filter für Alle Fotos, Favoriten, Schlagwörter und Suche */
+export interface Filter {
+  kamera: string | null;
+  objektiv: string | null;
+  sterne_min: number | null;
+  brennweite: Brennweite | null;
+}
+
+export interface Abfrage extends Filter {
+  text: string;
+  nur_favoriten: boolean;
+  schlagwort: number | null;
+  sortiert_nach: Sortierung;
+  umgekehrt: boolean;
+}
+
+export interface FilterAuswahl {
+  kameras: { name: string; anzahl: number }[];
+  objektive: { name: string; anzahl: number }[];
+  /** Index n: Fotos mit mindestens n Sternen */
+  sterne: number[];
+  brennweiten: { bereich: Brennweite; anzahl: number }[];
+  favoriten: number;
+}
+
+export interface AlleSortierung {
+  nach: Sortierung;
+  umgekehrt: boolean;
 }
 
 /** Wonach ein Album angezeigt wird. „eigene“ = von Hand festgelegte Reihenfolge. */
@@ -190,6 +256,20 @@ export const api = {
   albumSortierungSetzen: (album: number, nach: Sortierung, umgekehrt: boolean) =>
     invoke<void>("album_sortierung_setzen", { album, nach, umgekehrt }),
   albumTitelfotoSetzen: (album: number, foto: number | null) => invoke<void>("album_titelfoto_setzen", { album, foto }),
+
+  schlagwoerter: () => invoke<Schlagwort[]>("schlagwoerter"),
+  schlagwoerterDerFotos: (fotos: number[]) => invoke<SchlagwortInAuswahl[]>("schlagwoerter_der_fotos", { fotos }),
+  schlagwortVergeben: (fotos: number[], name: string) => invoke<{ id: number; neu: number }>("schlagwort_vergeben", { fotos, name }),
+  schlagwortEntfernen: (fotos: number[], schlagwort: number) =>
+    invoke<SchlagwortEintrag[]>("schlagwort_entfernen", { fotos, schlagwort }),
+  schlagwortLoeschen: (schlagwort: number) => invoke<SchlagwortEintrag[]>("schlagwort_loeschen", { schlagwort }),
+  schlagwortEintraegeZurueck: (eintraege: SchlagwortEintrag[]) => invoke<void>("schlagwort_eintraege_zurueck", { eintraege }),
+  schlagwortUmbenennen: (schlagwort: number, name: string) => invoke<number>("schlagwort_umbenennen", { schlagwort, name }),
+  favoritSetzen: (fotos: number[], an: boolean) => invoke<number>("favorit_setzen", { fotos, an }),
+  fotosAbfragen: (abfrage: Abfrage) => invoke<FotoKurz[]>("fotos_abfragen", { abfrage }),
+  filterAuswahl: () => invoke<FilterAuswahl>("filter_auswahl"),
+  alleSortierung: () => invoke<AlleSortierung>("alle_sortierung"),
+  alleSortierungSetzen: (sortierung: AlleSortierung) => invoke<void>("alle_sortierung_setzen", { sortierung }),
 };
 
 export const ereignisse = {

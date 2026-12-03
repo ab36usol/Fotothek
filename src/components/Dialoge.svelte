@@ -9,6 +9,8 @@
   import ArrowUpToLine from "@lucide/svelte/icons/arrow-up-to-line";
   import Dialog from "./Dialog.svelte";
   import Knopf from "./Knopf.svelte";
+  import SchlagwortDialog from "./SchlagwortDialog.svelte";
+  import FilterDialog from "./FilterDialog.svelte";
   import { zustand } from "../lib/zustand.svelte";
   import { SORTIERUNGEN, vorschauAdresse, type Sortierung } from "../lib/api";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
@@ -92,18 +94,32 @@
     zustand.sortierDialog !== null ? zustand.alben.find((a) => a.id === zustand.sortierDialog) ?? null : null,
   );
 
+  /** Sortierung für „Alle Fotos“, Favoriten, Schlagwörter und Suche (statt eines Albums) */
+  const sortierAlle = $derived(zustand.sortierDialog === "alle");
+  const sortierStand = $derived(
+    sortierAlle
+      ? zustand.alleSortierung
+      : sortierAlbum
+        ? { nach: sortierAlbum.sortiert_nach, umgekehrt: sortierAlbum.umgekehrt }
+        : null,
+  );
+  const sortierArten = $derived(sortierAlle ? SORTIERUNGEN.filter((s) => s !== "eigene") : SORTIERUNGEN);
+
   function sortierungWaehlen(nach: Sortierung) {
-    const a = sortierAlbum;
-    if (!a) return;
+    const st = sortierStand;
+    if (!st) return;
     // Wahl gilt sofort; das Fenster schließt sich (2 Klicks: „Sortieren“ → Merkmal)
-    zustand.albumSortieren(a.id, nach, nach === "eigene" ? false : a.umgekehrt);
+    if (sortierAlle) zustand.alleSortieren(nach, st.umgekehrt);
+    else if (sortierAlbum) zustand.albumSortieren(sortierAlbum.id, nach, nach === "eigene" ? false : st.umgekehrt);
     zustand.sortierDialog = null;
   }
 
   function umkehren(e: Event) {
-    const a = sortierAlbum;
-    if (!a) return;
-    zustand.albumSortieren(a.id, a.sortiert_nach, (e.currentTarget as HTMLInputElement).checked);
+    const st = sortierStand;
+    if (!st) return;
+    const an = (e.currentTarget as HTMLInputElement).checked;
+    if (sortierAlle) zustand.alleSortieren(st.nach, an);
+    else if (sortierAlbum) zustand.albumSortieren(sortierAlbum.id, st.nach, an);
   }
 
   // ---------- Verschieben ----------
@@ -160,13 +176,13 @@
   {@const f = zustand.namensFrage}
   <Dialog titel={f.titel} onabbrechen={nameAbbrechen}>
     <form id="namensformular" onsubmit={nameSpeichern}>
-      <label for="albumname">{T.alben.nameBeschriftung}</label>
+      <label for="albumname">{f.beschriftung ?? T.alben.nameBeschriftung}</label>
       <!-- svelte-ignore a11y_autofocus -->
       <input
         id="albumname"
         type="text"
         bind:value={name}
-        placeholder={T.alben.namePlatzhalter}
+        placeholder={f.platzhalter ?? T.alben.namePlatzhalter}
         maxlength="200"
         autocomplete="off"
         spellcheck="false"
@@ -286,18 +302,18 @@
   </Dialog>
 {/if}
 
-{#if zustand.sortierDialog !== null && sortierAlbum}
-  {@const a = sortierAlbum}
+{#if zustand.sortierDialog !== null && sortierStand}
+  {@const a = sortierStand}
   <Dialog titel={T.sortierung.titel} onabbrechen={() => (zustand.sortierDialog = null)} breit>
-    <p class="leise">{T.sortierung.text}</p>
-    <label class="umkehren" class:aus={a.sortiert_nach === "eigene"}>
-      <input type="checkbox" checked={a.umgekehrt} disabled={a.sortiert_nach === "eigene"} onchange={umkehren} />
+    <p class="leise">{sortierAlle ? T.sortierung.textAlle : T.sortierung.text}</p>
+    <label class="umkehren" class:aus={a.nach === "eigene"}>
+      <input type="checkbox" checked={a.umgekehrt} disabled={a.nach === "eigene"} onchange={umkehren} />
       <span>{T.sortierung.umgekehrt}</span>
     </label>
     <div class="sortierliste" role="radiogroup" aria-label={T.sortierung.titel}>
-      {#each SORTIERUNGEN as s (s)}
+      {#each sortierArten as s (s)}
         {@const art = T.sortierung.arten[s]}
-        {@const an = a.sortiert_nach === s}
+        {@const an = a.nach === s}
         <button type="button" class="sortierart" class:an role="radio" aria-checked={an} onclick={() => sortierungWaehlen(s)}>
           {#if an}
             <CircleCheck size={28} aria-hidden={true} />
@@ -316,6 +332,14 @@
       <Knopf symbol={Check} text={T.sortierung.schliessen} art="haupt" onclick={() => (zustand.sortierDialog = null)} />
     {/snippet}
   </Dialog>
+{/if}
+
+{#if zustand.schlagwortDialog}
+  <SchlagwortDialog fotos={zustand.schlagwortDialog} />
+{/if}
+
+{#if zustand.filterDialog}
+  <FilterDialog />
 {/if}
 
 <style>

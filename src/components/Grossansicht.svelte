@@ -11,6 +11,9 @@
   import ListPlus from "@lucide/svelte/icons/list-plus";
   import ImageUp from "@lucide/svelte/icons/image-up";
   import FolderMinus from "@lucide/svelte/icons/folder-minus";
+  import Heart from "@lucide/svelte/icons/heart";
+  import Tag from "@lucide/svelte/icons/tag";
+  import Tags from "@lucide/svelte/icons/tags";
   import { zustand } from "../lib/zustand.svelte";
   import FotoDetailsBereich from "./FotoDetailsBereich.svelte";
   import { kurzzeile } from "../lib/kamera";
@@ -31,6 +34,8 @@
   let { fotos, index = $bindable(), onschliessen }: Props = $props();
 
   const foto = $derived(fotos[index]);
+  /** Nur die Nummer: ändert sich nicht, wenn z. B. das Herz umgeschaltet wird */
+  const fotoId = $derived(foto?.id);
   let details = $state<FotoDetails | null>(null);
   let geladen = $state(false);
   let fehler = $state(false);
@@ -38,7 +43,7 @@
 
   // Bild-Zustand nur beim Wechsel des Fotos zurücksetzen
   $effect(() => {
-    if (foto?.id === undefined) return;
+    if (fotoId === undefined) return;
     geladen = false;
     fehler = false;
     details = null;
@@ -46,13 +51,14 @@
 
   // Angaben laden – auch neu, wenn sich Alben geändert haben
   $effect(() => {
-    const id = foto?.id;
+    const id = fotoId;
     zustand.albenStand;
+    zustand.schlagwortStand;
     if (id === undefined) return;
     api
       .fotoDetails(id)
       .then((d) => {
-        if (foto?.id === id) details = d;
+        if (fotoId === id) details = d;
       })
       .catch(() => {});
   });
@@ -132,6 +138,14 @@
     if (album && foto) zustand.ausAlbumEntfernen(album.id, [foto.id]);
   }
 
+  function herz() {
+    if (foto) zustand.favoritSetzen([foto.id], !foto.fav);
+  }
+
+  function schlagwoerter() {
+    if (foto) zustand.schlagwortDialog = [foto.id];
+  }
+
   function taste(e: KeyboardEvent) {
     if (e.key === "Delete" && album && !vollbild) ausAlbum();
     else if (e.key === "ArrowLeft") zurueck();
@@ -141,6 +155,7 @@
       else onschliessen();
     } else if (e.key === "f" || e.key === "F" || e.key === "F11") vollbildSetzen(!vollbild);
     else if ((e.key === "i" || e.key === "I") && !vollbild) detailsUmschalten();
+    else if (e.key === "h" || e.key === "H") herz();
     else if (e.key === "Home") index = 0;
     else if (e.key === "End") index = fotos.length - 1;
     else return;
@@ -202,6 +217,9 @@
         </button>
       </div>
       <div class="gruppe rechts-oben">
+        <button type="button" class="knopf herz" class:an={foto?.fav} aria-pressed={foto?.fav ?? false} onclick={herz}>
+          <Heart size={26} fill={foto?.fav ? "currentColor" : "none"} aria-hidden={true} /><span>{foto?.fav ? T.favoriten.herzAn : T.favoriten.herzAus}</span>
+        </button>
         {#if album}
           <button type="button" class="knopf" onclick={ausAlbum}>
             <FolderMinus size={26} aria-hidden={true} /><span>{T.knoepfe.ausAlbumEntfernen}</span>
@@ -281,8 +299,17 @@
             <span>{T.grossansicht.inAlben} {details.alben.map((a) => a.name).join(" · ")}</span>
           </div>
         {/if}
+        {#if details.schlagwoerter.length > 0}
+          <div class="zeile leise">
+            <Tag size={26} aria-hidden={true} />
+            <span>{T.grossansicht.schlagwoerter}: {details.schlagwoerter.map((s) => s.name).join(" · ")}</span>
+          </div>
+        {/if}
       {/if}
     </div>
+    <button type="button" class="knopf" onclick={schlagwoerter}>
+      <Tags size={26} aria-hidden={true} /><span>{T.knoepfe.schlagwoerter}</span>
+    </button>
     <button type="button" class="knopf" onclick={zuAlbum}>
       <ListPlus size={26} aria-hidden={true} /><span>{T.knoepfe.zuAlbum}</span>
     </button>
@@ -330,6 +357,12 @@
     font-weight: 700;
     cursor: pointer;
     touch-action: manipulation;
+  }
+  .herz.an {
+    border-color: #ff4d6d;
+  }
+  .herz.an :global(svg) {
+    color: #ff4d6d;
   }
   .knopf:disabled {
     opacity: 0.6;

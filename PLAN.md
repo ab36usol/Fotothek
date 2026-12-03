@@ -63,7 +63,22 @@ Abweichungen vom ursprünglichen Plan:
   (das Fenster nimmt Dateien selbst an); Esc bricht ab; Verschieben hat „Rückgängig“. Mit dem Finger: Knopf „Verschieben“.
   Umschalt- oder Strg-Klick auf ein Foto startet direkt den Auswahlmodus.
 
-## Etappe 3 – Schlagwörter, Favoriten, Suche
+## Etappe 3 – Schlagwörter, Favoriten, Suche ✅ (3.12.2026, wartet auf Rückmeldung)
+Umsetzung:
+- Migration 0006: `foto_schlagwoerter.automatisch`, `schlagwoerter_abgewaehlt` (entfernte automatische kommen nicht wieder).
+  Schlagwörter groß/klein-unabhängig; Umbenennen auf einen vorhandenen Namen fasst beide zusammen; Schlagwörter ohne
+  Fotos verschwinden. Entfernen/Löschen mit „Rückgängig“.
+- Seitenleiste: Suchfeld (Strg+F), „Favoriten“, „Schlagwörter“ (Übersicht mit Anzahl, Klick zeigt die Fotos;
+  dort Umbenennen/Löschen). Suche versteht Monat/Jahr, Albumnamen (auch übergeordnete), Schlagwörter, Kamera,
+  Objektiv, Dateiname, Titel; zeigt passende Alben und Schlagwörter über den Fotos.
+- Herz auf jeder Kachel (beim Darüberfahren, mit dem Finger immer), in der Großansicht (auch Taste H) und für die Auswahl.
+- Fenster „Schlagwörter“ für ein Foto (Großansicht) oder eine Auswahl: vorhandene mit ✕, Eingabe mit Vorschlägen.
+- „Sortieren“ und „Filtern“ (Sterne, Kamera, Objektiv, Brennweitenbereich nach Kleinbild) für Alle Fotos, Favoriten,
+  Schlagwörter und Suche; aktive Filter als Chips unter dem Kopf. Sortierung wird gemerkt (Tabelle `einstellungen`),
+  Gruppen nach Monat/Tag nur bei Sortierung nach Datum. Logik in `suche.rs`, Tests in `tests/suche.rs`.
+Abweichung: Automatische Schlagwörter nur aus den Stichwörtern der Datei (XMP). Kamera und Objektiv werden nicht zu
+Schlagwörtern, sondern sind über „Filtern“ und das Suchfeld erreichbar (sonst wäre die Schlagwort-Liste voller Technik).
+
 - Schlagwörter frei vergeben mit Vorschlägen beim Tippen, an mehrere Fotos gleichzeitig; Filter nach Schlagwort.
 - Herz-Knopf (Raster, Großansicht, Mehrfachauswahl) + Ansicht „Favoriten“.
 - Ein Suchfeld: Albumname, Schlagwort, Monat/Jahr („Juli 2024“, „2024“, „Juli“). Großansicht zeigt Alben und Schlagwörter.

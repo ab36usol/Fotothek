@@ -7,6 +7,7 @@
   import Hourglass from "@lucide/svelte/icons/hourglass";
   import ImageOff from "@lucide/svelte/icons/image-off";
   import Check from "@lucide/svelte/icons/check";
+  import Heart from "@lucide/svelte/icons/heart";
   import { onDestroy, type Snippet } from "svelte";
   import { vorschauAdresse, type FotoKurz } from "../lib/api";
   import { zerlegen, monatsTitel, tagesTitel, datumKurz } from "../lib/datum";
@@ -31,6 +32,8 @@
     onauswahlstarten?: (index: number) => void;
     /** Bereich über den Fotos, der mitrollt (z. B. Unteralben) */
     kopf?: Snippet;
+    /** Herz (Favorit) an/aus */
+    onherz?: (id: number, an: boolean) => void;
   }
 
   let {
@@ -47,6 +50,7 @@
     onverschieben,
     kopf,
     onauswahlstarten,
+    onherz,
   }: Props = $props();
 
   type Zeile =
@@ -364,14 +368,13 @@
           {#each fotos.slice(z.start, z.ende) as f, k (f.id)}
             {@const index = z.start + k}
             {@const gewaehlt = auswahl?.has(f.id) ?? false}
+            <div class="zelle" style:width="{kachel}px" style:height="{kachel}px">
             <button
               type="button"
               class="kachel"
               class:fokus={index === fokus}
               class:gewaehlt
               class:gezogen={ziehen?.aktiv && ziehen.von === index}
-              style:width="{kachel}px"
-              style:height="{kachel}px"
               tabindex="-1"
               role="gridcell"
               aria-selected={auswahl !== null ? gewaehlt : undefined}
@@ -391,7 +394,25 @@
                   {#if gewaehlt}<Check size={26} strokeWidth={3.2} />{/if}
                 </span>
               {/if}
+              {#if f.fav && (!onherz || auswahl !== null || sortieren)}
+                <span class="herz an still" aria-hidden="true"><Heart size={24} fill="currentColor" /></span>
+              {/if}
             </button>
+            {#if onherz && auswahl === null && !sortieren}
+              <button
+                type="button"
+                class="herz"
+                class:an={f.fav}
+                tabindex="-1"
+                aria-pressed={f.fav}
+                aria-label={f.fav ? T.favoriten.herzAn : T.favoriten.herzAus}
+                title={f.fav ? T.favoriten.herzAn : T.favoriten.herzAus}
+                onclick={() => onherz(f.id, !f.fav)}
+              >
+                <Heart size={24} fill={f.fav ? "currentColor" : "none"} strokeWidth={2.4} aria-hidden={true} />
+              </button>
+            {/if}
+            </div>
           {/each}
         </div>
       {/if}
@@ -462,8 +483,14 @@
   .reihe {
     display: flex;
   }
+  .zelle {
+    position: relative;
+    flex: none;
+  }
   .kachel {
     position: relative;
+    width: 100%;
+    height: 100%;
     padding: 0;
     border: none;
     border-radius: 6px;
@@ -492,6 +519,50 @@
   }
   .warten {
     opacity: 0.6;
+  }
+
+  /* ---- Herz (Favorit): sichtbar bei Favoriten, sonst beim Darüberfahren ---- */
+  .herz {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s;
+    touch-action: manipulation;
+  }
+  .herz.an {
+    color: #ff4d6d;
+    opacity: 1;
+  }
+  .herz.still {
+    pointer-events: none;
+  }
+  .zelle:hover .herz,
+  .herz:focus-visible {
+    opacity: 1;
+  }
+  .herz:hover {
+    background: rgba(0, 0, 0, 0.7);
+  }
+  .herz:focus-visible {
+    outline: 4px solid var(--fokus);
+  }
+  /* Ohne Maus (Finger) immer zeigen */
+  @media (hover: none) {
+    .herz {
+      opacity: 1;
+    }
   }
 
   /* ---- Auswahl ---- */

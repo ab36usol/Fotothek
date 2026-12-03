@@ -1,5 +1,18 @@
 // Gemeinsamer Zustand der Oberfläche.
-import { api, ereignisse, type Album, type FehlerKennung, type FotoKurz, type HinzufuegenErgebnis, type Sortierung } from "./api";
+import {
+  api,
+  ereignisse,
+  type Abfrage,
+  type Album,
+  type AlleSortierung,
+  type FehlerKennung,
+  type Filter,
+  type FotoKurz,
+  type HinzufuegenErgebnis,
+  type Schlagwort,
+  type SchlagwortEintrag,
+  type Sortierung,
+} from "./api";
 import { T } from "./texte";
 
 export interface Meldung {
@@ -12,7 +25,25 @@ export interface Meldung {
   aktion?: { text: string; ausfuehren: () => void };
 }
 
-export type Ansicht = { art: "alle" } | { art: "alben" } | { art: "album"; id: number };
+export type Ansicht =
+  | { art: "alle" }
+  | { art: "alben" }
+  | { art: "album"; id: number }
+  | { art: "favoriten" }
+  | { art: "schlagwoerter" }
+  | { art: "schlagwort"; id: number }
+  | { art: "suche" };
+
+const KEIN_FILTER: Filter = { kamera: null, objektiv: null, sterne_min: null, brennweite: null };
+
+/** Für einfache Vergleiche beim Suchen: klein, Umlaute wie Grundbuchstaben */
+export function falten(s: string): string {
+  return s
+    .toLocaleLowerCase("de-DE")
+    .replace(/ß/g, "ss")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
 
 /** Rückfrage vor dem Löschen/Entfernen */
 export interface Frage {
@@ -29,6 +60,9 @@ export interface NamensFrage {
   titel: string;
   knopf: string;
   vorgabe: string;
+  /** Beschriftung des Eingabefelds (Standard: Name des Albums) */
+  beschriftung?: string;
+  platzhalter?: string;
   speichern: (name: string) => Promise<string | null>;
   abbrechen?: () => void;
 }
@@ -80,8 +114,24 @@ class Zustand {
   frage = $state<Frage | null>(null);
   namensFrage = $state<NamensFrage | null>(null);
   albumWahl = $state<AlbumWahl | null>(null);
-  /** Album, dessen Sortier-Fenster offen ist */
-  sortierDialog = $state<number | null>(null);
+  /** Album, dessen Sortier-Fenster offen ist („alle“ = Sortierung für Alle Fotos, Favoriten, Suche …) */
+  sortierDialog = $state<number | "alle" | null>(null);
+  /** Fotos, deren Schlagwörter gerade bearbeitet werden */
+  schlagwortDialog = $state<number[] | null>(null);
+  filterDialog = $state(false);
+
+  // ---- Schlagwörter, Favoriten, Suche, Filter ----
+  schlagwoerter = $state<Schlagwort[]>([]);
+  /** Zählt bei jeder Schlagwort-Änderung hoch (Großansicht lädt neu) */
+  schlagwortStand = $state(0);
+  suchtext = $state("");
+  filter = $state<Filter>({ ...KEIN_FILTER });
+  alleSortierung = $state<AlleSortierung>({ nach: "datum", umgekehrt: true });
+  /** Fotos für Favoriten, Schlagwort, Suche und gefilterte/umsortierte „Alle Fotos“ */
+  abfrageFotos = $state<FotoKurz[]>([]);
+  abfrageGeladen = $state(false);
+  private abfrageNr = 0;
+  private suchTimer: ReturnType<typeof setTimeout> | undefined;
   /** Album, für das „Verschieben“ offen ist */
   verschiebenDialog = $state<number | null>(null);
 
@@ -90,8 +140,33 @@ class Zustand {
   /** Alle seit dem Start gemeldeten Vorschau-Zustände (gegen Zeitlücken beim Laden der Liste) */
   private vorschauBekannt = new Map<number, 1 | 2>();
 
+  filterAktiv = $derived(
+    this.filter.kamera !== null || this.filter.objektiv !== null || this.filter.sterne_min !== null || this.filter.brennweite !== null,
+  );
+
+  /** Standard bei „Alle Fotos“: neueste zuerst (dann reicht die schnelle Liste) */
+  private standardSortierung = $derived(this.alleSortierung.nach === "datum" && this.alleSortierung.umgekehrt);
+
+  /** Braucht die Ansicht eine eigene Abfrage (statt der Liste aller Fotos)? */
+  brauchtAbfrage = $derived(
+    this.ansicht.art === "favoriten" ||
+      this.ansicht.art === "schlagwort" ||
+      this.ansicht.art === "suche" ||
+      (this.ansicht.art === "alle" && (this.filterAktiv || !this.standardSortierung)),
+  );
+
   /** Fotos der aktuellen Ansicht (für Raster und Großansicht) */
-  sichtbareFotos = $derived(this.ansicht.art === "album" ? this.albumFotos : this.fotos);
+  sichtbareFotos = $derived(this.ansicht.art === "album" ? this.albumFotos : this.brauchtAbfrage ? this.abfrageFotos : this.fotos);
+
+  /** Ansicht mit Filter- und Sortierknöpfen */
+  hatFilter = $derived(["alle", "favoriten", "schlagwort", "suche"].includes(this.ansicht.art));
+
+  /** Nach Monat und Tag gruppieren, wenn nach Datum sortiert */
+  gruppieren = $derived(this.alleSortierung.nach === "datum");
+
+  aktuellesSchlagwort = $derived(
+    this.ansicht.art === "schlagwort" ? this.schlagwoerter.find((s) => s.id === (this.ansicht as { id: number }).id) ?? null : null,
+  );
 
   aktuellesAlbum = $derived(
     this.ansicht.art === "album" ? this.alben.find((a) => a.id === (this.ansicht as { id: number }).id) ?? null : null,
@@ -174,7 +249,13 @@ class Zustand {
         this.vorschau = p.fertig < p.gesamt ? { fertig: p.fertig, gesamt: p.gesamt } : null;
         if (p.neu.length > 0) this.vorschauStatusSetzen(p.neu);
       });
-      await Promise.all([this.listeLaden(), this.albenLaden()]);
+      await Promise.all([
+        this.listeLaden(),
+        this.albenLaden(),
+        this.schlagwoerterLaden(),
+        api.alleSortierung().then((s) => (this.alleSortierung = s)),
+      ]);
+      await this.abfrageLaden(); // falls „Alle Fotos“ anders sortiert ist
       this.geladen = true;
     } catch (e) {
       console.error(e);
@@ -199,6 +280,7 @@ class Zustand {
     // Neue Listen, damit die Ansicht sicher aktualisiert wird.
     this.fotos = this.mitBekanntenVorschauen(this.fotos);
     if (this.ansicht.art === "album") this.albumFotos = this.mitBekanntenVorschauen(this.albumFotos);
+    if (this.abfrageFotos.length > 0) this.abfrageFotos = this.mitBekanntenVorschauen(this.abfrageFotos);
     if (this.alben.some((a) => a.titelfoto !== null && this.vorschauBekannt.has(a.titelfoto) && a.titel_v === 0)) {
       this.alben = this.alben.map((a) =>
         a.titelfoto !== null && this.vorschauBekannt.has(a.titelfoto) ? { ...a, titel_v: this.vorschauBekannt.get(a.titelfoto)! } : a,
@@ -214,10 +296,95 @@ class Zustand {
     this.sortieren = false;
     this.grossansicht = null;
     this.ansicht = ansicht;
+    this.filter = { ...KEIN_FILTER };
+    if (ansicht.art !== "suche") {
+      this.suchtext = "";
+      clearTimeout(this.suchTimer);
+    }
+    this.abfrageFotos = [];
+    this.abfrageGeladen = false;
     if (ansicht.art === "album") {
       this.albumGeladen = false;
       this.albumFotos = [];
       this.albumLaden(ansicht.id);
+    }
+    if (ansicht.art === "schlagwoerter" || ansicht.art === "schlagwort") this.schlagwoerterLaden().catch((e) => this.fehlerMelden(e));
+    this.abfrageLaden();
+  }
+
+  /** Fotos für Favoriten, Schlagwort, Suche oder gefilterte „Alle Fotos“ laden */
+  async abfrageLaden() {
+    if (!this.brauchtAbfrage) return;
+    const nr = ++this.abfrageNr;
+    const a = this.ansicht;
+    const abfrage: Abfrage = {
+      ...this.filter,
+      text: a.art === "suche" ? this.suchtext : "",
+      nur_favoriten: a.art === "favoriten",
+      schlagwort: a.art === "schlagwort" ? a.id : null,
+      sortiert_nach: this.alleSortierung.nach,
+      umgekehrt: this.alleSortierung.umgekehrt,
+    };
+    try {
+      const liste = await api.fotosAbfragen(abfrage);
+      if (nr !== this.abfrageNr) return; // inzwischen neu gefragt
+      this.abfrageFotos = this.mitBekanntenVorschauen(liste);
+      this.abfrageGeladen = true;
+      if (this.grossansicht !== null && this.ansicht.art !== "album") {
+        if (this.abfrageFotos.length === 0) this.grossansicht = null;
+        else if (this.grossansicht >= this.abfrageFotos.length) this.grossansicht = this.abfrageFotos.length - 1;
+      }
+    } catch (e) {
+      if (nr === this.abfrageNr) this.fehlerMelden(e);
+    }
+  }
+
+  /** Suchfeld: sucht beim Tippen (kurz verzögert). Leeres Feld → zurück zu „Alle Fotos“. */
+  suchen(text: string) {
+    this.suchtext = text;
+    clearTimeout(this.suchTimer);
+    const fuerAlbum = this.auswahlFuer !== null;
+    if (text.trim() === "") {
+      if (this.ansicht.art === "suche") this.ansichtWechseln({ art: "alle" }, fuerAlbum);
+      return;
+    }
+    if (this.ansicht.art !== "suche") this.ansichtWechseln({ art: "suche" }, fuerAlbum);
+    this.suchTimer = setTimeout(() => this.abfrageLaden(), 250);
+  }
+
+  /** Ansicht wechseln, ohne die Auswahl für ein Album zu verlieren */
+  private ansichtWechseln(ansicht: Ansicht, auswahlBehalten: boolean) {
+    if (!auswahlBehalten) {
+      this.auswahl = null;
+      this.auswahlFuer = null;
+    }
+    this.sortieren = false;
+    this.grossansicht = null;
+    this.ansicht = ansicht;
+    this.abfrageFotos = [];
+    this.abfrageGeladen = false;
+    if (ansicht.art !== "suche") this.abfrageLaden();
+  }
+
+  /** Filter ändern (nur die angegebenen Teile) */
+  filterSetzen(teil: Partial<Filter>) {
+    this.filter = { ...this.filter, ...teil };
+    this.abfrageLaden();
+  }
+
+  filterEntfernen() {
+    this.filter = { ...KEIN_FILTER };
+    this.abfrageLaden();
+  }
+
+  /** Sortierung für Alle Fotos, Favoriten, Schlagwörter und Suche */
+  async alleSortieren(nach: Sortierung, umgekehrt: boolean) {
+    this.alleSortierung = { nach, umgekehrt };
+    this.abfrageLaden();
+    try {
+      await api.alleSortierungSetzen({ nach, umgekehrt });
+    } catch (e) {
+      this.fehlerMelden(e);
     }
   }
 
@@ -256,6 +423,160 @@ class Zustand {
     if (this.ansicht.art === "album") await this.albumLaden(this.ansicht.id);
   }
 
+  // ---------------------------------------------------------------- Favoriten
+
+  private favoritLokal(ids: Set<number>, an: boolean) {
+    const neu = (l: FotoKurz[]) => (l.some((f) => ids.has(f.id) && f.fav !== an) ? l.map((f) => (ids.has(f.id) ? { ...f, fav: an } : f)) : l);
+    this.fotos = neu(this.fotos);
+    this.albumFotos = neu(this.albumFotos);
+    this.abfrageFotos = neu(this.abfrageFotos);
+  }
+
+  istFavorit(id: number): boolean {
+    return (this.sichtbareFotos.find((f) => f.id === id) ?? this.fotos.find((f) => f.id === id))?.fav ?? false;
+  }
+
+  /** Herz an/aus. Mit `melden` (Auswahl mehrerer Fotos) gibt es eine Meldung mit „Rückgängig“. */
+  async favoritSetzen(fotos: number[], an: boolean, melden = false) {
+    const geaendert = fotos.filter((id) => this.istFavorit(id) !== an);
+    this.favoritLokal(new Set(fotos), an); // sofort zeigen, dann speichern
+    try {
+      await api.favoritSetzen(fotos, an);
+    } catch (e) {
+      this.favoritLokal(new Set(geaendert), !an);
+      return this.fehlerMelden(e);
+    }
+    if (!melden || geaendert.length === 0) return;
+    this.melden([an ? T.favoriten.gesetzt(geaendert.length) : T.favoriten.entfernt(geaendert.length)], "erfolg", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: async () => {
+        this.favoritLokal(new Set(geaendert), !an);
+        try {
+          await api.favoritSetzen(geaendert, !an);
+          this.melden([T.favoriten.zurueck], "erfolg", 4000);
+        } catch (e) {
+          this.fehlerMelden(e);
+        }
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------- Schlagwörter
+
+  async schlagwoerterLaden() {
+    this.schlagwoerter = await api.schlagwoerter();
+  }
+
+  schlagwortName(id: number): string {
+    return this.schlagwoerter.find((s) => s.id === id)?.name ?? "";
+  }
+
+  /** Nach jeder Änderung an Schlagwörtern */
+  private async schlagwoerterAktualisieren() {
+    this.schlagwortStand++;
+    await this.schlagwoerterLaden();
+    const a = this.ansicht;
+    if (a.art === "schlagwort" && !this.schlagwoerter.some((s) => s.id === a.id)) {
+      this.zeigen({ art: "schlagwoerter" });
+      return;
+    }
+    if (a.art === "schlagwort" || a.art === "suche") await this.abfrageLaden();
+  }
+
+  /** Schlagwort an Fotos vergeben. Liefert eine Fehlermeldung oder null. */
+  async schlagwortVergeben(fotos: number[], name: string): Promise<string | null> {
+    if (name.trim() === "") return T.schlagwoerter.nameLeer;
+    let r;
+    try {
+      r = await api.schlagwortVergeben(fotos, name);
+    } catch (e) {
+      const k = kennung(e);
+      if (k === "name_leer") return T.schlagwoerter.nameLeer;
+      console.error(e);
+      return T.fehler.allgemein;
+    }
+    await this.schlagwoerterAktualisieren();
+    const anzeige = this.schlagwortName(r.id) || name.trim();
+    if (fotos.length > 1) this.melden([r.neu > 0 ? T.schlagwoerter.vergeben(anzeige, r.neu) : T.schlagwoerter.schonDa(anzeige)], r.neu > 0 ? "erfolg" : "info", 4000);
+    return null;
+  }
+
+  /** Schlagwort von Fotos entfernen. Mit `melden` gibt es eine Meldung mit „Rückgängig“; Rückgabe für eigenes „Rückgängig“. */
+  async schlagwortEntfernen(fotos: number[], id: number, melden = true): Promise<SchlagwortEintrag[] | null> {
+    const name = this.schlagwortName(id);
+    let weg: SchlagwortEintrag[];
+    try {
+      weg = await api.schlagwortEntfernen(fotos, id);
+    } catch (e) {
+      this.fehlerMelden(e);
+      return null;
+    }
+    await this.schlagwoerterAktualisieren();
+    if (!melden) return weg;
+    this.melden([T.schlagwoerter.entfernt(name || weg[0]?.name || "", weg.length)], "info", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: () => this.schlagwortZurueck(weg),
+    });
+    return weg;
+  }
+
+  async schlagwortZurueck(weg: SchlagwortEintrag[], melden = true) {
+    try {
+      await api.schlagwortEintraegeZurueck(weg);
+      await this.schlagwoerterAktualisieren();
+      if (melden) this.melden([T.schlagwoerter.zurueckgeholt], "erfolg", 4000);
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+  }
+
+  async schlagwortLoeschen(id: number) {
+    const s = this.schlagwoerter.find((x) => x.id === id);
+    if (!s) return;
+    const ja = await this.fragen({ titel: T.schlagwoerter.loeschenFrage(s.name), text: T.schlagwoerter.loeschenText(s.anzahl), ja: T.knoepfe.schlagwortLoeschen });
+    if (!ja) return;
+    let weg;
+    try {
+      weg = await api.schlagwortLoeschen(id);
+    } catch (e) {
+      return this.fehlerMelden(e);
+    }
+    if (this.ansicht.art === "schlagwort" && this.ansicht.id === id) this.zeigen({ art: "schlagwoerter" });
+    await this.schlagwoerterAktualisieren();
+    this.melden([T.schlagwoerter.geloescht(s.name)], "info", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: () => this.schlagwortZurueck(weg),
+    });
+  }
+
+  schlagwortUmbenennen(id: number) {
+    this.namensFrage = {
+      titel: T.schlagwoerter.umbenennenTitel,
+      knopf: T.knoepfe.speichern,
+      vorgabe: this.schlagwortName(id),
+      beschriftung: T.schlagwoerter.nameBeschriftung,
+      platzhalter: T.schlagwoerter.eingabePlatzhalter,
+      speichern: async (name) => {
+        let neu: number;
+        try {
+          neu = await api.schlagwortUmbenennen(id, name);
+        } catch (e) {
+          const k = kennung(e);
+          if (k === "name_leer") return T.schlagwoerter.nameLeer;
+          console.error(e);
+          return T.fehler.allgemein;
+        }
+        if (neu !== id) {
+          // Mit einem vorhandenen Schlagwort zusammengeführt
+          if (this.ansicht.art === "schlagwort" && this.ansicht.id === id) this.zeigen({ art: "schlagwort", id: neu });
+          await this.schlagwoerterAktualisieren();
+          this.melden([T.schlagwoerter.zusammengefuehrt(this.schlagwortName(neu))], "erfolg");
+        } else await this.schlagwoerterAktualisieren();
+        return null;
+      },
+    };
+  }
+
   albumName(id: number): string {
     return this.alben.find((a) => a.id === id)?.name ?? "";
   }
@@ -267,6 +588,9 @@ class Zustand {
     this.auswahlFuer = fuerAlbum;
     if (fuerAlbum !== null && this.ansicht.art !== "alle") {
       this.ansicht = { art: "alle" };
+      this.abfrageFotos = [];
+      this.abfrageGeladen = false;
+      this.abfrageLaden();
     }
     this.auswahl = new Set();
   }
@@ -571,6 +895,9 @@ class Zustand {
     }
     this.hinzufuegen = null;
     await this.listeLaden();
+    // Neue Fotos können Schlagwörter aus der Datei mitbringen
+    await this.schlagwoerterLaden().catch((e) => console.error(e));
+    await this.abfrageLaden();
     if (album !== null) {
       await this.albenAktualisieren();
       // Bei der Auswahl für ein Album direkt zurück ins Album

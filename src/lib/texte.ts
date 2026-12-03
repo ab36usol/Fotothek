@@ -21,6 +21,11 @@ export const T = {
     alben: "Alben",
     bereiche: "Bereiche",
     albenListe: "Ihre Alben",
+    favoriten: "Favoriten",
+    schlagwoerter: "Schlagwörter",
+    suchePlatzhalter: "Suchen …",
+    sucheBeschriftung: "Fotos suchen – nach Album, Schlagwort, Monat, Jahr oder Kamera",
+    sucheLeeren: "Suche leeren",
   },
 
   knoepfe: {
@@ -60,6 +65,13 @@ export const T = {
     anlegen: "Anlegen",
     speichern: "Speichern",
     vomComputer: "Vom Computer hinzufügen",
+    filtern: "Filtern",
+    filterEntfernen: "Alle Filter entfernen",
+    favoritAn: "Als Favorit",
+    favoritAus: "Kein Favorit mehr",
+    schlagwoerter: "Schlagwörter",
+    alleSchlagwoerter: "Alle Schlagwörter",
+    schlagwortLoeschen: "Schlagwort löschen",
   },
 
   dialog: {
@@ -141,6 +153,95 @@ export const T = {
       iso: { name: "ISO", normal: "niedrige Werte zuerst", umgekehrt: "hohe Werte zuerst" },
     } as Record<string, { name: string; normal: string; umgekehrt: string }>,
     fehlendHinweis: "Fotos ohne diese Angabe stehen am Ende.",
+    textAlle: "Gilt für „Alle Fotos“, die Favoriten, die Schlagwörter und die Suche.",
+  },
+
+  favoriten: {
+    leerTitel: "Noch keine Favoriten",
+    leerText: "Klicken Sie bei einem Foto auf das Herz. Dann finden Sie es hier wieder.",
+    /** Herz auf der Kachel und in der Großansicht */
+    herzAn: "Favorit",
+    herzAus: "Als Favorit markieren",
+    gesetzt: (n: number) => (n === 1 ? "1 Foto ist jetzt ein Favorit." : `${n.toLocaleString("de-DE")} Fotos sind jetzt Favoriten.`),
+    entfernt: (n: number) =>
+      n === 1 ? "1 Foto ist kein Favorit mehr." : `${n.toLocaleString("de-DE")} Fotos sind keine Favoriten mehr.`,
+    zurueck: "Die Favoriten sind wieder wie vorher.",
+  },
+
+  schlagwoerter: {
+    leerTitel: "Noch keine Schlagwörter",
+    leerText:
+      "Mit Schlagwörtern finden Sie Fotos schnell wieder – zum Beispiel „Strand“, „Oma“ oder „Geburtstag“. Öffnen Sie ein Foto und klicken Sie unten auf „Schlagwörter“. Oder wählen Sie mehrere Fotos aus.",
+    automatisch: "aus der Datei übernommen",
+    dialogTitel: (n: number) => (n === 1 ? "Schlagwörter für dieses Foto" : `Schlagwörter für ${n.toLocaleString("de-DE")} Fotos`),
+    vorhandenEins: "Dieses Foto hat die Schlagwörter:",
+    vorhandenMehrere: "Diese Schlagwörter kommen bei den Fotos vor:",
+    keine: "Noch keine.",
+    beiAnzahl: (n: number, gesamt: number) => `bei ${n.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+    eingabeBeschriftung: "Schlagwort hinzufügen",
+    eingabePlatzhalter: "zum Beispiel: Strand",
+    vorschlaege: "Vorschläge – zum Übernehmen anklicken:",
+    nameLeer: "Bitte geben Sie ein Schlagwort ein.",
+    vergeben: (name: string, n: number) =>
+      n === 1 ? `„${name}“ wurde bei 1 Foto ergänzt.` : `„${name}“ wurde bei ${n.toLocaleString("de-DE")} Fotos ergänzt.`,
+    schonDa: (name: string) => `Die Fotos hatten „${name}“ schon.`,
+    entfernt: (name: string, n: number) =>
+      n === 1
+        ? `„${name}“ wurde bei 1 Foto entfernt. Das Foto bleibt erhalten.`
+        : `„${name}“ wurde bei ${n.toLocaleString("de-DE")} Fotos entfernt. Die Fotos bleiben erhalten.`,
+    entfernenBeschriftung: (name: string) => `„${name}“ entfernen`,
+    entferntKurz: (name: string) => `„${name}“ wurde entfernt.`,
+    zurueckgeholt: "Die Schlagwörter sind wieder da.",
+    loeschenFrage: (name: string) => `Schlagwort „${name}“ löschen?`,
+    loeschenText: (n: number) =>
+      n === 1
+        ? "Das Schlagwort wird bei 1 Foto entfernt. Das Foto selbst bleibt erhalten."
+        : `Das Schlagwort wird bei ${n.toLocaleString("de-DE")} Fotos entfernt. Die Fotos selbst bleiben erhalten.`,
+    geloescht: (name: string) => `Das Schlagwort „${name}“ wurde gelöscht.`,
+    umbenennenTitel: "Schlagwort umbenennen",
+    nameBeschriftung: "Schlagwort",
+    zusammengefuehrt: (name: string) => `Die Fotos haben jetzt alle das Schlagwort „${name}“.`,
+    weg: "Dieses Schlagwort gibt es nicht mehr.",
+  },
+
+  suche: {
+    titel: (text: string) => `Suche: „${text}“`,
+    leerTitel: "Nichts gefunden",
+    leerText:
+      "Versuchen Sie es mit dem Namen eines Albums, einem Schlagwort, einem Monat wie „Juli 2024“, einem Jahr wie „2023“ oder dem Namen Ihrer Kamera.",
+    alben: "Passende Alben",
+    schlagwoerter: "Passende Schlagwörter",
+  },
+
+  filter: {
+    titel: "Welche Fotos möchten Sie sehen?",
+    text: "Die Auswahl gilt sofort. Die Zahlen zeigen, wie viele Ihrer Fotos dazu passen.",
+    sterne: "Sterne",
+    egal: "Egal",
+    mindestens: (n: number) => (n === 1 ? "mindestens 1 Stern" : `mindestens ${n} Sterne`),
+    kamera: "Kamera",
+    alleKameras: "Alle Kameras",
+    objektiv: "Objektiv",
+    alleObjektive: "Alle Objektive",
+    brennweite: "Brennweite",
+    alleBrennweiten: "Alle Brennweiten",
+    brennweiten: {
+      weitwinkel: { name: "Weitwinkel", text: "unter 35 mm" },
+      normal: { name: "Normal", text: "35 bis 70 mm" },
+      tele: { name: "Tele", text: "über 70 bis 200 mm" },
+      supertele: { name: "Supertele", text: "über 200 mm" },
+    } as Record<string, { name: string; text: string }>,
+    brennweiteHinweis: "Bei Handys zählt die Brennweite so, wie sie bei einer üblichen Kamera wäre.",
+    keineKameradaten: "Zu Ihren Fotos sind keine Kameradaten gespeichert. Danach kann man hier nicht filtern.",
+    fertig: "Fertig",
+    laedt: "Wird geladen …",
+    chipKamera: (name: string) => `Kamera: ${name}`,
+    chipObjektiv: (name: string) => `Objektiv: ${name}`,
+    chipBrennweite: (name: string) => `Brennweite: ${name}`,
+    chipEntfernen: (text: string) => `Filter „${text}“ entfernen`,
+    leerTitel: "Keine Fotos passen dazu",
+    leerText: "Entfernen Sie einen Filter, um wieder mehr Fotos zu sehen.",
+    beschriftung: "Aktive Filter",
   },
 
   sortieren: {
