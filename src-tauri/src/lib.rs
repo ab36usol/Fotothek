@@ -221,8 +221,18 @@ fn alben(zustand: State<'_, Zustand>) -> Result<Vec<Album>, Fehler> {
 }
 
 #[tauri::command]
-fn album_anlegen(zustand: State<'_, Zustand>, name: String) -> Result<i64, Fehler> {
-    zustand.kern()?.bib.album_anlegen(&name)
+fn album_anlegen(zustand: State<'_, Zustand>, name: String, eltern: Option<i64>) -> Result<i64, Fehler> {
+    zustand.kern()?.bib.album_anlegen_in(eltern, &name)
+}
+
+#[tauri::command]
+fn album_verschieben(zustand: State<'_, Zustand>, album: i64, eltern: Option<i64>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_verschieben(album, eltern)
+}
+
+#[tauri::command]
+fn album_unteralben_zeigen(zustand: State<'_, Zustand>, album: i64, zeigen: bool) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_unteralben_zeigen(album, zeigen)
 }
 
 #[tauri::command]
@@ -251,13 +261,23 @@ fn zu_alben_hinzufuegen(zustand: State<'_, Zustand>, alben: Vec<i64>, fotos: Vec
 }
 
 #[tauri::command]
-fn aus_album_entfernen(zustand: State<'_, Zustand>, album: i64, fotos: Vec<i64>) -> Result<Vec<AlbumEintrag>, Fehler> {
-    zustand.kern()?.bib.aus_album_entfernen(album, &fotos)
+fn aus_album_entfernen(
+    zustand: State<'_, Zustand>,
+    album: i64,
+    fotos: Vec<i64>,
+    mit_unteralben: bool,
+) -> Result<Vec<AlbumEintrag>, Fehler> {
+    let k = zustand.kern()?;
+    if mit_unteralben {
+        k.bib.aus_album_und_unteralben_entfernen(album, &fotos)
+    } else {
+        k.bib.aus_album_entfernen(album, &fotos)
+    }
 }
 
 #[tauri::command]
-fn album_eintraege_zurueck(zustand: State<'_, Zustand>, album: i64, eintraege: Vec<AlbumEintrag>) -> Result<(), Fehler> {
-    zustand.kern()?.bib.album_eintraege_zurueck(album, &eintraege)
+fn album_eintraege_zurueck(zustand: State<'_, Zustand>, eintraege: Vec<AlbumEintrag>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.album_eintraege_zurueck(&eintraege)
 }
 
 #[tauri::command]
@@ -354,6 +374,8 @@ pub fn run() {
             fotos_hinzufuegen,
             alben,
             album_anlegen,
+            album_verschieben,
+            album_unteralben_zeigen,
             album_umbenennen,
             album_loeschen,
             album_wiederherstellen,

@@ -14,6 +14,8 @@ pub enum Fehler {
     NameLeer,
     /// Es gibt schon ein Album mit diesem Namen.
     NameVorhanden,
+    /// Ein Album kann nicht in sich selbst oder in eines seiner Unteralben verschoben werden.
+    ZielUngueltig,
     Sonstiges(String),
 }
 
@@ -28,6 +30,7 @@ impl fmt::Display for Fehler {
             Fehler::NichtGefunden => write!(f, "nicht gefunden"),
             Fehler::NameLeer => write!(f, "Albumname leer"),
             Fehler::NameVorhanden => write!(f, "Albumname schon vorhanden"),
+            Fehler::ZielUngueltig => write!(f, "Album kann nicht in sich selbst verschoben werden"),
             Fehler::Sonstiges(s) => write!(f, "{s}"),
         }
     }
@@ -59,6 +62,7 @@ impl serde::Serialize for Fehler {
             Fehler::NichtGefunden => "nicht_gefunden",
             Fehler::NameLeer => "name_leer",
             Fehler::NameVorhanden => "name_vorhanden",
+            Fehler::ZielUngueltig => "ziel_ungueltig",
             _ => "allgemein",
         };
         s.serialize_str(kennung)

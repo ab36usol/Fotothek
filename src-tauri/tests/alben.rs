@@ -128,10 +128,10 @@ fn aus_album_entfernen_loescht_nie_ein_foto_und_rueckgaengig_stellt_die_stelle_w
     assert_eq!(dateien_in(&u.wurzel.join("library")), dateien_vorher);
 
     // Rückgängig: wieder in der Mitte
-    u.bib.album_eintraege_zurueck(a, &weg).unwrap();
+    u.bib.album_eintraege_zurueck(&weg).unwrap();
     assert_eq!(ids_im_album(&u, a), f);
     // Zweimal Rückgängig schadet nicht
-    u.bib.album_eintraege_zurueck(a, &weg).unwrap();
+    u.bib.album_eintraege_zurueck(&weg).unwrap();
     assert_eq!(ids_im_album(&u, a), f);
 }
 
@@ -348,4 +348,209 @@ fn sortieren_nach_zeitpunkt_des_hinzufuegens() {
     u.bib.zu_alben_hinzufuegen(&[album], &[f[0], f[1]]).unwrap();
     assert_eq!(sortiert(&u, album, Sortierung::Hinzugefuegt, false), vec![f[2], f[0], f[1]]);
     assert_eq!(sortiert(&u, album, Sortierung::Hinzugefuegt, true), vec![f[1], f[0], f[2]]);
+}
+
+// ---------------------------------------------------------------- Unteralben
+
+/// „Urlaub Italien“ mit „Lucca“ (darin „Altstadt“) und „Genua“.
+struct Italien {
+    italien: i64,
+    lucca: i64,
+    altstadt: i64,
+    genua: i64,
+}
+
+fn italien(u: &Umgebung) -> Italien {
+    let italien = u.bib.album_anlegen("Urlaub Italien").unwrap();
+    let lucca = u.bib.album_anlegen_in(Some(italien), "Lucca").unwrap();
+    let altstadt = u.bib.album_anlegen_in(Some(lucca), "Altstadt").unwrap();
+    let genua = u.bib.album_anlegen_in(Some(italien), "Genua").unwrap();
+    Italien { italien, lucca, altstadt, genua }
+}
+
+fn album(u: &Umgebung, id: i64) -> fotothek_lib::alben::Album {
+    u.bib.alben().unwrap().into_iter().find(|a| a.id == id).expect("Album fehlt")
+}
+
+#[test]
+fn unteralben_namen_muessen_nur_nebeneinander_eindeutig_sein() {
+    let u = umgebung();
+    let it = italien(&u);
+    let spanien = u.bib.album_anlegen("Urlaub Spanien").unwrap();
+    // „Strand“ darf es in Italien und in Spanien geben – aber nicht zweimal in Italien
+    let strand_it = u.bib.album_anlegen_in(Some(it.italien), "Strand").unwrap();
+    u.bib.album_anlegen_in(Some(spanien), "Strand").unwrap();
+    assert!(matches!(u.bib.album_anlegen_in(Some(it.italien), "STRAND"), Err(Fehler::NameVorhanden)));
+    assert!(matches!(u.bib.album_umbenennen(it.genua, "strand"), Err(Fehler::NameVorhanden)));
+    u.bib.album_umbenennen(it.genua, "Lucca").map(|_| ()).unwrap_err();
+    // Ganz oben gibt es noch kein „Lucca“
+    u.bib.album_anlegen("Lucca").unwrap();
+    assert!(matches!(u.bib.album_anlegen_in(Some(424242), "Gibt es nicht"), Err(Fehler::NichtGefunden)));
+
+    assert_eq!(album(&u, it.lucca).eltern, Some(it.italien));
+    assert_eq!(album(&u, it.altstadt).eltern, Some(it.lucca));
+    assert_eq!(album(&u, strand_it).eltern, Some(it.italien));
+    assert_eq!(album(&u, it.italien).eltern, None);
+}
+
+#[test]
+fn album_zeigt_auf_wunsch_auch_die_fotos_der_unteralben_jedes_nur_einmal() {
+    let u = umgebung();
+    let f = fotos(&u, &["2023:05:01 10:00:00", "2023:05:02 10:00:00", "2023:05:03 10:00:00", "2023:05:04 10:00:00", "2023:05:05 10:00:00"]);
+    let it = italien(&u);
+    u.bib.zu_alben_hinzufuegen(&[it.italien], &[f[0], f[1]]).unwrap();
+    u.bib.zu_alben_hinzufuegen(&[it.lucca], &[f[2], f[1]]).unwrap(); // f1 ist auch direkt in Italien
+    u.bib.zu_alben_hinzufuegen(&[it.altstadt], &[f[4]]).unwrap();
+    u.bib.zu_alben_hinzufuegen(&[it.genua], &[f[3]]).unwrap();
+    u.bib.album_reihenfolge_setzen(it.italien, &[f[1], f[0]]).unwrap();
+
+    // Standard: nur die Fotos direkt im Album
+    assert_eq!(ids_im_album(&u, it.italien), vec![f[1], f[0]]);
+    let a = album(&u, it.italien);
+    assert!(!a.unteralben_zeigen);
+    assert_eq!(a.anzahl, 2);
+    assert_eq!(a.anzahl_gesamt, 5, "alle Fotos aus Italien und den Unteralben, jedes einmal");
+    assert_eq!(album(&u, it.lucca).anzahl_gesamt, 3);
+
+    // Mit Unteralben: erst die eigenen, dann Genua, dann Lucca (mit Altstadt) – f1 nur einmal
+    u.bib.album_unteralben_zeigen(it.italien, true).unwrap();
+    assert!(album(&u, it.italien).unteralben_zeigen);
+    assert_eq!(ids_im_album(&u, it.italien), vec![f[1], f[0], f[3], f[2], f[4]]);
+    u.bib.album_sortierung_setzen(it.italien, fotothek_lib::sortierung::Sortierung::Datum, false).unwrap();
+    assert_eq!(ids_im_album(&u, it.italien), f);
+
+    // Nichts wurde doppelt gespeichert
+    assert_eq!(anzahl_fotos(&u), 5);
+    let dateien = fs::read_dir(u.wurzel.join("library").join("2023").join("05")).unwrap().count();
+    assert_eq!(dateien, 5);
+
+    // Wieder aus: nur die eigenen
+    u.bib.album_unteralben_zeigen(it.italien, false).unwrap();
+    u.bib.album_sortierung_setzen(it.italien, fotothek_lib::sortierung::Sortierung::Eigene, false).unwrap();
+    assert_eq!(ids_im_album(&u, it.italien), vec![f[1], f[0]]);
+}
+
+#[test]
+fn album_mit_unteralben_loeschen_und_rueckgaengig() {
+    let u = umgebung();
+    let f = fotos(&u, &["2022:08:01 10:00:00", "2022:08:02 10:00:00"]);
+    let it = italien(&u);
+    u.bib.zu_alben_hinzufuegen(&[it.lucca], &f).unwrap();
+    u.bib.zu_alben_hinzufuegen(&[it.altstadt], &[f[0]]).unwrap();
+
+    // Genua vorher einzeln gelöscht – kommt beim Rückgängig von Italien nicht mit zurück
+    u.bib.album_loeschen(it.genua).unwrap();
+    u.bib.album_loeschen(it.italien).unwrap();
+    assert!(u.bib.alben().unwrap().is_empty(), "Unteralben sind mit verschwunden");
+    assert!(matches!(u.bib.album_fotos(it.lucca), Err(Fehler::NichtGefunden)));
+
+    u.bib.album_wiederherstellen(it.italien).unwrap();
+    let mut ids: Vec<i64> = u.bib.alben().unwrap().iter().map(|a| a.id).collect();
+    ids.sort();
+    assert_eq!(ids, vec![it.italien, it.lucca, it.altstadt]);
+    assert_eq!(album(&u, it.altstadt).eltern, Some(it.lucca));
+    assert_eq!(ids_im_album(&u, it.lucca), f);
+
+    // Löschen und Neustart: endgültig weg, die Fotos bleiben
+    u.bib.album_loeschen(it.italien).unwrap();
+    let Umgebung { _ordner, wurzel, bib, .. } = u;
+    drop(bib);
+    let bib = Bibliothek::oeffnen(&wurzel).unwrap();
+    assert!(bib.alben().unwrap().is_empty());
+    assert_eq!(bib.anzahl_fotos().unwrap(), 2);
+    let verweise: i64 = bib.db().query_row("SELECT COUNT(*) FROM album_fotos", [], |r| r.get(0)).unwrap();
+    assert_eq!(verweise, 0);
+}
+
+#[test]
+fn unteralbum_wiederherstellen_wenn_das_obere_album_weg_ist() {
+    let u = umgebung();
+    let it = italien(&u);
+    u.bib.album_loeschen(it.genua).unwrap();
+    u.bib.album_loeschen(it.italien).unwrap();
+    // Genua zurückholen, obwohl Italien gelöscht ist → Genua kommt nach ganz oben
+    u.bib.album_wiederherstellen(it.genua).unwrap();
+    let alben = u.bib.alben().unwrap();
+    assert_eq!(alben.len(), 1);
+    assert_eq!(alben[0].id, it.genua);
+    assert_eq!(alben[0].eltern, None);
+}
+
+#[test]
+fn alben_verschieben() {
+    let u = umgebung();
+    let it = italien(&u);
+    // Genua nach ganz oben, dann wieder zurück
+    u.bib.album_verschieben(it.genua, None).unwrap();
+    assert_eq!(album(&u, it.genua).eltern, None);
+    u.bib.album_verschieben(it.genua, Some(it.italien)).unwrap();
+    assert_eq!(album(&u, it.genua).eltern, Some(it.italien));
+    // Altstadt (mit allem) nach Genua
+    u.bib.album_verschieben(it.altstadt, Some(it.genua)).unwrap();
+    assert_eq!(album(&u, it.altstadt).eltern, Some(it.genua));
+
+    // Nicht in sich selbst oder in die eigenen Unteralben
+    assert!(matches!(u.bib.album_verschieben(it.italien, Some(it.italien)), Err(Fehler::ZielUngueltig)));
+    assert!(matches!(u.bib.album_verschieben(it.italien, Some(it.altstadt)), Err(Fehler::ZielUngueltig)));
+    assert!(matches!(u.bib.album_verschieben(it.italien, Some(424242)), Err(Fehler::NichtGefunden)));
+
+    // Namensgleichheit am Ziel
+    let lucca_oben = u.bib.album_anlegen("Lucca").unwrap();
+    assert!(matches!(u.bib.album_verschieben(lucca_oben, Some(it.italien)), Err(Fehler::NameVorhanden)));
+    assert_eq!(album(&u, lucca_oben).eltern, None, "bei einem Fehler bleibt alles, wie es war");
+}
+
+#[test]
+fn aus_album_und_unteralben_entfernen_mit_rueckgaengig() {
+    let u = umgebung();
+    let f = fotos(&u, &["2020:01:01 10:00:00", "2020:01:02 10:00:00", "2020:01:03 10:00:00"]);
+    let it = italien(&u);
+    u.bib.zu_alben_hinzufuegen(&[it.italien], &f).unwrap();
+    u.bib.zu_alben_hinzufuegen(&[it.lucca], &[f[2], f[1]]).unwrap();
+    u.bib.zu_alben_hinzufuegen(&[it.genua], &[f[0]]).unwrap();
+
+    // Nur aus Italien: Lucca behält f1
+    let weg = u.bib.aus_album_entfernen(it.italien, &[f[1]]).unwrap();
+    assert_eq!(weg.len(), 1);
+    assert_eq!(ids_im_album(&u, it.lucca), vec![f[1], f[2]]);
+    u.bib.album_eintraege_zurueck(&weg).unwrap();
+
+    // Aus Italien und allen Unteralben
+    let weg = u.bib.aus_album_und_unteralben_entfernen(it.italien, &[f[1], f[0]]).unwrap();
+    assert_eq!(weg.len(), 4);
+    assert_eq!(ids_im_album(&u, it.italien), vec![f[2]]);
+    assert_eq!(ids_im_album(&u, it.lucca), vec![f[2]]);
+    assert!(ids_im_album(&u, it.genua).is_empty());
+    assert_eq!(anzahl_fotos(&u), 3, "kein Foto gelöscht");
+
+    // Rückgängig: alles wieder an seiner Stelle
+    u.bib.album_eintraege_zurueck(&weg).unwrap();
+    assert_eq!(ids_im_album(&u, it.italien), f);
+    assert_eq!(ids_im_album(&u, it.lucca), vec![f[1], f[2]]);
+    assert_eq!(ids_im_album(&u, it.genua), vec![f[0]]);
+}
+
+#[test]
+fn titelbild_und_wege_bei_unteralben() {
+    let u = umgebung();
+    let f = fotos(&u, &["2019:06:01 10:00:00", "2019:06:02 10:00:00"]);
+    let it = italien(&u);
+    u.bib.zu_alben_hinzufuegen(&[it.altstadt], &[f[0]]).unwrap();
+    u.bib.zu_alben_hinzufuegen(&[it.genua], &[f[1]]).unwrap();
+
+    // Italien und Lucca haben keine eigenen Fotos → Titelbild aus dem ersten Unteralbum mit Fotos
+    assert_eq!(album(&u, it.italien).titelfoto, Some(f[1]), "Genua kommt vor Lucca");
+    assert_eq!(album(&u, it.lucca).titelfoto, Some(f[0]));
+
+    // Titelbild für Italien selbst wählen – aus einem Unteralbum
+    u.bib.album_titelfoto_setzen(it.italien, Some(f[0])).unwrap();
+    assert_eq!(album(&u, it.italien).titelfoto, Some(f[0]));
+    // Ein Foto, das nirgends im Album steckt, geht nicht
+    let fremd = fotos(&u, &["2019:07:01 10:00:00"]);
+    assert!(matches!(u.bib.album_titelfoto_setzen(it.genua, Some(fremd[0])), Err(Fehler::NichtGefunden)));
+
+    // „In den Alben“ zeigt den ganzen Weg
+    let d = u.bib.foto_details(f[0]).unwrap();
+    let namen: Vec<String> = d.alben.into_iter().map(|a| a.name).collect();
+    assert_eq!(namen, vec!["Urlaub Italien › Lucca › Altstadt"]);
 }
