@@ -50,10 +50,11 @@ pub struct SicherungErgebnis {
     pub zeit: String,
 }
 
-/// Datei relativ zur Bibliothek, die gesichert werden soll.
-struct Eintrag {
-    datei: String,
-    groesse: u64,
+/// Datei relativ zur Bibliothek, die gesichert (oder umgezogen) werden soll.
+pub(crate) struct Eintrag {
+    pub datei: String,
+    pub groesse: u64,
+    pub sha256: String,
 }
 
 /// Nur Pfade wie `library/2024/07/abc.jpg` – nichts, was aus dem Ordner herausführt.
@@ -129,7 +130,7 @@ fn reste_entfernen(ordner: &Path) {
 
 /// Eine Datei der Bibliothek als echte, geprüfte Kopie ins Ziel bringen.
 /// Rückgabe: true = kopiert, false = war schon gleich vorhanden.
-fn datei_sichern(quelle: &Path, ziel: &Path, groesse: u64) -> Ergebnis<bool> {
+pub(crate) fn datei_sichern(quelle: &Path, ziel: &Path, groesse: u64) -> Ergebnis<bool> {
     if let Ok(m) = fs::metadata(ziel) {
         if m.is_file() && m.len() == groesse {
             return Ok(false); // Name = Inhalt (Fingerabdruck), gleiche Größe → schon gesichert
@@ -157,11 +158,11 @@ fn datei_sichern(quelle: &Path, ziel: &Path, groesse: u64) -> Ergebnis<bool> {
 
 /// Datenbank-Schnappschuss in `ziel` schreiben (darf noch nicht existieren).
 /// Liefert gleichzeitig die Liste aller Fotodateien – beides aus demselben Stand.
-fn schnappschuss(bib: &Bibliothek, ziel: &Path) -> Ergebnis<Vec<Eintrag>> {
+pub(crate) fn schnappschuss(bib: &Bibliothek, ziel: &Path) -> Ergebnis<Vec<Eintrag>> {
     let db = bib.db();
-    let mut q = db.prepare("SELECT datei, groesse FROM fotos ORDER BY id")?;
+    let mut q = db.prepare("SELECT datei, groesse, sha256 FROM fotos ORDER BY id")?;
     let eintraege = q
-        .query_map([], |r| Ok(Eintrag { datei: r.get(0)?, groesse: r.get::<_, i64>(1)? as u64 }))?
+        .query_map([], |r| Ok(Eintrag { datei: r.get(0)?, groesse: r.get::<_, i64>(1)? as u64, sha256: r.get(2)? }))?
         .collect::<Result<Vec<_>, _>>()?;
     drop(q);
     db.execute("VACUUM INTO ?1", [ziel.to_string_lossy()])?;

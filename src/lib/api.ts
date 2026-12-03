@@ -282,6 +282,18 @@ export interface SicherungFortschritt {
   gesamt: number;
 }
 
+/** Was passiert, wenn dieser Ordner als neuer Speicherort gewählt wird? */
+export type Zielpruefung =
+  | { art: "gleich" }
+  | { art: "umziehen"; ordner: string }
+  | { art: "oeffnen"; ordner: string; fotos: number };
+
+export interface UmzugErgebnis {
+  ordner: string;
+  fotos: number;
+  fehlgeschlagen: number;
+}
+
 export interface EinstellungenInfo {
   bibliothek: string;
   sicherung_ziel: string | null;
@@ -293,6 +305,10 @@ export interface EinstellungenInfo {
 export const api = {
   einstellungenInfo: () => invoke<EinstellungenInfo>("einstellungen_info"),
   sicherungErstellen: (ziel: string) => invoke<SicherungErgebnis>("sicherung_erstellen", { ziel }),
+  zielPruefen: (ziel: string) => invoke<Zielpruefung>("ziel_pruefen", { ziel }),
+  bibliothekUmziehen: (ordner: string) => invoke<UmzugErgebnis>("bibliothek_umziehen", { ordner }),
+  bibliothekOeffnen: (ordner: string) => invoke<void>("bibliothek_oeffnen", { ordner }),
+  neuStarten: () => invoke<void>("neu_starten"),
   startInfo: () => invoke<StartInfo>("start_info"),
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
@@ -347,6 +363,8 @@ export const ereignisse = {
     listen<VorschauFortschritt>("vorschau-fortschritt", (e) => f(e.payload)),
   sicherungFortschritt: (f: (p: SicherungFortschritt) => void): Promise<UnlistenFn> =>
     listen<SicherungFortschritt>("sicherung-fortschritt", (e) => f(e.payload)),
+  umzugFortschritt: (f: (p: SicherungFortschritt) => void): Promise<UnlistenFn> =>
+    listen<SicherungFortschritt>("umzug-fortschritt", (e) => f(e.payload)),
 };
 
 /** Adresse eines Vorschaubilds (eigenes lokales Protokoll „foto“). */

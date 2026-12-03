@@ -17,6 +17,7 @@ pub mod schlagwoerter;
 pub mod sicherung;
 pub mod sortierung;
 pub mod suche;
+pub mod umzug;
 pub mod vorschau;
 
 use serde::{Deserialize, Serialize};
@@ -346,8 +347,85 @@ fn einstellungen_info(zustand: State<'_, Zustand>) -> Result<EinstellungenInfo, 
         bibliothek: bib.wurzel().to_string_lossy().into_owned(),
         sicherung_ziel: bib.einstellung(sicherung::ZIEL)?,
         sicherung_zuletzt: bib.einstellung(sicherung::ZULETZT)?,
-        vorgegeben: cfg!(debug_assertions) && std::env::var_os("FOTOTHEK_BIBLIOTHEK").is_some(),
+        vorgegeben: vorgegeben(),
     })
+}
+
+/// Nur beim Entwickeln: Ist die Bibliothek per Umgebungsvariable fest vorgegeben?
+fn vorgegeben() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("FOTOTHEK_BIBLIOTHEK").is_some()
+}
+
+/// Neuen Speicherort für den nächsten Start merken.
+fn speicherort_merken(app: &AppHandle, ordner: &Path) -> Result<(), Fehler> {
+    let pfad = grundeinstellungen_pfad(app)?;
+    let mut e = grundeinstellungen_lesen(&pfad);
+    e.bibliothek = Some(ordner.to_path_buf());
+    grundeinstellungen_schreiben(&pfad, &e)?;
+    protokoll::schreiben(&format!("Neuer Speicherort ab dem nächsten Start: {}", ordner.display()));
+    Ok(())
+}
+
+/// Was passiert, wenn dieser Ordner als neuer Speicherort gewählt wird?
+#[tauri::command]
+async fn ziel_pruefen(zustand: State<'_, Zustand>, ziel: String) -> Result<umzug::Zielpruefung, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || umzug::ziel_pruefen(&bib, Path::new(&ziel)))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+#[derive(Clone, Serialize)]
+struct UmzugFortschritt {
+    erledigt: usize,
+    gesamt: usize,
+}
+
+/// Alle Fotos in den (leeren) Ordner bringen und ihn ab dem nächsten Start benutzen.
+#[tauri::command]
+async fn bibliothek_umziehen(
+    app: AppHandle,
+    zustand: State<'_, Zustand>,
+    ordner: String,
+) -> Result<umzug::UmzugErgebnis, Fehler> {
+    if vorgegeben() {
+        return Err(Fehler::Sonstiges("Entwicklung: Speicherort fest vorgegeben".into()));
+    }
+    let k = zustand.kern()?;
+    let bib = k.bib.clone();
+    let sperre = k.hinzufuegen_sperre.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
+        let ordner = PathBuf::from(ordner);
+        let mut zuletzt = Instant::now() - Duration::from_secs(1);
+        let erg = umzug::umziehen(&bib, &ordner, |erledigt, gesamt| {
+            if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
+                zuletzt = Instant::now();
+                let _ = app.emit("umzug-fortschritt", UmzugFortschritt { erledigt, gesamt });
+            }
+        })?;
+        speicherort_merken(&app, &ordner)?;
+        Ok(erg)
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Eine vorhandene Fotothek (z. B. eine Sicherung) ab dem nächsten Start benutzen.
+#[tauri::command]
+fn bibliothek_oeffnen(app: AppHandle, ordner: String) -> Result<(), Fehler> {
+    if vorgegeben() {
+        return Err(Fehler::Sonstiges("Entwicklung: Speicherort fest vorgegeben".into()));
+    }
+    let ordner = PathBuf::from(ordner);
+    umzug::oeffnen_pruefen(&ordner)?;
+    speicherort_merken(&app, &ordner)
+}
+
+#[tauri::command]
+fn neu_starten(app: AppHandle) {
+    protokoll::schreiben("Neustart nach Wechsel des Speicherorts");
+    app.restart();
 }
 
 // ---------------------------------------------------------------------------
@@ -614,7 +692,11 @@ pub fn run() {
             papierkorb_anzahl,
             papierkorb_leeren,
             einstellungen_info,
-            sicherung_erstellen
+            sicherung_erstellen,
+            ziel_pruefen,
+            bibliothek_umziehen,
+            bibliothek_oeffnen,
+            neu_starten
         ])
         .run(tauri::generate_context!())
         .expect("Fotothek konnte nicht starten");

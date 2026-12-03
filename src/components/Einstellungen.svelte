@@ -9,6 +9,7 @@
   import Hand from "@lucide/svelte/icons/hand";
   import Usb from "@lucide/svelte/icons/usb";
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
+  import FolderOpen from "@lucide/svelte/icons/folder-open";
   import { open } from "@tauri-apps/plugin-dialog";
   import Knopf from "./Knopf.svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
@@ -30,6 +31,11 @@
       defaultPath: zustand.einstellungen?.sicherung_ziel ?? undefined,
     });
     if (typeof ziel === "string") await zustand.sicherungErstellen(ziel);
+  }
+
+  async function ortWaehlen() {
+    const ziel = await open({ title: T.speicherort.zielWaehlen, directory: true, multiple: false });
+    if (typeof ziel === "string") await zustand.speicherortWaehlen(ziel);
   }
 </script>
 
@@ -65,6 +71,16 @@
       <p class="leise">{T.einstellungen.speicherortText}</p>
       {#if zustand.einstellungen}
         <p class="pfad"><HardDrive size={26} aria-hidden={true} /><span>{zustand.einstellungen.bibliothek}</span></p>
+        <p class="leise">{T.speicherort.erklaerung}</p>
+        {#if zustand.einstellungen.vorgegeben}
+          <p class="hinweis">{T.speicherort.vorgegeben}</p>
+        {/if}
+        <Knopf
+          symbol={FolderOpen}
+          text={T.speicherort.knopf}
+          deaktiviert={zustand.einstellungen.vorgegeben || zustand.sicherung !== null || zustand.hinzufuegen !== null}
+          onclick={ortWaehlen}
+        />
       {/if}
     </section>
 

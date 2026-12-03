@@ -49,6 +49,7 @@
   import SuchTreffer from "./components/SuchTreffer.svelte";
   import Einstellungen from "./components/Einstellungen.svelte";
   import Begruessung from "./components/Begruessung.svelte";
+  import SpeicherortDialog from "./components/SpeicherortDialog.svelte";
   import { aussehen } from "./lib/aussehen.svelte";
   import type { Album } from "./lib/api";
   import { albumZiehen } from "./lib/albumZiehen.svelte";
@@ -240,6 +241,7 @@
       zustand.filterDialog ||
       zustand.ordnerFrage ||
       zustand.begruessung ||
+      zustand.speicherort !== null ||
       zustand.grossansicht !== null
     )
       return;
@@ -826,6 +828,9 @@
 <Dialoge />
 {#if zustand.begruessung}
   <Begruessung />
+{/if}
+{#if zustand.speicherort}
+  <SpeicherortDialog schritt={zustand.speicherort} />
 {/if}
 <Meldungen />
 

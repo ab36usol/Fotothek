@@ -85,6 +85,13 @@ export interface OrdnerFrage {
   antwort: (plan: OrdnerAlben | "ohne" | null) => void;
 }
 
+/** Ablauf beim Ändern des Speicherorts */
+export type Speicherort =
+  | { art: "umziehen"; ordner: string }
+  | { art: "oeffnen"; ordner: string; fotos: number }
+  | { art: "laeuft"; erledigt: number; gesamt: number }
+  | { art: "fertig"; fehlgeschlagen: number; geoeffnet: boolean };
+
 /** Wie lange „Rückgängig“ angeboten wird */
 const RUECKGAENGIG_MS = 10000;
 
@@ -118,6 +125,8 @@ class Zustand {
   vorschau = $state<{ fertig: number; gesamt: number } | null>(null);
   /** Laufende Sicherung */
   sicherung = $state<{ erledigt: number; gesamt: number } | null>(null);
+  /** Speicherort ändern (Fenster mit Rückfrage, Fortschritt, Neustart) */
+  speicherort = $state<Speicherort | null>(null);
 
   /** Index in `sichtbareFotos` für die Großansicht, oder null */
   grossansicht = $state<number | null>(null);
@@ -276,6 +285,9 @@ class Zustand {
       await ereignisse.sicherungFortschritt((p) => {
         if (this.sicherung !== null) this.sicherung = p;
       });
+      await ereignisse.umzugFortschritt((p) => {
+        if (this.speicherort?.art === "laeuft") this.speicherort = { art: "laeuft", ...p };
+      });
       await ereignisse.vorschauFortschritt((p) => {
         this.vorschau = p.fertig < p.gesamt ? { fertig: p.fertig, gesamt: p.gesamt } : null;
         if (p.neu.length > 0) this.vorschauStatusSetzen(p.neu);
@@ -365,8 +377,44 @@ class Zustand {
     if (k === "nicht_gefunden") return T.fehler.nichtErreichbar;
     if (k === "kein_zugriff") return T.fehler.keinZugriff;
     if (k === "in_bibliothek") return T.sicherung.inBibliothek;
+    if (k === "nicht_leer") return T.speicherort.nichtLeer;
+    if (k === "neuere_version") return T.speicherort.neuereVersion;
     console.error(e);
     return T.fehler.allgemein;
+  }
+
+  /** Neuer Speicherort gewählt: prüfen und passende Rückfrage zeigen */
+  async speicherortWaehlen(ziel: string) {
+    if (this.sicherung !== null || this.hinzufuegen !== null) {
+      this.melden([this.sicherung !== null ? T.sicherung.bitteWarten : T.sicherung.erstHinzufuegen], "info", 5000);
+      return;
+    }
+    try {
+      const p = await api.zielPruefen(ziel);
+      if (p.art === "gleich") this.melden([T.speicherort.gleich], "info", 6000);
+      else this.speicherort = p;
+    } catch (e) {
+      this.melden([this.ortFehler(e)], "warnung", 0);
+    }
+  }
+
+  /** „Umziehen“ bzw. „Öffnen“ wurde bestätigt */
+  async speicherortBestaetigen() {
+    const s = this.speicherort;
+    if (s === null || (s.art !== "umziehen" && s.art !== "oeffnen")) return;
+    try {
+      if (s.art === "umziehen") {
+        this.speicherort = { art: "laeuft", erledigt: 0, gesamt: 0 };
+        const erg = await api.bibliothekUmziehen(s.ordner);
+        this.speicherort = { art: "fertig", fehlgeschlagen: erg.fehlgeschlagen, geoeffnet: false };
+      } else {
+        await api.bibliothekOeffnen(s.ordner);
+        this.speicherort = { art: "fertig", fehlgeschlagen: 0, geoeffnet: true };
+      }
+    } catch (e) {
+      this.speicherort = null;
+      this.melden([this.ortFehler(e)], "warnung", 0);
+    }
   }
 
   /** Sicherung in den gewählten Ordner (oder auf den USB-Stick) */
@@ -1071,7 +1119,7 @@ class Zustand {
   // ---------------------------------------------------------------- Hinzufügen
 
   async fotosHinzufuegen(pfade: string[]) {
-    if (pfade.length === 0) return;
+    if (pfade.length === 0 || this.speicherort !== null) return;
     if (this.sicherung !== null) {
       this.melden([T.sicherung.bitteWarten], "info", 5000);
       return;

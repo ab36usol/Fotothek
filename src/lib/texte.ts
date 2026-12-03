@@ -178,11 +178,52 @@ export const T = {
       hell: "dunkle Schrift auf hellem Grund",
       dunkel: "helle Schrift auf dunklem Grund",
     } as Record<string, string>,
-    speicherort: "Speicherort",
+    speicherort: "Speicherort der Fotos",
     speicherortText: "Hier liegen Ihre Fotos und alles, was die Fotothek sich merkt:",
     hilfe: "Hilfe",
     begruessungZeigen: "Begrüßung noch einmal zeigen",
     probe: "Aa",
+  },
+
+  speicherort: {
+    erklaerung:
+      "Sie können Ihre Fotos an einen anderen Ort bringen, zum Beispiel auf eine größere Festplatte. Hier öffnen Sie auch eine Sicherung, um Ihre Fotos zurückzuholen.",
+    knopf: "Anderen Ort wählen",
+    zielWaehlen: "Neuen Ort für Ihre Fotos wählen – oder eine Sicherung",
+    vorgegeben: "Beim Ausprobieren in der Entwicklerversion ist der Speicherort fest vorgegeben und kann hier nicht geändert werden.",
+    gleich: "Das ist schon der Speicherort Ihrer Fotos.",
+    nichtLeer:
+      "In diesem Ordner liegen schon andere Dateien. Bitte wählen Sie einen leeren Ordner – oder legen Sie im Auswahlfenster mit „Neuer Ordner“ einen an.",
+    neuereVersion:
+      "Diese Fotothek wurde mit einer neueren Version des Programms angelegt und kann hier nicht geöffnet werden.",
+    umziehenTitel: "Fotos an den neuen Ort bringen?",
+    umziehenText: "Alle Fotos, Alben und Schlagwörter kommen in diesen Ordner:",
+    umziehenDauer: "Das kann bei vielen Fotos eine Weile dauern. Danach startet die Fotothek neu.",
+    altBleibt: "Der bisherige Ordner bleibt zur Sicherheit unverändert erhalten.",
+    umziehenKnopf: "Umziehen",
+    oeffnenTitel: "Diese Fotothek öffnen?",
+    oeffnenText: (n: number) =>
+      n === 1
+        ? "Hier liegt schon eine Fotothek (zum Beispiel eine Sicherung) mit 1 Foto:"
+        : `Hier liegt schon eine Fotothek (zum Beispiel eine Sicherung) mit ${n.toLocaleString("de-DE")} Fotos:`,
+    oeffnenHinweis:
+      "Die Fotothek startet dafür neu und zeigt dann die Fotos von dort. Ihr bisheriger Ordner bleibt unverändert – Sie können jederzeit zurückwechseln.",
+    oeffnenKnopf: "Öffnen",
+    laeuftTitel: "Fotos werden umgezogen",
+    vorbereiten: "Umzug wird vorbereitet …",
+    laeuft: (erledigt: number, gesamt: number) =>
+      `${erledigt.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")} Fotos`,
+    nichtAusschalten: "Bitte warten Sie und schalten Sie den Computer nicht aus.",
+    fertigTitel: "Fertig",
+    fertigUmzug: "Ihre Fotos sind jetzt am neuen Ort.",
+    fertigOeffnen: "Die Fotothek ist bereit.",
+    fehlen: (n: number) =>
+      n === 1
+        ? "1 Foto konnte nicht mitgenommen werden, weil seine Datei fehlt oder beschädigt ist."
+        : `${n.toLocaleString("de-DE")} Fotos konnten nicht mitgenommen werden, weil ihre Datei fehlt oder beschädigt ist.`,
+    neuStartenText: "Damit es wirksam wird, startet die Fotothek jetzt neu.",
+    neuStartenKnopf: "Jetzt neu starten",
+    selbstNeuStarten: "Bitte schließen Sie die Fotothek und öffnen Sie sie wieder.",
   },
 
   sicherung: {
