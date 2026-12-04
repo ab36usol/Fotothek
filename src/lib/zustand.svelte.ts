@@ -481,7 +481,7 @@ class Zustand {
     if (fotos.length === 0) return false;
     const ja = await this.fragen({
       titel: T.papierkorb.frage(fotos.length),
-      text: T.papierkorb.frageText,
+      text: T.papierkorb.frageText(fotos.length),
       ja: T.knoepfe.inPapierkorb,
     });
     if (!ja) return false;

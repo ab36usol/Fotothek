@@ -104,10 +104,17 @@ Umsetzung (Notizen):
 - In der Entwicklerversion mit `FOTOTHEK_BIBLIOTHEK` ist der Speicherort fest (Knopf gesperrt, Hinweis sichtbar), damit nie die Einstellung der echten Fotothek verstellt wird.
 - Sicherung, Umzug, Hinzufügen und Papierkorb-Leeren laufen nie gleichzeitig (gemeinsame Sperre).
 
-## Etappe 5 – Installationsprogramm & Dokumente
+## Etappe 5 – Installationsprogramm & Dokumente ✅
 - NSIS-Installer (currentUser, Startmenü + Desktop, deutsch), Deinstallation lässt Fotos unberührt.
 - Datenschutz-Prüfung als Abschluss-Check, DATENSCHUTZ.md (inkl. Firewall-Regel Schritt für Schritt).
 - ANLEITUNG.md mit Bildschirmfotos für Endnutzer.
+
+Umsetzung (Notizen):
+- `npm run tauri build` → `src-tauri/target/release/bundle/nsis/Fotothek_<version>_x64-setup.exe` (ca. 3,5 MB). Installiert nach `%LOCALAPPDATA%\Fotothek`, Startmenü-Eintrag, Desktop-Verknüpfung (Häkchen am Ende, vorgewählt). WebView2 wird nicht mitgeliefert und nicht heruntergeladen (Windows 10/11 haben es über Windows Update).
+- Eigene deutsche Installer-Texte in `src-tauri/windows/German.nsh` (ohne BOM – Tauri setzt selbst eine). Beim Entfernen wird überall klargestellt: Ihre Fotos bleiben erhalten. Die Deinstallation löscht nur Programm und – auf Wunsch – `%APPDATA%`/`%LOCALAPPDATA%\de.fotothek.app`.
+- Datenschutz-Prüfung läuft beim Bauen mit (`beforeBuildCommand`); neue Prüfung H (Installer: currentUser, keine Download-Erweiterungen/Adressen, Prüfung im Build).
+- Bildschirmfotos aus der Beispiel-Bibliothek (`cargo run --example beispielbibliothek`), helle Darstellung, ohne Ordnerpfade, in `docs/bilder/`.
+- Offen/bewusst nicht gemacht: Code-Signatur (Windows zeigt beim ersten Start „Der Computer wurde durch Windows geschützt“ – in der Anleitung erklärt; ein Zertifikat kostet Geld).
 
 ## Später (nur vorbereitet)
 Diashow, Kalenderansicht, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.

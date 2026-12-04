@@ -286,8 +286,10 @@ export const T = {
     leerTitel: "Der Papierkorb ist leer",
     leerText: "Fotos, die Sie in den Papierkorb legen, landen hier. Sie können sie jederzeit zurückholen.",
     frage: (n: number) => (n === 1 ? "Foto in den Papierkorb legen?" : `${n.toLocaleString("de-DE")} Fotos in den Papierkorb legen?`),
-    frageText:
-      "Die Fotos verschwinden aus „Alle Fotos“ und aus allen Alben. Im Papierkorb können Sie sie jederzeit zurückholen – dann sind sie auch wieder in ihren Alben.",
+    frageText: (n: number) =>
+      n === 1
+        ? "Das Foto verschwindet aus „Alle Fotos“ und aus allen Alben. Im Papierkorb können Sie es jederzeit zurückholen – dann ist es auch wieder in seinen Alben."
+        : "Die Fotos verschwinden aus „Alle Fotos“ und aus allen Alben. Im Papierkorb können Sie sie jederzeit zurückholen – dann sind sie auch wieder in ihren Alben.",
     hineingelegt: (n: number) =>
       n === 1 ? "1 Foto liegt jetzt im Papierkorb." : `${n.toLocaleString("de-DE")} Fotos liegen jetzt im Papierkorb.`,
     zurueckgeholt: (n: number) => (n === 1 ? "1 Foto ist wieder da." : `${n.toLocaleString("de-DE")} Fotos sind wieder da.`),

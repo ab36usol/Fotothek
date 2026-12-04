@@ -37,6 +37,8 @@ Beim ersten Start begrüßt Sie die Fotothek in drei kurzen Schritten. Klicken S
 
 Im letzten Schritt sehen Sie, in welchem Ordner Ihre Fotothek liegt. Das ist normalerweise **Bilder\Fotothek**. Dort können Sie auch gleich die Schrift größer stellen.
 
+![Begrüßung, Schritt 2: die drei Wege, Fotos hinzuzufügen](docs/bilder/02-begruessung.png)
+
 Sie können die Begrüßung später jederzeit wieder ansehen: **Einstellungen → Begrüßung noch einmal zeigen**.
 
 ## 3. Fotos hinzufügen
@@ -55,6 +57,8 @@ Es gibt drei Wege. Bei allen bleiben Ihre Originale, wo sie sind, und werden nie
 
 Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Hafen“), werden daraus Unteralben, solange das Häkchen **Unterordner als Unteralben anlegen** gesetzt ist.
 
+![Rückfrage beim Hinzufügen eines Ordners: Sollen die Fotos gleich in ein Album?](docs/bilder/03-ordner.png)
+
 **Gut zu wissen**
 
 - Oben im Fenster sehen Sie, wie weit es ist: „Fotos werden hinzugefügt … 120 von 800“.
@@ -63,6 +67,8 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 - Liegen die Fotos auf derselben Festplatte, braucht die Fotothek dafür keinen zusätzlichen Platz.
 
 ## 4. Fotos ansehen
+
+![Die Übersicht „Alle Fotos“ mit den Alben links](docs/bilder/01-uebersicht.png)
 
 - **Alle Fotos** (links) zeigt alle Fotos, nach Monaten und Tagen geordnet, die neuesten oben.
 - **Klicken** Sie auf ein Foto, um es groß zu sehen.
@@ -76,9 +82,13 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
   - **Vollbild**
 - **Schließen** oder die Taste **Esc** bringt Sie zurück zur Übersicht.
 
+![Ein Foto in der großen Ansicht mit eingeblendeten Details](docs/bilder/05-grossansicht.png)
+
 ## 5. Alben
 
 Ein Foto kann in beliebig vielen Alben sein, ohne doppelt Platz zu brauchen.
+
+![Das Album „Urlaub Ostsee“ mit seinen Unteralben „Hafen“ und „Strand“](docs/bilder/04-album.png)
 
 - **Neues Album:** Links auf **Alben** klicken, dann auf **Neues Album**. Namen eingeben, **Anlegen**.
 - **Fotos in ein Album legen:**
@@ -103,6 +113,8 @@ Mit Schlagwörtern finden Sie Fotos schnell wieder, zum Beispiel „Oma“, „G
 2. Tippen Sie das Schlagwort ein und klicken Sie auf **Hinzufügen**. Oder klicken Sie einen der **Vorschläge** an.
 3. Ein Schlagwort entfernen Sie mit dem **X** daneben. Das Foto bleibt dabei erhalten.
 
+![Das Fenster „Schlagwörter für dieses Foto“](docs/bilder/06-schlagwoerter.png)
+
 Links unter **Schlagwörter** sehen Sie alle Schlagwörter mit ihren Fotos. Dort können Sie sie auch umbenennen oder löschen.
 
 ## 8. Suchen, Filtern, Sortieren
@@ -114,6 +126,8 @@ Links unter **Schlagwörter** sehen Sie alle Schlagwörter mit ihren Fotos. Dort
   - Ihre Kamera
 - **Filtern:** Unter **Alle Fotos** auf **Filtern** klicken. Zeigt nur Fotos mit bestimmten Sternen, einer Kamera, einem Objektiv oder einer Brennweite. **Alle Filter entfernen** zeigt wieder alles.
 - **Sortieren:** Unter **Alle Fotos** auf **Sortieren** klicken. Ordnet zum Beispiel nach Aufnahmedatum oder nach dem Zeitpunkt des Hinzufügens.
+
+![Suche nach „Meer“: passende Schlagwörter und Fotos](docs/bilder/07-suche.png)
 
 ## 9. Löschen und Papierkorb
 
@@ -138,6 +152,8 @@ Klicken Sie links unten auf **Einstellungen**.
   - **Hell** zeigt dunkle Schrift auf hellem Grund.
   - **Dunkel** zeigt helle Schrift auf dunklem Grund.
 
+![Einstellungen: Schriftgröße und Farben](docs/bilder/09-einstellungen.png)
+
 ## 11. Sicherung auf USB-Stick oder Festplatte
 
 Eine Sicherung schützt Ihre Fotos, falls der Computer einmal kaputtgeht.
@@ -146,6 +162,8 @@ Eine Sicherung schützt Ihre Fotos, falls der Computer einmal kaputtgeht.
 2. Klicken Sie auf **Einstellungen → Sicherung erstellen**.
 3. Wählen Sie den USB-Stick oder die Festplatte aus und klicken Sie auf **Ordner auswählen**.
 4. Oben im Fenster sehen Sie den Fortschritt. Ziehen Sie den USB-Stick erst ab, wenn **„Die Sicherung ist fertig.“** erscheint.
+
+![Einstellungen: der Bereich „Sicherung“](docs/bilder/10-sicherung.png)
 
 Auf dem USB-Stick liegt danach der Ordner **Fotothek-Sicherung** mit allen Fotos, Alben und Schlagwörtern. Jede Kopie wird nachgeprüft.
 
