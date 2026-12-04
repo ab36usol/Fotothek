@@ -1,0 +1,212 @@
+# Anleitung zur Fotothek
+
+Die Fotothek ordnet Ihre Fotos in Alben. Sie ist einfach zu bedienen, arbeitet ganz ohne Internet und verändert Ihre Originale nie.
+
+**Inhalt**
+
+1. [Installieren](#1-installieren)
+2. [Der erste Start](#2-der-erste-start)
+3. [Fotos hinzufügen](#3-fotos-hinzufügen)
+4. [Fotos ansehen](#4-fotos-ansehen)
+5. [Alben](#5-alben)
+6. [Lieblingsfotos mit Herz](#6-lieblingsfotos-mit-herz)
+7. [Schlagwörter](#7-schlagwörter)
+8. [Suchen, Filtern, Sortieren](#8-suchen-filtern-sortieren)
+9. [Löschen und Papierkorb](#9-löschen-und-papierkorb)
+10. [Einstellungen: Schrift und Farben](#10-einstellungen-schrift-und-farben)
+11. [Sicherung auf USB-Stick oder Festplatte](#11-sicherung-auf-usb-stick-oder-festplatte)
+12. [Speicherort ändern und Sicherung zurückholen](#12-speicherort-ändern-und-sicherung-zurückholen)
+13. [Die Fotothek entfernen](#13-die-fotothek-entfernen)
+14. [Tastatur](#14-tastatur)
+15. [Wenn etwas nicht klappt](#15-wenn-etwas-nicht-klappt)
+
+---
+
+## 1. Installieren
+
+1. Doppelklicken Sie auf die Datei **Fotothek_…_x64-setup.exe**.
+2. Möglicherweise erscheint ein blaues Fenster **„Der Computer wurde durch Windows geschützt“**. Windows zeigt das bei Programmen, die es noch nicht kennt. Klicken Sie auf **Weitere Informationen** und dann auf **Trotzdem ausführen**.
+3. Klicken Sie auf **Weiter** und **Installieren**. Sie brauchen dafür **keine** Administratorrechte.
+4. Am Ende ist **Verknüpfung auf dem Desktop anlegen** schon angehakt. Klicken Sie auf **Fertig stellen**.
+
+Die Fotothek finden Sie danach auf dem Desktop und im Startmenü.
+
+## 2. Der erste Start
+
+Beim ersten Start begrüßt Sie die Fotothek in drei kurzen Schritten. Klicken Sie jeweils auf **Weiter**, am Ende auf **Los geht's**.
+
+Im letzten Schritt sehen Sie, in welchem Ordner Ihre Fotothek liegt. Das ist normalerweise **Bilder\Fotothek**. Dort können Sie auch gleich die Schrift größer stellen.
+
+Sie können die Begrüßung später jederzeit wieder ansehen: **Einstellungen → Begrüßung noch einmal zeigen**.
+
+## 3. Fotos hinzufügen
+
+Es gibt drei Wege. Bei allen bleiben Ihre Originale, wo sie sind, und werden nie verändert.
+
+- **Fotos hinzufügen:** Klicken Sie oben auf **Fotos hinzufügen** und wählen Sie einzelne Fotos aus. Mehrere wählen Sie mit gedrückter **Strg**-Taste.
+- **Ordner hinzufügen:** Klicken Sie auf **Ordner hinzufügen** und wählen Sie einen ganzen Ordner, zum Beispiel auf dem USB-Stick. Unterordner werden mitgenommen.
+- **Hineinziehen:** Ziehen Sie Fotos oder Ordner mit der Maus in das Fenster der Fotothek und lassen Sie sie los.
+
+**Beim Hinzufügen eines Ordners** fragt die Fotothek: **„Sollen die Fotos gleich in ein Album?“**
+
+- **Ja, in ein neues Album** (vorgewählt): Das Album bekommt den Namen des Ordners. Sie können ihn noch ändern.
+- **Ja, in ein vorhandenes Album:** Wählen Sie das Album aus der Liste.
+- **Nein, nur hinzufügen:** Die Fotos erscheinen nur unter **Alle Fotos**.
+
+Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Hafen“), werden daraus Unteralben, solange das Häkchen **Unterordner als Unteralben anlegen** gesetzt ist.
+
+**Gut zu wissen**
+
+- Oben im Fenster sehen Sie, wie weit es ist: „Fotos werden hinzugefügt … 120 von 800“.
+- Fotos, die schon in der Fotothek sind, werden nicht doppelt aufgenommen. Sie sehen dann zum Beispiel: „3 Fotos waren schon vorhanden.“
+- Die Fotothek öffnet Fotos im Format JPG, PNG, WebP und GIF. Fotos vom iPhone (HEIC) werden übersprungen. Darauf weist die Fotothek dann hin.
+- Liegen die Fotos auf derselben Festplatte, braucht die Fotothek dafür keinen zusätzlichen Platz.
+
+## 4. Fotos ansehen
+
+- **Alle Fotos** (links) zeigt alle Fotos, nach Monaten und Tagen geordnet, die neuesten oben.
+- **Klicken** Sie auf ein Foto, um es groß zu sehen.
+- In der großen Ansicht blättern Sie mit **Vorheriges** / **Nächstes** oder mit den **Pfeiltasten**.
+- Unten finden Sie die Knöpfe:
+  - **Herz:** Lieblingsfoto markieren
+  - **Schlagwörter**
+  - **Zu Album hinzufügen**
+  - **In den Papierkorb**
+  - **Details:** Datum, Kamera, Ort und vieles mehr
+  - **Vollbild**
+- **Schließen** oder die Taste **Esc** bringt Sie zurück zur Übersicht.
+
+## 5. Alben
+
+Ein Foto kann in beliebig vielen Alben sein, ohne doppelt Platz zu brauchen.
+
+- **Neues Album:** Links auf **Alben** klicken, dann auf **Neues Album**. Namen eingeben, **Anlegen**.
+- **Fotos in ein Album legen:**
+  - **Ein einzelnes Foto:** Öffnen Sie das Foto und klicken Sie auf **Zu Album hinzufügen**.
+  - **Mehrere Fotos auf einmal:** Klicken Sie auf **Auswählen**, klicken Sie die gewünschten Fotos an und dann auf **Zu Album hinzufügen**.
+  - **Aus dem geöffneten Album heraus:** Klicken Sie auf **Fotos hinzufügen** und wählen Sie Fotos aus Ihrer Fotothek.
+- **Unteralben:** Öffnen Sie ein Album und klicken Sie auf **Neues Unteralbum**. Mit **Verschieben** legen Sie ein Album in ein anderes. Sie können Alben auch links in der Liste mit der Maus auf ein anderes Album ziehen.
+- **Reihenfolge:** **Sortieren** ordnet nach Aufnahmedatum, Name und mehr. Mit **Reihenfolge ändern** ziehen Sie Fotos selbst an die gewünschte Stelle.
+- **Titelbild:** Öffnen Sie ein Foto im Album und klicken Sie auf **Als Titelbild**.
+- **Aus dem Album entfernen** nimmt ein Foto nur aus dem Album. Es bleibt unter **Alle Fotos** erhalten.
+- **Album löschen** löscht nur das Album, nie die Fotos darin.
+
+## 6. Lieblingsfotos mit Herz
+
+Klicken Sie auf das **Herz** an einem Foto, in der Übersicht oder in der großen Ansicht. Alle Herz-Fotos finden Sie links unter **Favoriten**. Ein zweiter Klick nimmt das Herz wieder weg.
+
+## 7. Schlagwörter
+
+Mit Schlagwörtern finden Sie Fotos schnell wieder, zum Beispiel „Oma“, „Geburtstag“ oder „Strand“.
+
+1. Öffnen Sie ein Foto und klicken Sie auf **Schlagwörter**. Für viele Fotos auf einmal: erst **Auswählen**, dann **Schlagwörter**.
+2. Tippen Sie das Schlagwort ein und klicken Sie auf **Hinzufügen**. Oder klicken Sie einen der **Vorschläge** an.
+3. Ein Schlagwort entfernen Sie mit dem **X** daneben. Das Foto bleibt dabei erhalten.
+
+Links unter **Schlagwörter** sehen Sie alle Schlagwörter mit ihren Fotos. Dort können Sie sie auch umbenennen oder löschen.
+
+## 8. Suchen, Filtern, Sortieren
+
+- **Suchen:** Tippen Sie links oben in das Feld **Suchen …**. Sie finden Fotos über:
+  - den Namen eines Albums
+  - ein Schlagwort
+  - einen Monat („Juli 2025“) oder ein Jahr („2025“)
+  - Ihre Kamera
+- **Filtern:** Unter **Alle Fotos** auf **Filtern** klicken. Zeigt nur Fotos mit bestimmten Sternen, einer Kamera, einem Objektiv oder einer Brennweite. **Alle Filter entfernen** zeigt wieder alles.
+- **Sortieren:** Unter **Alle Fotos** auf **Sortieren** klicken. Ordnet zum Beispiel nach Aufnahmedatum oder nach dem Zeitpunkt des Hinzufügens.
+
+## 9. Löschen und Papierkorb
+
+1. Öffnen Sie ein Foto und klicken Sie auf **In den Papierkorb**. Für mehrere Fotos: **Auswählen**, Fotos anklicken, **In den Papierkorb**.
+2. Die Fotothek fragt noch einmal nach. Nach dem Löschen können Sie es einige Sekunden lang mit **Rückgängig** ungeschehen machen.
+3. Fotos im Papierkorb sind überall ausgeblendet, auch in den Alben.
+
+Im **Papierkorb** (links unten) können Sie:
+
+- **Zurückholen:** Das Foto ist wieder da, auch in seinen Alben.
+- **Endgültig löschen** oder **Papierkorb leeren:** Das Foto wird aus der Fotothek gelöscht. Das lässt sich nicht rückgängig machen.
+
+Ihre Originale, zum Beispiel auf dem USB-Stick oder im Bilder-Ordner, werden dabei **nie** gelöscht.
+
+## 10. Einstellungen: Schrift und Farben
+
+Klicken Sie links unten auf **Einstellungen**.
+
+- **Schriftgröße:** Normal, Groß oder Sehr groß. Die Änderung gilt sofort.
+- **Farben:**
+  - **Wie Windows** folgt Ihrer Windows-Einstellung.
+  - **Hell** zeigt dunkle Schrift auf hellem Grund.
+  - **Dunkel** zeigt helle Schrift auf dunklem Grund.
+
+## 11. Sicherung auf USB-Stick oder Festplatte
+
+Eine Sicherung schützt Ihre Fotos, falls der Computer einmal kaputtgeht.
+
+1. Stecken Sie einen USB-Stick oder eine externe Festplatte an.
+2. Klicken Sie auf **Einstellungen → Sicherung erstellen**.
+3. Wählen Sie den USB-Stick oder die Festplatte aus und klicken Sie auf **Ordner auswählen**.
+4. Oben im Fenster sehen Sie den Fortschritt. Ziehen Sie den USB-Stick erst ab, wenn **„Die Sicherung ist fertig.“** erscheint.
+
+Auf dem USB-Stick liegt danach der Ordner **Fotothek-Sicherung** mit allen Fotos, Alben und Schlagwörtern. Jede Kopie wird nachgeprüft.
+
+**Beim nächsten Mal** werden nur die neuen Fotos dazukopiert. Das geht schnell. In den Einstellungen sehen Sie, wann Sie zuletzt gesichert haben.
+
+In der Sicherung wird nie etwas gelöscht. Auch Fotos, die Sie in der Fotothek gelöscht haben, bleiben dort erhalten.
+
+**Tipp:** Sichern Sie regelmäßig, zum Beispiel einmal im Monat oder nach jedem Urlaub.
+
+## 12. Speicherort ändern und Sicherung zurückholen
+
+Unter **Einstellungen → Speicherort der Fotos** sehen Sie, wo Ihre Fotothek liegt.
+
+**Fotos an einen anderen Ort bringen**, zum Beispiel auf eine größere Festplatte:
+
+1. Klicken Sie auf **Anderen Ort wählen**.
+2. Wählen Sie einen leeren Ordner oder ein ganzes Laufwerk. Bei einem Laufwerk legt die Fotothek darauf den Ordner „Fotothek“ an.
+3. Klicken Sie auf **Umziehen** und warten Sie. Schalten Sie den Computer währenddessen nicht aus.
+4. Klicken Sie auf **Jetzt neu starten**.
+
+Der bisherige Ordner bleibt zur Sicherheit unverändert erhalten.
+
+**Sicherung zurückholen**, zum Beispiel auf einem neuen Computer:
+
+1. Installieren Sie die Fotothek und stecken Sie den USB-Stick mit der Sicherung an.
+2. Klicken Sie auf **Einstellungen → Anderen Ort wählen** und wählen Sie den Ordner **Fotothek-Sicherung** auf dem USB-Stick.
+3. Die Fotothek erkennt die Sicherung und fragt: **„Diese Fotothek öffnen?“** Klicken Sie auf **Öffnen** und dann auf **Jetzt neu starten**.
+
+Jetzt sehen Sie Ihre Fotos wieder. Damit sie nicht auf dem USB-Stick bleiben, holen Sie sie danach auf den Computer: **Anderen Ort wählen**, einen leeren Ordner auf dem Computer wählen, **Umziehen**.
+
+## 13. Die Fotothek entfernen
+
+1. Öffnen Sie die Windows-Einstellungen (Windows-Taste, dann **Einstellungen**) und dort **Apps** (Windows 11: **Apps → Installierte Apps**, Windows 10: **Apps → Apps & Features**).
+2. Suchen Sie **Fotothek** und klicken Sie auf **Deinstallieren**.
+3. Das Kästchen **„Auch die Einstellungen der Fotothek löschen“** können Sie anhaken oder nicht.
+
+**Ihre Fotos bleiben in jedem Fall erhalten**, ebenso der Ordner **Bilder\Fotothek**. Wenn Sie die Fotothek später wieder installieren, ist alles noch da.
+
+## 14. Tastatur
+
+Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
+
+| Taste | Wirkung |
+|---|---|
+| **Tab** | zum nächsten Knopf (der gewählte Knopf hat einen orangefarbenen Rahmen) |
+| **Enter** | Knopf drücken, Foto öffnen |
+| **Pfeiltasten** | in der Übersicht von Foto zu Foto, in der großen Ansicht blättern |
+| **Esc** | Fenster schließen, zurück zur Übersicht |
+| **Entf** | Foto in den Papierkorb legen (in einem Album: aus dem Album nehmen) |
+| **H** | Herz setzen oder wegnehmen (große Ansicht) |
+| **I** | Details ein- und ausblenden (große Ansicht) |
+| **F** | Vollbild (große Ansicht) |
+| **Strg + F** | Suchen |
+| **Strg + A** | alle auswählen (beim Auswählen) |
+
+## 15. Wenn etwas nicht klappt
+
+- **„Dieses Bild konnte nicht geöffnet werden.“**: Die Datei ist vermutlich beschädigt. Versuchen Sie, das Foto noch einmal vom Original hinzuzufügen.
+- **Fotos werden übersprungen:** Fotos vom iPhone (HEIC) kann die Fotothek noch nicht öffnen. Am iPhone können Sie unter **Einstellungen → Kamera → Formate** die Einstellung **Maximale Kompatibilität** wählen. Dann speichert es Fotos als JPG.
+- **„Auf dem gewählten Laufwerk ist nicht genug Platz.“**: Nehmen Sie für die Sicherung einen größeren USB-Stick oder eine größere Festplatte.
+- **Die Fotothek startet nicht:** Führen Sie die Windows-Updates aus und starten Sie den Computer neu. Die Fotothek braucht einen Bestandteil von Windows (Microsoft Edge WebView2), der über die Windows-Updates kommt.
+- **Etwas anderes?** Die Fotothek schreibt technische Notizen in eine Protokolldatei. Wer Ihnen hilft, findet sie unter `%LOCALAPPDATA%\de.fotothek.app\logs\protokoll.txt`. Die Datei bleibt auf Ihrem Computer.
+
+Mehr zum Schutz Ihrer Fotos steht in [DATENSCHUTZ.md](DATENSCHUTZ.md).
