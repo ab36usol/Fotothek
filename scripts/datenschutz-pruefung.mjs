@@ -8,6 +8,7 @@
 //   E) keine Netzwerk-/Analyse-Pakete im Frontend
 //   F) keine externen Adressen und keine Netzwerk-Aufrufe im Frontend-Quelltext
 //   G) keine externen Adressen in der fertig gebauten Oberfläche (dist/), falls vorhanden
+//   H) Installationsprogramm: ohne Adminrechte, kein Download, Prüfung läuft beim Bauen mit
 // Aufruf: npm run pruefen:datenschutz      (Ergebnis 0 = alles in Ordnung)
 
 import { execFileSync } from "node:child_process";
@@ -233,6 +234,21 @@ pruefung("G) Keine externen Adressen in der fertig gebauten Oberfläche (dist/)"
   const schriften = dateien(dist, [".woff2", ".woff", ".ttf"]);
   if (schriften.length === 0) probleme.push("keine lokal mitgelieferte Schrift in dist/ gefunden");
   else hinweise.push(`${schriften.length} Schriftdateien lokal mitgeliefert`);
+});
+
+pruefung("H) Installationsprogramm: ohne Adminrechte, lädt nichts herunter, Prüfung beim Bauen", (probleme) => {
+  const conf = JSON.parse(readFileSync(join(TAURI, "tauri.conf.json"), "utf8"));
+  const nsis = conf.bundle?.windows?.nsis ?? {};
+  if (nsis.installMode !== "currentUser") probleme.push(`installMode ist nicht currentUser (${nsis.installMode})`);
+  if (!/pruefen:datenschutz/.test(conf.build?.beforeBuildCommand ?? "")) {
+    probleme.push("beforeBuildCommand führt die Datenschutz-Prüfung nicht aus");
+  }
+  // Eigene Installer-Dateien dürfen keine Download-Erweiterungen oder Adressen enthalten
+  for (const d of dateien(join(TAURI, "windows"), [".nsh", ".nsi"])) {
+    const text = readFileSync(d, "utf8");
+    if (/\b(inetc|nsisdl)\b/i.test(text)) probleme.push(`${rel(d)}: Download-Erweiterung`);
+    for (const a of externeAdressen(text, [])) probleme.push(`${rel(d)}: externe Adresse ${a}`);
+  }
 });
 
 zeile("");
