@@ -335,7 +335,7 @@ if (args.includes("--pruefen")) {
   console.log("Paket:", meta.fotothek?.name, "| Stand", meta.fotothek?.stand, "| Zoom", paket.h.minZoom, "–", paket.h.maxZoom);
   const ids = [];
   const features = gegend(meta.fotothek.name);
-  for (let z = paket.h.minZoom; z <= paket.h.maxZoom; z++) ids.push(...kacheln(features, z));
+  for (let z = paket.h.minZoom; z <= paket.h.maxZoom; z++) for (const id of kacheln(features, z)) ids.push(id);
   ids.sort((a, b) => a - b);
   const alle = await paket.suchen(ids);
   if (alle.length !== ids.length) fehler(`Es fehlen Kacheln: ${ids.length - alle.length}`);
@@ -368,7 +368,7 @@ console.log(`Quelle: Protomaps ${qMeta.version ?? "?"}, Zoom ${quelle.h.minZoom}
 
 // 1. Welche Kacheln?
 const ids = [];
-for (let z = MIN_ZOOM; z <= Math.min(MAX_ZOOM, quelle.h.maxZoom); z++) ids.push(...kacheln(features, z));
+for (let z = MIN_ZOOM; z <= Math.min(MAX_ZOOM, quelle.h.maxZoom); z++) for (const id of kacheln(features, z)) ids.push(id);
 ids.sort((a, b) => a - b);
 const gefunden = await quelle.suchen(ids);
 console.log(`${NAME}: ${gefunden.length} Kacheln (Zoom ${MIN_ZOOM}–${MAX_ZOOM}), Verzeichnis geladen (${(geladen / 1e6).toFixed(1)} MB)`);

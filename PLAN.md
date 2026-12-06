@@ -174,8 +174,8 @@ eigene Dateien („Kartenpakete“, PMTiles mit OpenStreetMap-Vektorkacheln, Stu
 Geschäfte), die man hinzufügt. Pakete liegen nicht im Git-Projekt, sondern werden getrennt angeboten (z. B. GitHub-Release).
 Gewünschte Gegenden: **ganz Deutschland**, Österreich, Norditalien, Kroatien. Ablage der erzeugten Pakete beim Nutzer:
 `D:\Bilder\Fotothek\Fotothek Karten\`.
-- [ ] D0 Weniger Platz beim Entwickeln (weniger Fehlersuch-Angaben im Bau).
-- [ ] D1 Werkzeug `scripts/kartenpaket.mjs` (nur Entwickler, holt einmalig die Gegend aus der Protomaps-Karte, lässt Häuser/
+- [x] D0 Weniger Platz beim Entwickeln (weniger Fehlersuch-Angaben im Bau).
+- [x] D1 Werkzeug `scripts/kartenpaket.mjs` (nur Entwickler, holt einmalig die Gegend aus der Protomaps-Karte, lässt Häuser/
       Geschäfte weg, schneidet nach Landes-/Regionsgrenzen zu, schreibt Name, Gebiet, Stand, Lizenz ins Paket).
 - [ ] D2 Fotothek liest Pakete (Rust, ohne Netzwerk-Bibliothek), Kartenstil für Straßen/Namen/Wald/Wasser/Bahn hell+dunkel,
       keine doppelten Ortsnamen, Tests mit winzigem Testpaket.
