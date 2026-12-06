@@ -13,6 +13,20 @@ function unteralbenAnzahl(n: number): string {
   return n === 1 ? "1 Unteralbum" : `${n.toLocaleString("de-DE")} Unteralben`;
 }
 
+const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+/** 2129881205 → „2,1 GB“, 97000000 → „97 MB“ */
+function groesseText(bytes: number): string {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toLocaleString("de-DE", { maximumFractionDigits: 1 })} GB`;
+  return `${Math.max(1, Math.round(bytes / 1e6)).toLocaleString("de-DE")} MB`;
+}
+
+/** „2026-12-06“ → „Dezember 2026“ */
+function standText(stand: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(stand);
+  return m ? `${MONATE[Number(m[2]) - 1] ?? ""} ${m[1]}`.trim() : stand;
+}
+
 export const T = {
   programmName: "Fotothek",
 
@@ -189,6 +203,44 @@ export const T = {
     hilfe: "Hilfe",
     begruessungZeigen: "Begrüßung noch einmal zeigen",
     probe: "Aa",
+  },
+
+  detailkarten: {
+    titel: "Detailkarten",
+    text: "Mit einer Detailkarte zeigt die Karte in dieser Gegend jede Straße mit Namen, Ortsteile, Wälder und Seen. Detailkarten sind Dateien, die Sie hier hinzufügen – die Fotothek lädt nichts aus dem Internet.",
+    keine: "Noch keine Detailkarte vorhanden. Ohne Detailkarte zeigt die Karte Länder, Regionen, Städte und große Straßen.",
+    hinzufuegen: "Karte hinzufügen",
+    waehlen: "Detailkarte auswählen",
+    filter: "Detailkarten",
+    entfernen: "Entfernen",
+    entfernenName: (n: string) => `Detailkarte ${n} entfernen`,
+    angaben: (bytes: number, stand: string) => `${groesseText(bytes)} · Stand ${standText(stand)}`,
+    groesse: (bytes: number) => groesseText(bytes),
+    laeuft: "Die Karte wird übernommen … Bei großen Karten dauert das einen Moment.",
+    hinzugefuegt: (n: string[]) =>
+      n.length === 1 ? `Die Detailkarte „${n[0]}“ ist jetzt da.` : `${n.length} Detailkarten sind jetzt da: ${n.join(", ")}.`,
+    ersetzt: (n: string[]) =>
+      n.length === 1 ? `Die Detailkarte „${n[0]}“ wurde durch die neuere ersetzt.` : `${n.length} Detailkarten wurden durch neuere ersetzt.`,
+    schonDa: (n: string[]) =>
+      n.length === 1 ? `Die Detailkarte „${n[0]}“ ist schon vorhanden.` : `${n.length} Detailkarten sind schon vorhanden.`,
+    unpassend: (n: string[]) =>
+      n.length === 1
+        ? `„${n[0]}“ ist keine Karte für die Fotothek. Detailkarten für die Fotothek enden auf „.pmtiles“.`
+        : `${n.length} Dateien sind keine Karten für die Fotothek.`,
+    frage: (n: string) => `Detailkarte „${n}“ entfernen?`,
+    frageText: "In dieser Gegend zeigt die Karte dann wieder nur die Übersicht. Die Karte kommt unter „Entfernte Karten“ – dort können Sie sie zurückholen.",
+    entfernt: (n: string) => `Die Detailkarte „${n}“ wurde entfernt.`,
+    zurueck: (n: string) => `Die Detailkarte „${n}“ ist wieder da.`,
+    entfernteTitel: "Entfernte Karten",
+    entfernteText: "Diese Karten werden nicht mehr angezeigt, belegen aber noch Platz auf der Festplatte.",
+    zurueckholen: "Zurückholen",
+    zurueckholenName: (n: string) => `Detailkarte ${n} zurückholen`,
+    loeschen: "Endgültig löschen",
+    loeschenName: (n: string) => `Detailkarte ${n} endgültig löschen`,
+    loeschenFrage: (n: string) => `Detailkarte „${n}“ endgültig löschen?`,
+    loeschenText: "Das lässt sich nicht rückgängig machen. Wenn Sie die Karte später wieder möchten, brauchen Sie die Datei noch einmal.",
+    geloescht: (n: string) => `Die Detailkarte „${n}“ wurde gelöscht.`,
+    nameVorhanden: (n: string) => `Es gibt schon eine Detailkarte „${n}“. Entfernen Sie zuerst diese, dann können Sie die andere zurückholen.`,
   },
 
   speicherort: {

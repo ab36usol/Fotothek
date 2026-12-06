@@ -157,6 +157,19 @@ export interface KartenPaket {
   gebiet: { type: "MultiPolygon"; coordinates: number[][][][] };
 }
 
+export interface KartenUebernahme {
+  hinzugefuegt: string[];
+  ersetzt: string[];
+  schon_da: string[];
+  unpassend: string[];
+}
+
+export interface EntfernteKarte {
+  datei: string;
+  name: string;
+  bytes: number;
+}
+
 export interface KartenDaten {
   fotos: KartenFoto[];
   orte: Record<string, { name: string; b: number; l: number }>;
@@ -436,6 +449,11 @@ export const api = {
   kalender: () => invoke<KalenderTag[]>("kalender"),
   karte: () => invoke<KartenDaten>("karte"),
   kartenpakete: () => invoke<KartenPaket[]>("kartenpakete"),
+  kartenpaketeHinzufuegen: (pfade: string[]) => invoke<KartenUebernahme>("kartenpakete_hinzufuegen", { pfade }),
+  kartenpaketEntfernen: (datei: string) => invoke<string>("kartenpaket_entfernen", { datei }),
+  kartenpaketZurueckholen: (datei: string) => invoke<void>("kartenpaket_zurueckholen", { datei }),
+  kartenpaketeEntfernt: () => invoke<EntfernteKarte[]>("kartenpakete_entfernt"),
+  kartenpaketLoeschen: (datei: string) => invoke<void>("kartenpaket_loeschen", { datei }),
   filterAuswahl: () => invoke<FilterAuswahl>("filter_auswahl"),
   alleSortierung: () => invoke<AlleSortierung>("alle_sortierung"),
   alleSortierungSetzen: (sortierung: AlleSortierung) => invoke<void>("alle_sortierung_setzen", { sortierung }),

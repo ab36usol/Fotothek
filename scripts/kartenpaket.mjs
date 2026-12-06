@@ -9,7 +9,7 @@
 // Aufruf:
 //   node scripts/kartenpaket.mjs <Gegend> --quelle <Adresse der .pmtiles> --ziel <Ordner> [--maxzoom 14]
 //   node scripts/kartenpaket.mjs --pruefen <paket.pmtiles> --quelle <Adresse>   (Stichprobe gegen die Quelle)
-// Gegenden: Deutschland, Bayern, Österreich, Kroatien, Norditalien
+// Gegenden: Deutschland, Bayern, Österreich, Kroatien, Norditalien, Toskana
 //
 // Paket = PMTiles v3 mit Vektorkacheln; Häuser und Geschäfte („buildings“, „pois“) weggelassen; in den Metadaten unter
 // „fotothek“: Art, Version, Name, Gebiet (Umriss), Stand, Stufe.
@@ -161,8 +161,9 @@ function gegend(name) {
     Kroatien: () => land("HRV"),
     Bayern: () => prov().filter((p) => p.properties.iso_3166_2 === "DE-BY"),
     Norditalien: () => prov().filter((p) => p.properties.adm0_a3 === "ITA" && NORDITALIEN.includes(p.properties.region)),
+    Toskana: () => prov().filter((p) => p.properties.adm0_a3 === "ITA" && p.properties.region === "Toscana"),
   }[name];
-  if (!f) fehler(`Unbekannte Gegend „${name}“. Möglich: Deutschland, Bayern, Österreich, Kroatien, Norditalien`);
+  if (!f) fehler(`Unbekannte Gegend „${name}“. Möglich: Deutschland, Bayern, Österreich, Kroatien, Norditalien, Toskana`);
   return f();
 }
 const ringe = (f) => (f.geometry.type === "Polygon" ? f.geometry.coordinates : f.geometry.coordinates.flat());

@@ -119,7 +119,17 @@ Links unter **Karte** sehen Sie eine Weltkarte mit Ihren Fotos. Die Karte ist im
   - Der Knopf **Fotos** zeigt gleich alle Fotos dieses Landes, dieser Region oder dieses Ortes.
   - Mit **×** schließen Sie die Liste, mit dem Knopf **Ortsliste** rechts oben holen Sie sie wieder.
 
-Die Karte zeigt Länder, Regionen, Städte, Seen, Flüsse und große Straßen, aber keine kleinen Straßen oder Häuser.
+Die Karte zeigt Länder, Regionen, Städte, Seen, Flüsse und große Straßen. Kleine Straßen gibt es nur mit einer **Detailkarte**.
+
+#### Detailkarten (jede Straße mit Namen)
+
+Für Gegenden, in denen Sie oft fotografieren, gibt es **Detailkarten**, zum Beispiel „Deutschland“, „Österreich“ oder „Toskana“. Damit zeigt die Karte beim Hineinzoomen Ortsteile, Wälder, Seen, Bahnlinien und **jede Straße mit Namen**. Häuser und Geschäfte sind nicht dabei.
+
+- Eine Detailkarte ist eine Datei mit der Endung **.pmtiles**. Die Fotothek lädt sie nie selbst aus dem Internet – Sie bekommen die Datei zum Beispiel auf einem USB-Stick oder als Download und fügen sie hinzu.
+- **Hinzufügen:** **Einstellungen** → **Detailkarten** → **Karte hinzufügen** und die Datei auswählen. Oder die Datei einfach ins Fenster der Fotothek ziehen. Liegt die Datei auf derselben Festplatte wie Ihre Fotos, braucht sie keinen zusätzlichen Platz.
+- Eine neuere Fassung derselben Gegend ersetzt die ältere automatisch.
+- **Entfernen:** In der Liste auf **Entfernen** klicken. Die Karte kommt unter **Entfernte Karten**; dort können Sie sie **zurückholen** oder **endgültig löschen**. Gleich nach dem Entfernen erscheint unten außerdem einige Sekunden lang **Rückgängig**.
+- Detailkarten sind ziemlich groß (Deutschland etwa 2 GB). Bei der **Sicherung** werden sie deshalb nicht mitkopiert – Sie können sie ja jederzeit wieder hinzufügen. Beim **Umzug** an einen anderen Speicherort kommen sie mit.
 
 **Der Ort steht auch an anderen Stellen:** In der großen Ansicht steht unten zum Beispiel „Lucca, Toskana, Italien“, ebenso in den Details. Und im **Suchfeld** finden Sie Fotos über den Ort, die Region oder das Land („Toskana“, „Kroatien“).
 

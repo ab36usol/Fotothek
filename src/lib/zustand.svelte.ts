@@ -12,6 +12,8 @@ import {
   type HinzufuegenErgebnis,
   type KalenderTag,
   type KartenDaten,
+  type KartenPaket,
+  type EntfernteKarte,
   type OrdnerAlben,
   type OrdnerInfo,
   type Schlagwort,
@@ -180,6 +182,13 @@ class Zustand {
   /** Begrüßung (beim ersten Start oder aus den Einstellungen) */
   begruessung = $state(false);
   einstellungen = $state<EinstellungenInfo | null>(null);
+  /** Detailkarten (Einstellungen) */
+  kartenPakete = $state<KartenPaket[]>([]);
+  kartenEntfernt = $state<EntfernteKarte[]>([]);
+  /** Eine Karte wird gerade übernommen */
+  kartenArbeit = $state(false);
+  /** Zählt bei jeder Änderung der Detailkarten hoch (die Karte zeichnet sich dann neu) */
+  kartenStand = $state(0);
 
   // ---- Schlagwörter, Favoriten, Suche, Filter ----
   schlagwoerter = $state<Schlagwort[]>([]);
@@ -473,6 +482,95 @@ class Zustand {
     } catch (e) {
       console.error(e);
     }
+  }
+
+  // ---------------------------------------------------------------- Detailkarten
+
+  async detailkartenLaden() {
+    try {
+      [this.kartenPakete, this.kartenEntfernt] = await Promise.all([api.kartenpakete(), api.kartenpaketeEntfernt()]);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  private async detailkartenGeaendert() {
+    await this.detailkartenLaden();
+    this.kartenStand++;
+  }
+
+  /** Karten-Dateien übernehmen (Knopf oder ins Fenster gezogen) */
+  async kartenHinzufuegen(pfade: string[]) {
+    if (pfade.length === 0) return;
+    if (this.kartenArbeit) {
+      this.melden([T.detailkarten.laeuft], "info", 5000);
+      return;
+    }
+    this.kartenArbeit = true;
+    try {
+      const e = await api.kartenpaketeHinzufuegen(pfade);
+      await this.detailkartenGeaendert();
+      const zeilen: string[] = [];
+      if (e.hinzugefuegt.length) zeilen.push(T.detailkarten.hinzugefuegt(e.hinzugefuegt));
+      if (e.ersetzt.length) zeilen.push(T.detailkarten.ersetzt(e.ersetzt));
+      if (e.schon_da.length) zeilen.push(T.detailkarten.schonDa(e.schon_da));
+      if (e.unpassend.length) zeilen.push(T.detailkarten.unpassend(e.unpassend));
+      const gut = e.hinzugefuegt.length + e.ersetzt.length > 0;
+      this.melden(zeilen, e.unpassend.length ? "warnung" : gut ? "erfolg" : "info", e.unpassend.length ? 0 : 8000);
+    } catch (e) {
+      this.melden([this.ortFehler(e)], "warnung", 0);
+    } finally {
+      this.kartenArbeit = false;
+    }
+  }
+
+  async karteEntfernen(p: KartenPaket) {
+    const ja = await this.fragen({
+      titel: T.detailkarten.frage(p.name),
+      text: T.detailkarten.frageText,
+      ja: T.detailkarten.entfernen,
+      symbol: "entfernen",
+    });
+    if (!ja) return;
+    let imPapierkorb: string;
+    try {
+      imPapierkorb = await api.kartenpaketEntfernen(p.datei);
+    } catch (e) {
+      return this.fehlerMelden(e);
+    }
+    await this.detailkartenGeaendert();
+    this.melden([T.detailkarten.entfernt(p.name)], "info", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: () => this.karteZurueckholen({ datei: imPapierkorb, name: p.name, bytes: p.bytes }),
+    });
+  }
+
+  async karteZurueckholen(k: EntfernteKarte) {
+    try {
+      await api.kartenpaketZurueckholen(k.datei);
+    } catch (e) {
+      if (kennung(e) === "name_vorhanden") return this.melden([T.detailkarten.nameVorhanden(k.name)], "info", 0);
+      return this.fehlerMelden(e);
+    }
+    await this.detailkartenGeaendert();
+    this.melden([T.detailkarten.zurueck(k.name)], "erfolg");
+  }
+
+  async karteLoeschen(k: EntfernteKarte) {
+    const ja = await this.fragen({
+      titel: T.detailkarten.loeschenFrage(k.name),
+      text: T.detailkarten.loeschenText,
+      ja: T.detailkarten.loeschen,
+      symbol: "loeschen",
+    });
+    if (!ja) return;
+    try {
+      await api.kartenpaketLoeschen(k.datei);
+    } catch (e) {
+      return this.fehlerMelden(e);
+    }
+    await this.detailkartenLaden();
+    this.melden([T.detailkarten.geloescht(k.name)], "info");
   }
 
   /** Verständlicher Text zu Fehlern beim Sichern und Umziehen */

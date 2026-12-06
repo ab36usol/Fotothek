@@ -179,6 +179,113 @@ fn ordner_der_bibliothek_einlesen() {
     assert!(k.paket(2).is_none());
 }
 
+/// Ein kleines Paket mit Namen und Stand als Datei
+fn paket_datei(pfad: &std::path::Path, name: &str, stand: &str, inhalt: &[u8]) {
+    let mut m = meta(name);
+    m["fotothek"]["stand"] = serde_json::json!(stand);
+    let k = gz(inhalt);
+    let wurzel = verzeichnis(&[(0, 1, 0, k.len() as u64)]);
+    std::fs::write(pfad, paket_bytes(wurzel, Vec::new(), &m, k)).unwrap();
+}
+
+fn namen(k: &Kartenpakete) -> Vec<String> {
+    k.liste().into_iter().map(|p| p.name).collect()
+}
+
+#[test]
+fn hinzufuegen_ersetzen_entfernen_zurueckholen() {
+    let bib = tempfile::tempdir().unwrap();
+    let woanders = tempfile::tempdir().unwrap();
+    let k = Kartenpakete::default();
+    k.laden(bib.path());
+
+    let kroatien = woanders.path().join("kroatien-download.pmtiles");
+    paket_datei(&kroatien, "Kroatien", "2026-12-06", b"alt");
+    let foto = woanders.path().join("urlaub.pmtiles");
+    std::fs::write(&foto, b"kein Paket").unwrap();
+
+    // Als Kopie (Verknüpfen aus) – Datei heißt dann nach der Gegend
+    let e = k.hinzufuegen(bib.path(), &[kroatien.clone(), foto.clone()], false).unwrap();
+    assert_eq!(e.hinzugefuegt, ["Kroatien"]);
+    assert_eq!(e.unpassend, ["urlaub.pmtiles"]);
+    assert_eq!(namen(&k), ["Kroatien"]);
+    let ziel = bib.path().join(ORDNER).join("Kroatien.pmtiles");
+    assert_eq!(std::fs::read(&ziel).unwrap(), std::fs::read(&kroatien).unwrap());
+    assert!(kroatien.is_file(), "die ausgewählte Datei bleibt erhalten");
+
+    // Noch einmal dieselbe → schon da
+    let e = k.hinzufuegen(bib.path(), std::slice::from_ref(&kroatien), true).unwrap();
+    assert_eq!(e.schon_da, ["Kroatien"]);
+
+    // Neuere Fassung → ersetzt (als Verknüpfung, wenn möglich)
+    let neu = woanders.path().join("Kroatien neu.pmtiles");
+    paket_datei(&neu, "Kroatien", "2027-01-15", b"neu und laenger");
+    let e = k.hinzufuegen(bib.path(), std::slice::from_ref(&neu), true).unwrap();
+    assert_eq!(e.ersetzt, ["Kroatien"]);
+    assert_eq!(k.liste()[0].stand, "2027-01-15");
+    assert_eq!(k.paket(0).unwrap().kachel(0, 0, 0).unwrap().unwrap(), b"neu und laenger");
+    // Keine Reste
+    let reste: Vec<_> = std::fs::read_dir(bib.path().join(ORDNER)).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name()).collect();
+    assert_eq!(reste.len(), 1, "{reste:?}");
+
+    // Entfernen → im Unterordner „Entfernt“, aus der Liste verschwunden
+    let im_papierkorb = k.entfernen(bib.path(), "Kroatien.pmtiles").unwrap();
+    assert!(namen(&k).is_empty());
+    let entfernt = Kartenpakete::entfernte(bib.path());
+    assert_eq!(entfernt.len(), 1);
+    assert_eq!(entfernt[0].name, "Kroatien");
+    assert_eq!(entfernt[0].datei, im_papierkorb);
+
+    // Zurückholen
+    k.zurueckholen(bib.path(), &im_papierkorb).unwrap();
+    assert_eq!(namen(&k), ["Kroatien"]);
+    assert!(Kartenpakete::entfernte(bib.path()).is_empty());
+
+    // Zweimal entfernen → zwei Namen im Papierkorb; endgültig löschen
+    let a = k.entfernen(bib.path(), "Kroatien.pmtiles").unwrap();
+    k.hinzufuegen(bib.path(), std::slice::from_ref(&neu), true).unwrap();
+    let b = k.entfernen(bib.path(), "Kroatien.pmtiles").unwrap();
+    assert_ne!(a, b);
+    assert_eq!(Kartenpakete::entfernte(bib.path()).len(), 2);
+    Kartenpakete::endgueltig_loeschen(bib.path(), &a).unwrap();
+    assert_eq!(Kartenpakete::entfernte(bib.path()).len(), 1);
+    assert!(neu.is_file(), "die ursprüngliche Datei bleibt immer erhalten");
+
+    // Keine Wege aus dem Ordner heraus
+    assert!(k.entfernen(bib.path(), "../fotothek.db").is_err());
+    assert!(Kartenpakete::endgueltig_loeschen(bib.path(), r"..\x.pmtiles").is_err());
+}
+
+#[test]
+fn beim_umzug_mitnehmen() {
+    let alt = tempfile::tempdir().unwrap();
+    let neu = tempfile::tempdir().unwrap();
+    let ordner = alt.path().join(ORDNER);
+    std::fs::create_dir_all(ordner.join("Entfernt")).unwrap();
+    paket_datei(&ordner.join("Österreich.pmtiles"), "Österreich", "2026-12-06", b"A");
+    paket_datei(&ordner.join("Entfernt").join("Toskana.pmtiles"), "Toskana", "2026-12-06", b"T");
+    std::fs::write(ordner.join("Notiz.txt"), b"bleibt").unwrap();
+    for verknuepfen in [false, true] {
+        let ziel = neu.path().join(format!("v{verknuepfen}"));
+        assert_eq!(Kartenpakete::mitnehmen(alt.path(), &ziel, verknuepfen).unwrap(), 2);
+        let k = Kartenpakete::default();
+        k.laden(&ziel);
+        assert_eq!(namen(&k), ["Österreich"]);
+        assert_eq!(Kartenpakete::entfernte(&ziel)[0].name, "Toskana");
+    }
+}
+
+#[test]
+fn reste_eines_abbruchs_werden_weggeraeumt() {
+    let bib = tempfile::tempdir().unwrap();
+    let ordner = bib.path().join(ORDNER);
+    std::fs::create_dir_all(&ordner).unwrap();
+    std::fs::write(ordner.join(".Deutschland.pmtiles.neu"), b"halb").unwrap();
+    let k = Kartenpakete::default();
+    k.laden(bib.path());
+    assert!(!ordner.join(".Deutschland.pmtiles.neu").exists());
+}
+
 /// Echtes Paket prüfen (nur von Hand): `$env:FOTOTHEK_TESTPAKET="…\Kroatien.pmtiles"; cargo test --test kartenpakete -- --ignored`
 #[test]
 #[ignore]

@@ -607,6 +607,38 @@ fn kartenpakete(zustand: State<'_, Zustand>) -> Result<Vec<kartenpakete::PaketIn
 }
 
 #[tauri::command]
+async fn kartenpakete_hinzufuegen(zustand: State<'_, Zustand>, pfade: Vec<String>) -> Result<kartenpakete::Uebernahme, Fehler> {
+    let kern = zustand.kern()?;
+    let (karten, bib) = (kern.karten.clone(), kern.bib.clone());
+    let pfade: Vec<PathBuf> = pfade.into_iter().map(PathBuf::from).collect();
+    tauri::async_runtime::spawn_blocking(move || karten.hinzufuegen(bib.wurzel(), &pfade, bib.verknuepfen_erlaubt()))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+#[tauri::command]
+fn kartenpaket_entfernen(zustand: State<'_, Zustand>, datei: String) -> Result<String, Fehler> {
+    let kern = zustand.kern()?;
+    kern.karten.entfernen(kern.bib.wurzel(), &datei)
+}
+
+#[tauri::command]
+fn kartenpaket_zurueckholen(zustand: State<'_, Zustand>, datei: String) -> Result<(), Fehler> {
+    let kern = zustand.kern()?;
+    kern.karten.zurueckholen(kern.bib.wurzel(), &datei)
+}
+
+#[tauri::command]
+fn kartenpakete_entfernt(zustand: State<'_, Zustand>) -> Result<Vec<kartenpakete::EntferntesPaket>, Fehler> {
+    Ok(kartenpakete::Kartenpakete::entfernte(zustand.kern()?.bib.wurzel()))
+}
+
+#[tauri::command]
+fn kartenpaket_loeschen(zustand: State<'_, Zustand>, datei: String) -> Result<(), Fehler> {
+    kartenpakete::Kartenpakete::endgueltig_loeschen(zustand.kern()?.bib.wurzel(), &datei)
+}
+
+#[tauri::command]
 fn kalender(zustand: State<'_, Zustand>) -> Result<Vec<kalender::KalenderTag>, Fehler> {
     zustand.kern()?.bib.kalender()
 }
@@ -692,6 +724,8 @@ fn kachel_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>>
             .header("Content-Type", "application/x-protobuf")
             // Die Karte holt Kacheln per fetch (auch aus ihrem Hilfsprozess) – dafür muss die Antwort das erlauben
             .header("Access-Control-Allow-Origin", "*")
+            // Nummern der Pakete ändern sich beim Hinzufügen/Entfernen – nichts zwischenspeichern
+            .header("Cache-Control", "no-store")
             .body(daten.unwrap_or_default())
             .unwrap_or_else(|_| leer(500)),
         Err(e) => {
@@ -765,6 +799,11 @@ pub fn run() {
             favorit_setzen,
             karte,
             kartenpakete,
+            kartenpakete_hinzufuegen,
+            kartenpaket_entfernen,
+            kartenpaket_zurueckholen,
+            kartenpakete_entfernt,
+            kartenpaket_loeschen,
             kalender,
             fotos_abfragen,
             filter_auswahl,

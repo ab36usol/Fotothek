@@ -192,6 +192,15 @@ fn umziehen_innen(bib: &Bibliothek, ordner: &Path, melden: &mut impl FnMut(usize
         melden(i + 1, gesamt);
     }
 
+    // Detailkarten mitnehmen (gleiche Festplatte: Verknüpfung, sonst geprüfte Kopie)
+    if let Err(f) = crate::kartenpakete::Kartenpakete::mitnehmen(bib.wurzel(), ordner, bib.verknuepfen_erlaubt()) {
+        let f = platte_voll_erkennen(f);
+        if matches!(f, Fehler::PlatteVoll) {
+            return Err(f);
+        }
+        protokoll::schreiben(&format!("Umzug: Detailkarten nicht mitgenommen – {f}"));
+    }
+
     // Datenbank herrichten: eine Datei; Vorschaubilder, die nicht mitkamen, neu erzeugen lassen
     {
         let db = Connection::open(&db_neu)?;

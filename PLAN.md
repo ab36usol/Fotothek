@@ -179,7 +179,7 @@ Gewünschte Gegenden: **ganz Deutschland**, Österreich, Norditalien, Kroatien. 
       Geschäfte weg, schneidet nach Landes-/Regionsgrenzen zu, schreibt Name, Gebiet, Stand, Lizenz ins Paket).
 - [x] D2 Fotothek liest Pakete (Rust, ohne Netzwerk-Bibliothek), Kartenstil für Straßen/Namen/Wald/Wasser/Bahn hell+dunkel,
       keine doppelten Ortsnamen, Tests mit winzigem Testpaket.
-- [ ] D3 Einstellungen → Detailkarten: hinzufügen (Knopf, Drag & Drop), Liste, entfernen mit Rückfrage + Rückgängig;
+- [x] D3 Einstellungen → Detailkarten: hinzufügen (Knopf, Drag & Drop), Liste, entfernen mit Rückfrage + Rückgängig;
       Sicherung lässt Pakete weg, Umzug nimmt sie mit; Anleitung/README.
 - [ ] D4 Pakete für den Nutzer erzeugen und prüfen; Beschreibung, wie man sie auf GitHub anbietet.
 

@@ -103,6 +103,24 @@
   let beobachter: ResizeObserver | null = null;
   let zerstoert = false;
 
+  // Detailkarten hinzugefügt oder entfernt → neu einlesen und Kartenstil tauschen (Bündel bleiben)
+  let gesehenerStand = zustand.kartenStand;
+  $effect(() => {
+    const stand = zustand.kartenStand;
+    if (stand === gesehenerStand) return;
+    gesehenerStand = stand;
+    api
+      .kartenpakete()
+      .then((p) => {
+        pakete = p;
+        MAX_ZOOM = p.length ? 17 : 14;
+        if (!karte) return;
+        karte.setMaxZoom(MAX_ZOOM);
+        karte.setStyle(kartenstil(dunkelAktiv(), p));
+      })
+      .catch((e) => console.error(e));
+  });
+
   onDestroy(() => {
     zerstoert = true;
     beobachter?.disconnect();

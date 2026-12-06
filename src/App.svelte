@@ -86,7 +86,12 @@
         else if (t === "leave") ziehen = false;
         else if (t === "drop") {
           ziehen = false;
-          zustand.fotosHinzufuegen(e.payload.paths);
+          // Detailkarten (.pmtiles) gehen zu den Karten, alles andere zu den Fotos
+          const istKarte = (p: string) => p.toLowerCase().endsWith(".pmtiles");
+          const karten = e.payload.paths.filter(istKarte);
+          if (karten.length) zustand.kartenHinzufuegen(karten);
+          const rest = e.payload.paths.filter((p) => !istKarte(p));
+          if (rest.length) zustand.fotosHinzufuegen(rest);
         }
       })
       .then((f) => (aufheben = f));

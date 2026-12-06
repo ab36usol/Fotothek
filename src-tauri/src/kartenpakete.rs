@@ -14,6 +14,8 @@ use serde::Serialize;
 
 /// Ordner in der Bibliothek, in dem die Kartenpakete liegen.
 pub const ORDNER: &str = "Fotothek Karten";
+/// Unterordner für entfernte Karten (Papierkorb der Karten)
+pub const ENTFERNT: &str = "Entfernt";
 pub const ENDUNG: &str = "pmtiles";
 
 /// So viele Blattverzeichnisse je Paket im Speicher halten.
@@ -313,6 +315,63 @@ impl Paket {
 // Alle Pakete der Bibliothek
 // ---------------------------------------------------------------------------
 
+/// Ergebnis von „Karte hinzufügen“ (Namen der Gegenden bzw. Dateinamen)
+#[derive(Debug, Default, Serialize)]
+pub struct Uebernahme {
+    pub hinzugefuegt: Vec<String>,
+    /// Ältere Fassung derselben Gegend wurde ersetzt
+    pub ersetzt: Vec<String>,
+    pub schon_da: Vec<String>,
+    /// Keine Karte für die Fotothek (Dateinamen)
+    pub unpassend: Vec<String>,
+}
+
+/// Eine entfernte Karte (liegt im Unterordner „Entfernt“)
+#[derive(Debug, Clone, Serialize)]
+pub struct EntferntesPaket {
+    pub datei: String,
+    pub name: String,
+    pub bytes: u64,
+}
+
+/// Name der Gegend → gültiger Dateiname
+fn dateiname_fuer(name: &str) -> String {
+    let n: String = name
+        .chars()
+        .map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { '_' } else { c })
+        .collect();
+    let n = n.trim().trim_matches('.').trim();
+    format!("{}.{ENDUNG}", if n.is_empty() { "Karte" } else { n })
+}
+
+/// Nur ein schlichter Dateiname (kein Weg in andere Ordner)
+fn nur_dateiname(datei: &str) -> Option<&str> {
+    let ok = !datei.is_empty() && !datei.contains(['/', '\\', ':']) && datei != "." && datei != "..";
+    ok.then_some(datei)
+}
+
+fn ist_paketdatei(p: &Path) -> bool {
+    p.is_file()
+        && p.extension().is_some_and(|x| x.eq_ignore_ascii_case(ENDUNG))
+        && !p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'))
+}
+
+/// Freier Name im Ordner: „Deutschland.pmtiles“, sonst „Deutschland (2).pmtiles“ …
+fn freier_name(ordner: &Path, datei: &str) -> String {
+    if !ordner.join(datei).exists() {
+        return datei.to_string();
+    }
+    let stamm = datei.strip_suffix(&format!(".{ENDUNG}")).unwrap_or(datei);
+    (2..)
+        .map(|i| format!("{stamm} ({i}).{ENDUNG}"))
+        .find(|n| !ordner.join(n).exists())
+        .unwrap_or_default()
+}
+
+fn dateiname(p: &Path) -> String {
+    p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
 #[derive(Default)]
 pub struct Kartenpakete {
     pakete: RwLock<Vec<Arc<Paket>>>,
@@ -327,13 +386,19 @@ impl Kartenpakete {
     pub fn laden(&self, bibliothek: &Path) {
         let mut dateien: Vec<PathBuf> = std::fs::read_dir(Self::ordner(bibliothek))
             .map(|it| {
-                it.filter_map(|e| e.ok())
-                    .map(|e| e.path())
-                    .filter(|p| p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case(ENDUNG)))
-                    .collect()
+                it.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_file()).collect()
             })
             .unwrap_or_default();
         dateien.sort();
+        dateien.retain(|p| {
+            // Reste eines abgebrochenen Hinzufügens („.Name.pmtiles.neu“) wegräumen
+            let n = dateiname(p);
+            if n.starts_with('.') && n.ends_with(".neu") {
+                let _ = std::fs::remove_file(p);
+                return false;
+            }
+            ist_paketdatei(p)
+        });
         let mut neu = Vec::new();
         for p in dateien {
             match Paket::oeffnen(&p, neu.len()) {
@@ -350,6 +415,161 @@ impl Kartenpakete {
 
     pub fn paket(&self, nr: usize) -> Option<Arc<Paket>> {
         self.pakete.read().unwrap_or_else(|e| e.into_inner()).get(nr).cloned()
+    }
+
+    /// Alle Dateien loslassen (bevor eine ersetzt oder verschoben wird)
+    fn schliessen(&self) {
+        self.pakete.write().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
+    /// Karten übernehmen: auf derselben Festplatte als Verknüpfung, sonst als geprüfte Kopie.
+    /// Die ausgewählte Datei selbst wird nie verändert. Eine ältere Fassung derselben Gegend wird ersetzt.
+    pub fn hinzufuegen(&self, bibliothek: &Path, quellen: &[PathBuf], verknuepfen: bool) -> crate::fehler::Ergebnis<Uebernahme> {
+        use crate::fehler::Fehler;
+        let ordner = Self::ordner(bibliothek);
+        std::fs::create_dir_all(&ordner)?;
+        let mut erg = Uebernahme::default();
+        for quelle in quellen {
+            let info = match Paket::oeffnen(quelle, 0) {
+                Ok(p) => p.info,
+                Err(e) => {
+                    crate::protokoll::schreiben(&format!("Karte {} nicht übernommen: {e}", quelle.display()));
+                    erg.unpassend.push(dateiname(quelle));
+                    continue;
+                }
+            };
+            let datei = dateiname_fuer(&info.name);
+            let ziel = ordner.join(&datei);
+            let vorhanden = ziel.is_file();
+            if vorhanden {
+                let gleich_datei = matches!((std::fs::canonicalize(quelle), std::fs::canonicalize(&ziel)), (Ok(a), Ok(b)) if a == b);
+                let gleicher_stand = Paket::oeffnen(&ziel, 0).is_ok_and(|alt| alt.info.stand == info.stand && alt.info.bytes == info.bytes);
+                if gleich_datei || gleicher_stand {
+                    erg.schon_da.push(info.name);
+                    continue;
+                }
+            }
+            let temp = ordner.join(format!(".{datei}.neu"));
+            crate::sicherung::entfernen(&temp)?; // nie überschreiben – erst weg, dann neu anlegen
+            let ergebnis = (|| -> crate::fehler::Ergebnis<()> {
+                let verknuepft = verknuepfen && std::fs::hard_link(quelle, &temp).is_ok();
+                if !verknuepft {
+                    let gelesen = crate::hinzufuegen::kopieren_und_pruefen(quelle, &temp)?;
+                    let (kopie, _) = crate::hinzufuegen::sha256_datei(&temp)?;
+                    if gelesen != kopie {
+                        return Err(Fehler::Sonstiges(format!("Kopie fehlerhaft: {}", temp.display())));
+                    }
+                }
+                Paket::oeffnen(&temp, 0).map_err(|e| Fehler::Sonstiges(e.to_string()))?;
+                self.schliessen();
+                std::fs::rename(&temp, &ziel)?;
+                Ok(())
+            })();
+            if let Err(e) = ergebnis {
+                let _ = std::fs::remove_file(&temp);
+                self.laden(bibliothek);
+                return Err(e);
+            }
+            if vorhanden {
+                erg.ersetzt.push(info.name);
+            } else {
+                erg.hinzugefuegt.push(info.name);
+            }
+        }
+        self.laden(bibliothek);
+        Ok(erg)
+    }
+
+    /// Karte in den Unterordner „Entfernt“ legen. Rückgabe: Dateiname dort (für „Rückgängig“).
+    pub fn entfernen(&self, bibliothek: &Path, datei: &str) -> crate::fehler::Ergebnis<String> {
+        use crate::fehler::Fehler;
+        let datei = nur_dateiname(datei).ok_or(Fehler::NichtGefunden)?;
+        let ordner = Self::ordner(bibliothek);
+        let quelle = ordner.join(datei);
+        if !ist_paketdatei(&quelle) {
+            return Err(Fehler::NichtGefunden);
+        }
+        let papierkorb = ordner.join(ENTFERNT);
+        std::fs::create_dir_all(&papierkorb)?;
+        let name = freier_name(&papierkorb, datei);
+        self.schliessen();
+        let r = std::fs::rename(&quelle, papierkorb.join(&name));
+        self.laden(bibliothek);
+        r?;
+        Ok(name)
+    }
+
+    /// Entfernte Karte zurückholen
+    pub fn zurueckholen(&self, bibliothek: &Path, datei: &str) -> crate::fehler::Ergebnis<()> {
+        use crate::fehler::Fehler;
+        let datei = nur_dateiname(datei).ok_or(Fehler::NichtGefunden)?;
+        let ordner = Self::ordner(bibliothek);
+        let quelle = ordner.join(ENTFERNT).join(datei);
+        if !ist_paketdatei(&quelle) {
+            return Err(Fehler::NichtGefunden);
+        }
+        let name = Paket::oeffnen(&quelle, 0).map(|p| dateiname_fuer(&p.info.name)).unwrap_or_else(|_| datei.to_string());
+        let ziel = ordner.join(&name);
+        if ziel.exists() {
+            return Err(Fehler::NameVorhanden);
+        }
+        self.schliessen();
+        let r = std::fs::rename(&quelle, &ziel);
+        self.laden(bibliothek);
+        r?;
+        Ok(())
+    }
+
+    /// Karten im Unterordner „Entfernt“
+    pub fn entfernte(bibliothek: &Path) -> Vec<EntferntesPaket> {
+        let mut liste: Vec<EntferntesPaket> = std::fs::read_dir(Self::ordner(bibliothek).join(ENTFERNT))
+            .map(|it| {
+                it.filter_map(|e| e.ok())
+                    .map(|e| e.path())
+                    .filter(|p| ist_paketdatei(p))
+                    .map(|p| {
+                        let datei = dateiname(&p);
+                        let bytes = std::fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
+                        let name = Paket::oeffnen(&p, 0).map(|k| k.info.name).unwrap_or_else(|_| datei.clone());
+                        EntferntesPaket { datei, name, bytes }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        liste.sort_by(|a, b| a.name.cmp(&b.name));
+        liste
+    }
+
+    /// Entfernte Karte endgültig löschen (nur diesen Namen – eine verknüpfte Originaldatei bleibt erhalten)
+    pub fn endgueltig_loeschen(bibliothek: &Path, datei: &str) -> crate::fehler::Ergebnis<()> {
+        use crate::fehler::Fehler;
+        let datei = nur_dateiname(datei).ok_or(Fehler::NichtGefunden)?;
+        let pfad = Self::ordner(bibliothek).join(ENTFERNT).join(datei);
+        if !ist_paketdatei(&pfad) {
+            return Err(Fehler::NichtGefunden);
+        }
+        std::fs::remove_file(pfad)?;
+        Ok(())
+    }
+
+    /// Beim Umzug der Bibliothek mitnehmen (auch die entfernten): Verknüpfung oder geprüfte Kopie
+    pub fn mitnehmen(alt: &Path, neu: &Path, verknuepfen: bool) -> crate::fehler::Ergebnis<usize> {
+        let mut anzahl = 0;
+        for unter in [PathBuf::new(), PathBuf::from(ENTFERNT)] {
+            let quelle_ordner = Self::ordner(alt).join(&unter);
+            let Ok(it) = std::fs::read_dir(&quelle_ordner) else { continue };
+            for p in it.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| ist_paketdatei(p)) {
+                let ziel_ordner = Self::ordner(neu).join(&unter);
+                std::fs::create_dir_all(&ziel_ordner)?;
+                let ziel = ziel_ordner.join(dateiname(&p));
+                let groesse = std::fs::metadata(&p)?.len();
+                if !(verknuepfen && std::fs::hard_link(&p, &ziel).is_ok()) {
+                    crate::sicherung::datei_sichern(&p, &ziel, groesse)?;
+                }
+                anzahl += 1;
+            }
+        }
+        Ok(anzahl)
     }
 }
 
