@@ -44,7 +44,7 @@ Fotothek ist ein Fotoverwaltungsprogramm für Windows 10/11, gebaut für Mensche
 | **Speicherort** | Die Fotothek lässt sich sicher an einen anderen Ort umziehen; der alte Ordner bleibt unangetastet. |
 | **Aussehen** | Schriftgröße normal / groß / sehr groß, hell / dunkel / wie Windows, hoher Kontrast (WCAG AA). Begrüßung beim ersten Start in drei Schritten. |
 | **Bedienung** | Maus, Tastatur (Pfeile, Enter, Entf, Esc, Tab mit sichtbarem Fokus, Kurztasten) und Touch (Wischen, Trefferflächen ≥ 44 px). Jede wichtige Aktion in höchstens zwei Klicks. |
-| **Formate** | JPG, PNG, WebP, GIF. Die EXIF-Ausrichtung wird bei Anzeige und Vorschau beachtet. |
+| **Formate** | JPG, PNG, WebP, GIF und HEIC (iPhone, entschlüsselt über die Windows-Erweiterungen „HEIF-Bilderweiterungen“ und „HEVC-Videoerweiterungen“). Die Ausrichtung wird bei Anzeige und Vorschau beachtet. |
 
 ---
 
@@ -346,7 +346,7 @@ Der Code ist durchgehend deutsch benannt (`fotos_hinzufuegen`, `Bibliothek`, `Pa
 Noch offen:
 - Das Installationsprogramm ist nicht digital signiert; Windows SmartScreen warnt deshalb beim ersten Start („Weitere Informationen → Trotzdem ausführen“, siehe Anleitung).
 
-Vorbereitet, aber noch nicht gebaut: Diashow, „Heute vor X Jahren“, ähnliche Fotos finden, Drehen und Zuschneiden ohne Originalverlust, HEIC (iPhone-Fotos).
+Vorbereitet, aber noch nicht gebaut: Diashow, „Heute vor X Jahren“, ähnliche Fotos finden, Drehen und Zuschneiden ohne Originalverlust.
 
 ### Verwendete Bausteine
 

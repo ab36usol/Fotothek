@@ -1,8 +1,8 @@
 //! Bilder erkennen und Eckdaten lesen: Format (am Inhalt, nicht an der Endung),
 //! Größe, Aufnahmedatum und Ausrichtung aus den Kameradaten (EXIF).
 //!
-//! Neue Formate (z. B. HEIC) kommen später hier hinzu: `Format` erweitern,
-//! Erkennung in `Format::erkennen`, Dekodierung in `vorschau::dekodieren`.
+//! Neue Formate kommen hier hinzu: `Format` erweitern, Erkennung in `Format::erkennen`,
+//! Dekodierung in `vorschau::dekodieren`. iPhone-Fotos (HEIC) entschlüsselt Windows (`wic`), ihren Aufbau liest `heif`.
 
 use chrono::{DateTime, Local, NaiveDateTime};
 use std::fs::File;
@@ -15,6 +15,8 @@ pub enum Format {
     Png,
     Webp,
     Gif,
+    /// iPhone-Foto (HEIF mit HEVC)
+    Heic,
 }
 
 impl Format {
@@ -24,6 +26,7 @@ impl Format {
             Format::Png => "png",
             Format::Webp => "webp",
             Format::Gif => "gif",
+            Format::Heic => "heic",
         }
     }
 
@@ -33,6 +36,7 @@ impl Format {
             Format::Png => "image/png",
             Format::Webp => "image/webp",
             Format::Gif => "image/gif",
+            Format::Heic => "image/heic",
         }
     }
 
@@ -42,6 +46,7 @@ impl Format {
             "png" => Some(Format::Png),
             "webp" => Some(Format::Webp),
             "gif" => Some(Format::Gif),
+            "heic" => Some(Format::Heic),
             _ => None,
         }
     }
@@ -56,6 +61,8 @@ impl Format {
             Some(Format::Gif)
         } else if kopf.len() >= 12 && &kopf[0..4] == b"RIFF" && &kopf[8..12] == b"WEBP" {
             Some(Format::Webp)
+        } else if crate::heif::ist_heic(kopf) {
+            Some(Format::Heic)
         } else {
             None
         }
@@ -63,12 +70,12 @@ impl Format {
 }
 
 /// Dateiendungen, die wir öffnen können.
-pub const UNTERSTUETZTE_ENDUNGEN: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif"];
+pub const UNTERSTUETZTE_ENDUNGEN: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "heic", "heif", "hif"];
 
 /// Bildformate, die wir (noch) nicht öffnen können – werden beim Ordner-Hinzufügen
 /// gezählt, damit der Nutzer einen Hinweis bekommt. Alles andere (Texte, Videos …) wird still übersprungen.
 pub const BEKANNTE_ANDERE_BILDFORMATE: &[&str] = &[
-    "heic", "heif", "avif", "tif", "tiff", "bmp", "dng", "cr2", "cr3", "nef", "arw", "orf", "rw2", "raf", "srw", "pef",
+    "avif", "tif", "tiff", "bmp", "dng", "cr2", "cr3", "nef", "arw", "orf", "rw2", "raf", "srw", "pef",
 ];
 
 pub fn endung_klein(pfad: &Path) -> String {
@@ -119,6 +126,17 @@ pub fn lesen(pfad: &Path) -> Result<BildInfo, BildFehler> {
     let kopf = kopf_lesen(pfad).map_err(BildFehler::NichtLesbar)?;
     let format = Format::erkennen(&kopf).ok_or(BildFehler::NichtUnterstuetzt)?;
 
+    let meta = crate::metadaten::lesen(pfad);
+    let aufnahme = meta.aufnahme;
+
+    if format == Format::Heic {
+        // Größe aus dem Aufbau der Datei; Drehen steckt dort (nicht in den Kameradaten) und
+        // wird schon beim Entschlüsseln angewendet → Ausrichtung immer „normal“
+        let a = crate::heif::aufbau(pfad).map_err(BildFehler::Beschaedigt)?;
+        let (breite, hoehe) = a.angezeigt();
+        return Ok(BildInfo { format, breite, hoehe, ausrichtung: 1, aufnahme, meta });
+    }
+
     let leser = image::ImageReader::open(pfad)
         .map_err(BildFehler::NichtLesbar)?
         .with_guessed_format()
@@ -128,10 +146,8 @@ pub fn lesen(pfad: &Path) -> Result<BildInfo, BildFehler> {
         return Err(BildFehler::Beschaedigt("Größe 0".into()));
     }
 
-    let meta = crate::metadaten::lesen(pfad);
     // GIF hat keine Kameradaten zur Ausrichtung
     let ausrichtung = if format == Format::Gif { 1 } else { meta.ausrichtung };
-    let aufnahme = meta.aufnahme;
     let (breite, hoehe) = if (5..=8).contains(&ausrichtung) { (h, b) } else { (b, h) };
 
     Ok(BildInfo { format, breite, hoehe, ausrichtung, aufnahme, meta })
@@ -159,6 +175,8 @@ mod tests {
         assert_eq!(Format::erkennen(b"\x89PNG\r\n\x1a\nxxxx"), Some(Format::Png));
         assert_eq!(Format::erkennen(b"GIF89a...."), Some(Format::Gif));
         assert_eq!(Format::erkennen(b"RIFF\0\0\0\0WEBPVP8 "), Some(Format::Webp));
+        assert_eq!(Format::erkennen(b"\0\0\0\x24ftypheic\0\0\0\0mif1MiHEMiPrmiafMiHBheic"), Some(Format::Heic));
+        assert_eq!(Format::erkennen(b"\0\0\0\x18ftypqt  \0\0\0\0qt  "), None);
         assert_eq!(Format::erkennen(b"Hallo Welt"), None);
         assert_eq!(Format::erkennen(b""), None);
     }

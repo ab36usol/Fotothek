@@ -321,6 +321,8 @@ export interface HinzufuegenErgebnis {
   beschaedigt: number;
   nicht_unterstuetzt: number;
   nicht_lesbar: number;
+  /** iPhone-Fotos, für die Windows eine Erweiterung fehlt */
+  heic_erweiterung_fehlt: number;
   kein_platz: boolean;
   /** Lagen im Papierkorb und sind durch das Hinzufügen wieder da */
   aus_papierkorb: number;

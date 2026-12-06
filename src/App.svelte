@@ -72,7 +72,7 @@
   /** Zuletzt angeklicktes Foto (für Auswahl mit Umschalttaste) */
   let letzteAuswahl: number | null = null;
 
-  const BILD_ENDUNGEN = ["jpg", "jpeg", "jpe", "png", "webp", "gif"];
+  const BILD_ENDUNGEN = ["jpg", "jpeg", "jpe", "png", "webp", "gif", "heic", "heif", "hif"];
 
   onMount(() => {
     zustand.start().then(() => {

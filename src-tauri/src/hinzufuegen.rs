@@ -34,6 +34,8 @@ pub struct Zusammenfassung {
     pub beschaedigt: usize,
     pub nicht_unterstuetzt: usize,
     pub nicht_lesbar: usize,
+    /// iPhone-Fotos, die Windows ohne Erweiterung nicht öffnen kann
+    pub heic_erweiterung_fehlt: usize,
     pub kein_platz: bool,
     /// Lagen im Papierkorb und wurden durch das erneute Hinzufügen zurückgeholt
     pub aus_papierkorb: usize,
@@ -55,6 +57,8 @@ enum Ausgang {
     NichtUnterstuetzt,
     NichtLesbar,
     PlatteVoll,
+    /// iPhone-Foto, aber Windows fehlt die Erweiterung
+    ErweiterungFehlt,
 }
 
 /// Sammelt alle Kandidaten. Ordner werden vollständig durchsucht; dabei werden nur Bilddateien
@@ -155,6 +159,7 @@ pub fn hinzufuegen_mit_dateien(
             Ausgang::Beschaedigt => z.beschaedigt += 1,
             Ausgang::NichtUnterstuetzt => z.nicht_unterstuetzt += 1,
             Ausgang::NichtLesbar => z.nicht_lesbar += 1,
+            Ausgang::ErweiterungFehlt => z.heic_erweiterung_fehlt += 1,
             Ausgang::PlatteVoll => {
                 z.kein_platz = true;
                 break;
@@ -193,6 +198,21 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
             Ausgang::NichtUnterstuetzt
         };
     };
+
+    // iPhone-Fotos: kann Windows sie öffnen? (sonst gäbe es weder Vorschau noch Großansicht)
+    if format == bildinfo::Format::Heic {
+        match crate::wic::pruefen(quelle) {
+            Ok(()) => {}
+            Err(crate::wic::WicFehler::ErweiterungFehlt) => {
+                protokoll::schreiben(&format!("HEIC ohne Windows-Erweiterung: {}", quelle.display()));
+                return Ausgang::ErweiterungFehlt;
+            }
+            Err(crate::wic::WicFehler::Kaputt(grund)) => {
+                protokoll::schreiben(&format!("Beschädigt {}: {grund}", quelle.display()));
+                return Ausgang::Beschaedigt;
+            }
+        }
+    }
 
     // 2. Fingerabdruck → Duplikat?
     let (sha, groesse) = match sha256_datei(quelle) {

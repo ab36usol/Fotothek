@@ -36,7 +36,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Alben, Schlagwörter, Favoriten = nur Verweise in SQLite (`<Bibliothek>\fotothek.db`). Ein Foto kann in beliebig vielen Alben sein.
 - Endgültiges Löschen nur über: in den Papierkorb legen → Papierkorb leeren. Aus Album entfernen löscht nie ein Foto.
 - Vorschaubilder im Cache-Ordner (`<Bibliothek>\vorschau\`), im Hintergrund erzeugt, mit sichtbarem Fortschritt („Fotos werden vorbereitet … 120 von 800“). Cache ist jederzeit neu erzeugbar.
-- Formate (v1): JPG, PNG, WebP, GIF. EXIF-Ausrichtung wird bei Anzeige und Vorschau beachtet; Original bleibt unverändert.
+- Formate: JPG, PNG, WebP, GIF, HEIC (iPhone; entschlüsselt über Windows/WIC mit den Store-Erweiterungen, kein libheif; Großansicht als umgewandeltes `<sha>-gross.jpg` im Vorschau-Ordner). EXIF-Ausrichtung wird bei Anzeige und Vorschau beachtet; Original bleibt unverändert.
 - Kopieren crash-sicher: erst in temporäre Datei im Zielordner schreiben, prüfen, dann atomar umbenennen; danach DB-Eintrag in Transaktion. Beim Start verwaiste Temp-Dateien aufräumen.
 
 ## 4. Technik
@@ -46,7 +46,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Installationsprogramm: NSIS-.exe, `installMode: currentUser` (ohne Adminrechte), Startmenü + Desktop-Verknüpfung; Deinstallation lässt den Fotos-Ordner unangetastet.
 - Großes Raster virtualisiert (flüssig bei 20.000+ Fotos).
 - Kernlogik (Hinzufügen, Duplikate, Alben, Papierkorb) hat automatische Tests mit selbst erzeugten Testbildern (`cargo test`).
-- Für später vorbereitet, aber noch NICHT bauen: Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
+- Für später vorbereitet, aber noch NICHT bauen: Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust.
 
 ## 5. Arbeitsweise
 - Arbeit in Etappen laut `PLAN.md`. Nach jedem abgeschlossenen Schritt committen.

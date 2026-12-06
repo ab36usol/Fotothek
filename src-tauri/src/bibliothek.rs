@@ -270,6 +270,11 @@ impl Bibliothek {
         self.wurzel.join(VORSCHAU_ORDNER).join(&sha256[0..2]).join(format!("{sha256}.jpg"))
     }
 
+    /// Großansicht als JPEG für Formate, die das Fenster nicht zeigen kann (iPhone-Fotos)
+    pub fn grossbild_pfad(&self, sha256: &str) -> PathBuf {
+        self.wurzel.join(VORSCHAU_ORDNER).join(&sha256[0..2]).join(format!("{sha256}-gross.jpg"))
+    }
+
     // ---------- Einstellungen ----------
 
     pub fn einstellung(&self, schluessel: &str) -> Ergebnis<Option<String>> {

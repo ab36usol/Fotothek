@@ -63,7 +63,7 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 
 - Oben im Fenster sehen Sie, wie weit es ist: „Fotos werden hinzugefügt … 120 von 800“.
 - Fotos, die schon in der Fotothek sind, werden nicht doppelt aufgenommen. Sie sehen dann zum Beispiel: „3 Fotos waren schon vorhanden.“
-- Die Fotothek öffnet Fotos im Format JPG, PNG, WebP und GIF. Fotos vom iPhone (HEIC) werden übersprungen. Darauf weist die Fotothek dann hin.
+- Die Fotothek öffnet Fotos im Format JPG, PNG, WebP und GIF, außerdem Fotos vom iPhone (HEIC). Für iPhone-Fotos braucht Windows zwei kostenlose Erweiterungen aus dem Microsoft Store: „HEIF-Bilderweiterungen“ und „HEVC-Videoerweiterungen“. Fehlen sie, weist die Fotothek darauf hin.
 - Liegen die Fotos auf derselben Festplatte, braucht die Fotothek dafür keinen zusätzlichen Platz.
 
 ## 4. Fotos ansehen
@@ -295,7 +295,7 @@ Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 ## 15. Wenn etwas nicht klappt
 
 - **„Dieses Bild konnte nicht geöffnet werden.“**: Die Datei ist vermutlich beschädigt. Versuchen Sie, das Foto noch einmal vom Original hinzuzufügen.
-- **Fotos werden übersprungen:** Fotos vom iPhone (HEIC) kann die Fotothek noch nicht öffnen. Am iPhone können Sie unter **Einstellungen → Kamera → Formate** die Einstellung **Maximale Kompatibilität** wählen. Dann speichert es Fotos als JPG.
+- **Fotos vom iPhone werden übersprungen:** Windows fehlen die Erweiterungen für dieses Format. Öffnen Sie den **Microsoft Store**, suchen Sie nach **HEIF-Bilderweiterungen** und **HEVC-Videoerweiterungen** und installieren Sie beide. Danach fügen Sie die Fotos noch einmal hinzu. Alternativ können Sie am iPhone unter **Einstellungen → Kamera → Formate** die Einstellung **Maximale Kompatibilität** wählen. Dann speichert es Fotos als JPG.
 - **„Auf dem gewählten Laufwerk ist nicht genug Platz.“**: Nehmen Sie für die Sicherung einen größeren USB-Stick oder eine größere Festplatte.
 - **Die Fotothek startet nicht:** Führen Sie die Windows-Updates aus und starten Sie den Computer neu. Die Fotothek braucht einen Bestandteil von Windows (Microsoft Edge WebView2), der über die Windows-Updates kommt.
 - **Etwas anderes?** Die Fotothek schreibt technische Notizen in eine Protokolldatei. Wer Ihnen hilft, findet sie unter `%LOCALAPPDATA%\de.fotothek.app\logs\protokoll.txt`. Die Datei bleibt auf Ihrem Computer.

@@ -46,8 +46,11 @@ pub fn erzeugen(quelle: &Path, format: Format, ausrichtung: u16, ziel: &Path) ->
     })
 }
 
-/// Liest das Bild. JPEGs werden gleich beim Lesen verkleinert (bis zu 8× schneller).
+/// Liest das Bild. JPEGs und iPhone-Fotos werden gleich beim Lesen verkleinert (bis zu 8× schneller).
 pub fn dekodieren(quelle: &Path, format: Format) -> Result<DynamicImage, String> {
+    if format == Format::Heic {
+        return heic_dekodieren(quelle, Some(KANTE));
+    }
     if format == Format::Jpeg {
         if let Some(b) = jpeg_verkleinert(quelle) {
             return Ok(b);
@@ -56,6 +59,55 @@ pub fn dekodieren(quelle: &Path, format: Format) -> Result<DynamicImage, String>
     let leser = image::ImageReader::open(quelle).map_err(|e| e.to_string())?;
     let leser = leser.with_guessed_format().map_err(|e| e.to_string())?;
     leser.decode().map_err(|e| e.to_string())
+}
+
+/// iPhone-Foto über Windows entschlüsseln, richtig herum gedreht.
+/// Windows dreht selbst schon (bisher immer beobachtet); falls nicht, holen wir es nach.
+pub fn heic_dekodieren(quelle: &Path, kurze_kante: Option<u32>) -> Result<DynamicImage, String> {
+    let bild = crate::wic::dekodieren(quelle, kurze_kante).map_err(|e| e.to_string())?;
+    let Ok(a) = crate::heif::aufbau(quelle) else { return Ok(bild) };
+    let (ab, ah) = a.angezeigt();
+    // Nur wenn das Drehen Hoch- und Querformat tauscht, kann man erkennen, ob Windows schon gedreht hat
+    let tauscht = (a.breite > a.hoehe) != (ab > ah);
+    let ist_hoch = bild.height() > bild.width();
+    let noch_drehen = tauscht && ist_hoch != (ah > ab);
+    Ok(if noch_drehen { crate::heif::ausrichten(bild, &a.schritte) } else { bild })
+}
+
+/// Großansicht eines iPhone-Fotos: das Fenster kann HEIC nicht zeigen, deshalb einmal in ein
+/// großes JPEG umwandeln (im Vorschau-Ordner, jederzeit neu erzeugbar). Rückgabe: Pfad des JPEG.
+pub fn grossbild(bib: &Bibliothek, f: &FotoDatei) -> Result<std::path::PathBuf, String> {
+    let ziel = bib.grossbild_pfad(&f.sha256);
+    if ziel.is_file() {
+        return Ok(ziel);
+    }
+    let bild = catch_unwind(AssertUnwindSafe(|| heic_dekodieren(&f.datei, None))).map_err(|_| "Absturz beim Dekodieren".to_string())??;
+    let rgb = bild.to_rgb8();
+    if let Some(ordner) = ziel.parent() {
+        fs::create_dir_all(ordner).map_err(|e| e.to_string())?;
+    }
+    // Eigener Name je Vorgang (zwei Anfragen gleichzeitig stören sich nicht)
+    let temp = ziel.with_extension(format!(
+        "{}.tmp",
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
+    ));
+    let geschrieben = (|| -> Result<(), String> {
+        let datei = fs::OpenOptions::new().write(true).create_new(true).open(&temp).map_err(|e| e.to_string())?;
+        let mut w = BufWriter::new(datei);
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut w, 92).encode_image(&rgb).map_err(|e| e.to_string())?;
+        std::io::Write::flush(&mut w).map_err(|e| e.to_string())
+    })();
+    if let Err(e) = geschrieben {
+        let _ = fs::remove_file(&temp);
+        return Err(e);
+    }
+    if fs::rename(&temp, &ziel).is_err() {
+        let _ = fs::remove_file(&temp);
+        if !ziel.is_file() {
+            return Err("Großbild konnte nicht gespeichert werden".into());
+        }
+    }
+    Ok(ziel)
 }
 
 fn jpeg_verkleinert(quelle: &Path) -> Option<DynamicImage> {

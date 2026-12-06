@@ -140,8 +140,13 @@ export const T = {
         : `${n.toLocaleString("de-DE")} Bilder konnten nicht geöffnet werden. Vielleicht sind die Dateien beschädigt.`,
     nichtUnterstuetzt: (n: number) =>
       n === 1
-        ? "1 Datei ist kein Foto, das die Fotothek schon öffnen kann (zum Beispiel Fotos vom iPhone). Sie wurde übersprungen."
-        : `${n.toLocaleString("de-DE")} Dateien sind keine Fotos, die die Fotothek schon öffnen kann (zum Beispiel Fotos vom iPhone). Sie wurden übersprungen.`,
+        ? "1 Datei ist kein Foto, das die Fotothek schon öffnen kann (zum Beispiel ein Video). Sie wurde übersprungen."
+        : `${n.toLocaleString("de-DE")} Dateien sind keine Fotos, die die Fotothek schon öffnen kann (zum Beispiel Videos). Sie wurden übersprungen.`,
+    heicErweiterungFehlt: (n: number) =>
+      (n === 1
+        ? "1 Foto vom iPhone wurde übersprungen, weil Windows es noch nicht öffnen kann."
+        : `${n.toLocaleString("de-DE")} Fotos vom iPhone wurden übersprungen, weil Windows sie noch nicht öffnen kann.`) +
+      " Installieren Sie im Microsoft Store die kostenlosen „HEIF-Bilderweiterungen“ und die „HEVC-Videoerweiterungen“. Danach fügen Sie die Fotos einfach noch einmal hinzu.",
     nichtLesbar: (n: number) =>
       n === 1
         ? "1 Datei konnte nicht gelesen werden. Ist der USB-Stick oder die Festplatte noch angeschlossen?"

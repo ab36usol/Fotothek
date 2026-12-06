@@ -113,6 +113,7 @@ impl Bibliothek {
             match entfernen(&self.absolut(&datei)) {
                 Ok(()) => {
                     let _ = entfernen(&self.vorschau_pfad(&sha));
+                    let _ = entfernen(&self.grossbild_pfad(&sha));
                     weg.push(id);
                 }
                 Err(e) => {

@@ -183,6 +183,22 @@ Gewünschte Gegenden: **ganz Deutschland**, Österreich, Norditalien, Kroatien. 
       Sicherung lässt Pakete weg, Umzug nimmt sie mit; Anleitung/README.
 - [x] D4 Pakete für den Nutzer erzeugen und prüfen; Beschreibung, wie man sie auf GitHub anbietet.
 
+## Nachtrag – iPhone-Fotos und Videos (Wunsch des Nutzers, 6.12.2026)
+Über die Bausteine von Windows (WIC/Media Foundation, Store-Erweiterungen „HEIF-Bilderweiterungen“ und
+„HEVC-Videoerweiterungen“), ohne zusätzliche Bibliothek, ohne Netzwerk. Live-Foto-Kurzvideos vorerst weglassen.
+Testdateien des Nutzers: `D:\Bilder	est_HEIC_datein`.
+- [x] H1 iPhone-Fotos (HEIC): erkennen, Vorschau, Großansicht, Kameradaten/Ort, richtige Drehung, Tests.
+- [ ] H2 Videos aufnehmen: Datum, Ort, Länge, Vorschaubild, Doppelte (neue Migration).
+- [ ] H3 Videos ansehen: ▶ und Länge im Raster, Abspielen in der Großansicht (Tastatur, Touch, Spulen).
+- [ ] H4 Feinschliff: Anleitung, README, Hinweise bei fehlenden Erweiterungen.
+
+## Wünsche für später (vom Nutzer, 6.12.2026 – noch nicht planen/bauen, erst auf Zuruf)
+- **Datum von Hand ändern**, wenn ein Foto ein falsches Datum hat (nur in der Fotothek gespeichert, Original bleibt).
+- **Ort von Hand setzen**, wenn ein Foto keinen hat – ohne Koordinaten eintippen:
+  - Ortsnamen suchen (offline im mitgelieferten Ortsverzeichnis) → Mittelpunkt des Ortes,
+  - Ort von einem anderen Foto übernehmen,
+  - Foto auf der Karte an eine Stelle ziehen/setzen.
+
 ## Später (nur vorbereitet)
-Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
+Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

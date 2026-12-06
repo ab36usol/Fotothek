@@ -165,11 +165,50 @@ fn ordner_werden_mit_unterordnern_durchsucht() {
     schreiben(&u.quelle, "2020/Winter/b.png", &png(10, 10, 21));
     schreiben(&u.quelle, "c.webp", &webp(10, 10, 22));
     schreiben(&u.quelle, "Liesmich.txt", b"wird still ignoriert");
-    schreiben(&u.quelle, "iphone.heic", b"noch nicht unterstuetzt");
+    schreiben(&u.quelle, "kamera.dng", b"Rohformat, noch nicht unterstuetzt");
+    schreiben(&u.quelle, "iphone.heic", b"kein echtes iPhone-Foto");
     schreiben(&u.quelle, ".versteckt/d.jpg", &jpeg(10, 10, 23));
 
     let z = rein(&u.bib, &[&u.quelle]);
-    assert_eq!(z, Zusammenfassung { hinzugefuegt: 3, nicht_unterstuetzt: 1, ..Default::default() });
+    assert_eq!(z, Zusammenfassung { hinzugefuegt: 3, nicht_unterstuetzt: 1, beschaedigt: 1, ..Default::default() });
+}
+
+/// Echte iPhone-Fotos (nur von Hand, braucht die Windows-Erweiterungen):
+/// `$env:FOTOTHEK_TESTHEIC="D:\Bilder\test_HEIC_datein"; cargo test --test hinzufuegen iphone -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn iphone_fotos_werden_aufgenommen_und_richtig_herum_gezeigt() {
+    use fotothek_lib::vorschau;
+    let ordner = std::env::var("FOTOTHEK_TESTHEIC").expect("FOTOTHEK_TESTHEIC setzen");
+    let u = umgebung();
+    // Nur lesen: Kopien in den Testordner, die Originale bleiben unberührt
+    let mut n = 0;
+    for e in fs::read_dir(ordner).unwrap().flatten() {
+        fs::copy(e.path(), u.quelle.join(e.file_name())).unwrap();
+        n += 1;
+    }
+    let z = rein(&u.bib, &[&u.quelle]);
+    assert_eq!(z, Zusammenfassung { hinzugefuegt: n, ..Default::default() });
+    // nochmal → alles schon da
+    assert_eq!(rein(&u.bib, &[&u.quelle]).schon_vorhanden, n);
+
+    for k in u.bib.alle_fotos().unwrap() {
+        let d = u.bib.foto_details(k.id).unwrap();
+        let f = u.bib.foto_datei(k.id).unwrap();
+        assert_eq!(f.format, bildinfo::Format::Heic);
+        assert_eq!(f.ausrichtung, 1, "Windows dreht selbst – die Fotothek darf nicht noch einmal drehen");
+        let ziel = u.wurzel.join(format!("v{}.jpg", k.id));
+        vorschau::erzeugen(&f.datei, f.format, f.ausrichtung, &ziel).unwrap();
+        let v = image::open(&ziel).unwrap();
+        let g = image::open(vorschau::grossbild(&u.bib, &f).unwrap()).unwrap();
+        assert!(d.zeit_aus_aufnahme, "Aufnahmedatum aus den Kameradaten des iPhones");
+        assert!(d.kamera.is_some());
+        println!("{:?} {:?}", d.kamera, d.ort);
+        println!("{}×{} gespeichert, Vorschau {}×{}, Großbild {}×{}", d.breite, d.hoehe, v.width(), v.height(), g.width(), g.height());
+        assert_eq!((g.width(), g.height()), (d.breite, d.hoehe));
+        assert_eq!(v.width() < v.height(), d.breite < d.hoehe);
+        assert_eq!(v.width().min(v.height()), vorschau::KANTE);
+    }
 }
 
 #[test]

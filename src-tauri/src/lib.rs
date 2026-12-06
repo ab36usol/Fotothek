@@ -8,6 +8,7 @@ pub mod bibliothek;
 pub mod bildinfo;
 pub mod db;
 pub mod fehler;
+pub mod heif;
 pub mod hinzufuegen;
 pub mod kalender;
 pub mod kartenpakete;
@@ -22,6 +23,7 @@ pub mod sortierung;
 pub mod suche;
 pub mod umzug;
 pub mod vorschau;
+pub mod wic;
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -693,6 +695,14 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
 
     let (datei, mime) = match art {
         "v" => (kern.bib.vorschau_pfad(&f.sha256), "image/jpeg"),
+        // iPhone-Fotos kann das Fenster nicht zeigen → einmal umgewandeltes großes JPEG
+        "o" if f.format == bildinfo::Format::Heic => match vorschau::grossbild(&kern.bib, &f) {
+            Ok(p) => (p, "image/jpeg"),
+            Err(e) => {
+                protokoll::schreiben(&format!("Großbild für Foto {id}: {e}"));
+                return leer(500);
+            }
+        },
         "o" => (f.datei.clone(), f.format.mime()),
         _ => return leer(400),
     };
