@@ -735,6 +735,22 @@ export const T = {
       `Foto ${nr.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
   },
 
+  diashow: {
+    titel: "Diashow",
+    starten: "Diashow",
+    abHier: "Diashow ab hier",
+    zurueck: "Zurück",
+    vor: "Weiter",
+    pause: "Anhalten",
+    weiter: "Fortsetzen",
+    tempo: (s: number) => `Alle ${s} Sekunden`,
+    tempoHinweis: "Klicken, um die Zeit je Foto zu ändern",
+    zufallAn: "Zufällige Reihenfolge",
+    zufallAus: "Der Reihe nach",
+    beenden: "Diashow beenden",
+    position: (nr: number, gesamt: number) => `${nr.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+  },
+
   vonHand: {
     // Datum
     datumAendern: "Datum ändern",

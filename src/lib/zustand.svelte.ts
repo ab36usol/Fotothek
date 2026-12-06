@@ -177,6 +177,8 @@ class Zustand {
   sortierDialog = $state<number | "alle" | null>(null);
   /** Fotos, deren Schlagwörter gerade bearbeitet werden */
   schlagwortDialog = $state<number[] | null>(null);
+  /** Laufende Diashow: Fotos (Reihenfolge der Ansicht) und Startfoto */
+  diashow = $state<{ fotos: { id: number; zeit: string }[]; start: number } | null>(null);
   /** Fotos, deren Datum bzw. Ort gerade von Hand festgelegt wird */
   datumDialog = $state<number[] | null>(null);
   ortDialog = $state<number[] | null>(null);
@@ -922,6 +924,25 @@ class Zustand {
         }
       },
     });
+  }
+
+  // ---------------------------------------------------------------- Diashow
+
+  /** Diashow mit den Fotos der Ansicht (oder nur den ausgewählten), ab `start` */
+  diashowStarten(start = 0, nurIds: number[] | null = null) {
+    const alle = this.sichtbareFotos.map((f) => ({ id: f.id, zeit: f.zeit }));
+    const fotos = nurIds ? alle.filter((f) => nurIds.includes(f.id)) : alle;
+    if (fotos.length === 0) return;
+    this.diashow = { fotos, start: Math.min(Math.max(start, 0), fotos.length - 1) };
+  }
+
+  /** Diashow beenden; war die Großansicht offen, zeigt sie das zuletzt gesehene Foto */
+  diashowBeenden(letztes: number) {
+    this.diashow = null;
+    if (this.grossansicht !== null) {
+      const i = this.sichtbareFotos.findIndex((f) => f.id === letztes);
+      if (i >= 0) this.grossansicht = i;
+    }
   }
 
   // ---------------------------------------------------------------- Datum und Ort von Hand

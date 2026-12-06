@@ -89,6 +89,13 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 
 ![Ein Foto in der großen Ansicht mit eingeblendeten Details](docs/bilder/05-grossansicht.png)
 
+### Diashow
+- In **Alle Fotos**, in jedem **Album**, bei einem **Schlagwort**, bei den **Favoriten**, in der **Suche**, bei einem Kalendertag und bei einem Ort steht oben der Knopf **Diashow**. Die Fotos laufen dann bildschirmfüllend nacheinander, mit sanftem Überblenden.
+- In der großen Ansicht startet **Diashow ab hier** beim gerade gezeigten Foto. Haben Sie Fotos ausgewählt, zeigt **Diashow** nur diese.
+- Bewegen Sie die Maus oder tippen Sie auf den Bildschirm, dann erscheinen die Knöpfe: **Zurück**, **Anhalten**/**Fortsetzen**, **Weiter**, das **Tempo** (alle 3, 5, 8, 12 oder 20 Sekunden), **Zufällige Reihenfolge** und **Diashow beenden**.
+- Tasten: **Leertaste** hält an, **Pfeiltasten** blättern, **Esc** beendet. Auf dem Touch-Bildschirm blättern Sie durch Wischen.
+- Am Ende beginnt die Diashow von vorne.
+
 ### Datum ändern
 Manchmal hat ein Foto ein falsches Datum, zum Beispiel weil die Uhr der Kamera falsch ging oder das Foto eingescannt wurde.
 - Öffnen Sie das Foto groß und klicken Sie auf **Details**. Unter „Aufnahme“ steht der Knopf **Datum ändern**.

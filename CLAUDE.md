@@ -46,7 +46,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Installationsprogramm: NSIS-.exe, `installMode: currentUser` (ohne Adminrechte), Startmenü + Desktop-Verknüpfung; Deinstallation lässt den Fotos-Ordner unangetastet.
 - Großes Raster virtualisiert (flüssig bei 20.000+ Fotos).
 - Kernlogik (Hinzufügen, Duplikate, Alben, Papierkorb) hat automatische Tests mit selbst erzeugten Testbildern (`cargo test`).
-- Für später vorbereitet, aber noch NICHT bauen: Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust.
+- Für später vorbereitet, aber noch NICHT bauen: „Heute vor X Jahren“, ähnliche Fotos.
 
 ## 5. Arbeitsweise
 - Arbeit in Etappen laut `PLAN.md`. Nach jedem abgeschlossenen Schritt committen.

@@ -34,6 +34,7 @@ Fotothek ist ein Fotoverwaltungsprogramm für Windows 10/11, gebaut für Mensche
 | **Hinzufügen** | Fotos per Knopf, ganzer Ordner per Knopf oder einfach ins Fenster ziehen. Ordner werden auf Wunsch gleich zu Alben – Unterordner zu Unteralben. Doppelte Fotos werden am Inhalt erkannt: „3 Fotos waren schon vorhanden.“ |
 | **Übersicht** | Alle Fotos als Raster, nach Monat und Tag gruppiert, flüssig auch bei 20.000+ Fotos. Ein Klick auf ein Datum wählt den ganzen Tag oder Monat aus. Vorschaubilder entstehen im Hintergrund mit sichtbarem Fortschritt. |
 | **Kalender** | Jahre mit ihren Monaten, ein Kalenderblatt je Monat (Tage mit Bild und Anzahl) und die Fotos eines Tages – blättern per Knopf, Tastatur oder Wischen, leere Monate werden übersprungen. |
+| **Diashow** | Aus jeder Fotoansicht, aus der Auswahl oder „ab hier“ in der Großansicht: Vollbild, Überblenden, Tempo 3–20 s, zufällige Reihenfolge, Datum und Ort eingeblendet, Tasten und Wischen, Bildschirm bleibt an. |
 | **Datum und Ort von Hand** | Falsches Datum ändern (ein Foto oder eine Auswahl, Uhrzeit wahlweise), ursprüngliches Datum jederzeit wiederherstellbar. Ort festlegen ohne Internet: Ortssuche im mitgelieferten Verzeichnis (nahe und große Orte zuerst, „Neustadt, Bayern“), Orte anderer Fotos vom selben Tag, „Ort merken“/„Ort einfügen“, oder Karte mit fester Nadel verschieben. Ort von Hand gilt vor dem GPS der Kamera. Alles mit „Rückgängig“; die Fotodatei bleibt unverändert (nur Datenbank: `fotos.zeit_vorher`, `foto_ort_von_hand`). |
 | **Karte** | Weltkarte ohne Internet (im Programm enthalten): Fotos mit Ortsangabe als Bündel mit Vorschaubild und Anzahl – weit weg je Land, näher je Region, dann je Ort, ganz nah einzeln; zu dicht liegende Bündel werden eins. Vorschaukärtchen beim Darüberfahren, Klick zeigt die Fotos mit Weg „Italien › Toskana › Lucca“. Aufklappbare Ortsliste daneben. Der Ort steht auch in der Großansicht („Lucca, Toskana, Italien“) und ist durchsuchbar. Optional **Detailkarten** (OpenStreetMap) für einzelne Gegenden: jede Straße mit Namen, Ortsteile, Wald, Wasser, Bahn – als Datei hinzufügen, nie aus dem Internet. |
 | **Großansicht** | Blättern mit Pfeiltasten oder Wischen, Vollbild, Kurzzeile mit Kamera, Objektiv, Blende, Zeit, ISO, Brennweite. Auf Wunsch alle Kameradaten (EXIF, GPS, XMP) mit deutschen Feldnamen und ein Histogramm. |
@@ -347,7 +348,7 @@ Der Code ist durchgehend deutsch benannt (`fotos_hinzufuegen`, `Bibliothek`, `Pa
 Noch offen:
 - Das Installationsprogramm ist nicht digital signiert; Windows SmartScreen warnt deshalb beim ersten Start („Weitere Informationen → Trotzdem ausführen“, siehe Anleitung).
 
-Vorbereitet, aber noch nicht gebaut: Diashow, „Heute vor X Jahren“, ähnliche Fotos finden, Drehen und Zuschneiden ohne Originalverlust.
+Vorbereitet, aber noch nicht gebaut: „Heute vor X Jahren“, ähnliche Fotos finden.
 
 ### Verwendete Bausteine
 

@@ -38,6 +38,8 @@
   import HeartOff from "@lucide/svelte/icons/heart-off";
   import Tags from "@lucide/svelte/icons/tags";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
+  import Presentation from "@lucide/svelte/icons/presentation";
+  import Diashow from "./components/Diashow.svelte";
   import MapPinPlus from "@lucide/svelte/icons/map-pin-plus";
   import TagPlus from "@lucide/svelte/icons/tag-plus";
   import Search from "@lucide/svelte/icons/search";
@@ -274,6 +276,7 @@
       zustand.schlagwortVerschiebenDialog !== null ||
       zustand.schlagwortDialog ||
       zustand.datumDialog ||
+      zustand.diashow ||
       zustand.ortDialog ||
       zustand.filterDialog ||
       zustand.ordnerFrage ||
@@ -463,6 +466,8 @@
 
   /** Knöpfe für Ansichten mit Filter (Alle Fotos, Favoriten, Schlagwort, Suche) */
   const hatFotos = $derived(zustand.sichtbareFotos.length > 0);
+  /** Ansichten mit Fotoraster, aus denen eine Diashow startet */
+  const MIT_DIASHOW = ["alle", "album", "favoriten", "schlagwort", "suche", "kalender_tag", "ort"];
 
   const hinweis = $derived(
     auswahlModus
@@ -737,6 +742,7 @@
               onclick={herzFuerAuswahl}
             />
             <Knopf symbol={Tags} text={T.knoepfe.schlagwoerter} deaktiviert={auswahlAnzahl === 0} onclick={schlagwoerterFuerAuswahl} />
+            <Knopf symbol={Presentation} text={T.diashow.starten} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.diashowStarten(0, gewaehlteIds())} />
             <Knopf symbol={CalendarClock} text={T.vonHand.datumAendern} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.datumDialog = gewaehlteIds())} />
             <Knopf symbol={MapPinPlus} text={T.vonHand.ortFestlegen} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.ortDialog = gewaehlteIds())} />
             <Knopf symbol={Trash} text={T.knoepfe.inPapierkorb} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.inPapierkorb(gewaehlteIds())} />
@@ -835,6 +841,9 @@
             <Knopf symbol={Pencil} text={T.knoepfe.umbenennen} onclick={() => zustand.schlagwortUmbenennen(id)} />
             <Knopf symbol={Trash} text={T.knoepfe.schlagwortLoeschen} onclick={() => zustand.schlagwortLoeschen(id)} />
           {/if}
+        {/if}
+        {#if hatFotos && zielAlbum === null && !auswahlModus && !zustand.sortieren && MIT_DIASHOW.includes(zustand.ansicht.art)}
+          <Knopf symbol={Presentation} text={T.diashow.starten} onclick={() => zustand.diashowStarten(0)} />
         {/if}
         {#if zustand.ansicht.art === "alle" && zielAlbum === null && !auswahlModus}
           <Knopf symbol={ImagePlus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
@@ -1063,6 +1072,10 @@
     onrand={(r) => zustand.kalenderTagInGrossansicht(r)}
     tagHinweis={kalTag ? tagLang(kalTag) : null}
   />
+{/if}
+
+{#if zustand.diashow}
+  <Diashow fotos={zustand.diashow.fotos} start={zustand.diashow.start} onende={(id) => zustand.diashowBeenden(id)} />
 {/if}
 
 {#if albumZiehen.aktiv && albumZiehen.quelle !== null}

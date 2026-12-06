@@ -24,6 +24,7 @@
   import { kurzzeile, ortName } from "../lib/kamera";
   import MapPin from "@lucide/svelte/icons/map-pin";
   import Maximize from "@lucide/svelte/icons/maximize";
+  import Presentation from "@lucide/svelte/icons/presentation";
   import Minimize from "@lucide/svelte/icons/minimize";
   import ZoomIn from "@lucide/svelte/icons/zoom-in";
   import ZoomOut from "@lucide/svelte/icons/zoom-out";
@@ -448,6 +449,11 @@
         <button type="button" class="knopf" onclick={() => vollbildSetzen(true)}>
           <Maximize size={26} aria-hidden={true} /><span>{T.knoepfe.vollbild}</span>
         </button>
+        {#if !imPapierkorb && fotos.length > 1}
+          <button type="button" class="knopf" onclick={() => zustand.diashowStarten(index)}>
+            <Presentation size={26} aria-hidden={true} /><span>{T.diashow.abHier}</span>
+          </button>
+        {/if}
         {#if !gezoomt}
           <button type="button" class="knopf" title={T.grossansicht.zoomHinweis} onclick={() => zoomSetzen(SCHRITT)}>
             <ZoomIn size={26} aria-hidden={true} /><span>{T.grossansicht.vergroessern}</span>
