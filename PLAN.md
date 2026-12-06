@@ -168,6 +168,21 @@ Umsetzung (Notizen):
 - Später möglich (vom Nutzer gewünscht): detailreiche Karten mit Straßen nur für ausgewählte Länder (Deutschland, evtl.
   Italien, Kroatien).
 
+## Nachtrag – Detailkarten als Kartenpakete (Wunsch des Nutzers, 6.12.2026)
+Entscheidung: **keine** zweite Programmversion mit Internet. Die Fotothek bleibt offline; genauere Karten kommen als
+eigene Dateien („Kartenpakete“, PMTiles mit OpenStreetMap-Vektorkacheln, Stufe „Genau“ = bis Zoom 14, ohne Häuser und
+Geschäfte), die man hinzufügt. Pakete liegen nicht im Git-Projekt, sondern werden getrennt angeboten (z. B. GitHub-Release).
+Gewünschte Gegenden: **ganz Deutschland**, Österreich, Norditalien, Kroatien. Ablage der erzeugten Pakete beim Nutzer:
+`D:\Bilder\Fotothek\Fotothek Karten\`.
+- [ ] D0 Weniger Platz beim Entwickeln (weniger Fehlersuch-Angaben im Bau).
+- [ ] D1 Werkzeug `scripts/kartenpaket.mjs` (nur Entwickler, holt einmalig die Gegend aus der Protomaps-Karte, lässt Häuser/
+      Geschäfte weg, schneidet nach Landes-/Regionsgrenzen zu, schreibt Name, Gebiet, Stand, Lizenz ins Paket).
+- [ ] D2 Fotothek liest Pakete (Rust, ohne Netzwerk-Bibliothek), Kartenstil für Straßen/Namen/Wald/Wasser/Bahn hell+dunkel,
+      keine doppelten Ortsnamen, Tests mit winzigem Testpaket.
+- [ ] D3 Einstellungen → Detailkarten: hinzufügen (Knopf, Drag & Drop), Liste, entfernen mit Rückfrage + Rückgängig;
+      Sicherung lässt Pakete weg, Umzug nimmt sie mit; Anleitung/README.
+- [ ] D4 Pakete für den Nutzer erzeugen und prüfen; Beschreibung, wie man sie auf GitHub anbietet.
+
 ## Später (nur vorbereitet)
 Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

@@ -37,6 +37,11 @@ opt-level = 3
 strip = true
 panic = "unwind"
 
+[profile.dev]
+# Weniger Platz beim Entwickeln: für Fehlermeldungen reichen Datei und Zeile
+debug = "line-tables-only"
+
 [profile.dev.package."*"]
-# Bildverarbeitung auch beim Entwickeln flott
+# Bildverarbeitung auch beim Entwickeln flott; fremde Bibliotheken ohne Fehlersuch-Angaben
 opt-level = 2
+debug = false
