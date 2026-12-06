@@ -1934,6 +1934,7 @@ class Zustand {
     if (e.nicht_lesbar > 0) zeilen.push(T.ergebnis.nichtLesbar(e.nicht_lesbar));
     if (e.nicht_unterstuetzt > 0) zeilen.push(T.ergebnis.nichtUnterstuetzt(e.nicht_unterstuetzt));
     if (e.heic_erweiterung_fehlt > 0) zeilen.push(T.ergebnis.heicErweiterungFehlt(e.heic_erweiterung_fehlt));
+    if (e.live_fotos > 0) zeilen.push(T.ergebnis.liveFotos(e.live_fotos));
     if (e.kein_platz) zeilen.push(T.ergebnis.nichtGenugPlatz);
     if (zeilen.length === 0) zeilen.push(T.ergebnis.keineGefunden);
 

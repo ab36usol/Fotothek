@@ -84,6 +84,15 @@ pub struct Gelesen {
 
 /// Liest alle Metadaten einer Bilddatei. Fehler führen nie zum Abbruch – dann bleibt eben weniger übrig.
 pub fn lesen(pfad: &Path) -> Gelesen {
+    // Videos haben keine EXIF-Daten, ihre Angaben stehen im Aufbau der Datei
+    let ist_video = crate::bildinfo::kopf_lesen(pfad)
+        .ok()
+        .and_then(|k| crate::bildinfo::Format::erkennen(&k))
+        .is_some_and(|f| f.ist_video());
+    if ist_video {
+        return crate::video::lesen(pfad).map(|v| v.gelesen()).unwrap_or(Gelesen { ausrichtung: 1, ..Default::default() });
+    }
+
     let mut g = Gelesen { ausrichtung: 1, ..Default::default() };
 
     if let Ok(datei) = File::open(pfad) {

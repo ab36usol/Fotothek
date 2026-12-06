@@ -205,7 +205,8 @@ impl Bibliothek {
         let mut sql = String::from(
             "SELECT f.id, f.aufnahme_zeit, f.vorschau, f.favorit, f.original_name, f.hinzugefuegt_am,
                     k.hersteller, k.modell, k.objektiv, k.brennweite, k.blende, k.belichtungszeit, k.iso, k.bewertung,
-                    k.titel, TRIM(COALESCE(f.beschreibung, '') || ' ' || COALESCE(k.beschreibung, '')), k.brennweite_kb
+                    k.titel, TRIM(COALESCE(f.beschreibung, '') || ' ' || COALESCE(k.beschreibung, '')), k.brennweite_kb,
+                    f.dauer_ms
              FROM fotos f LEFT JOIN foto_kameradaten k ON k.foto_id = f.id
              WHERE f.im_papierkorb_seit IS NULL",
         );
@@ -239,7 +240,7 @@ impl Bibliothek {
             let objektiv: Option<String> = r.get(8)?;
             Ok(Zeile {
                 s: SortierFoto {
-                    kurz: FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)? },
+                    kurz: FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)?, dauer: r.get(17)? },
                     position: 0,
                     name: r.get(4)?,
                     hinzugefuegt: r.get(5)?,

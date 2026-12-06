@@ -36,7 +36,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Alben, Schlagwörter, Favoriten = nur Verweise in SQLite (`<Bibliothek>\fotothek.db`). Ein Foto kann in beliebig vielen Alben sein.
 - Endgültiges Löschen nur über: in den Papierkorb legen → Papierkorb leeren. Aus Album entfernen löscht nie ein Foto.
 - Vorschaubilder im Cache-Ordner (`<Bibliothek>\vorschau\`), im Hintergrund erzeugt, mit sichtbarem Fortschritt („Fotos werden vorbereitet … 120 von 800“). Cache ist jederzeit neu erzeugbar.
-- Formate: JPG, PNG, WebP, GIF, HEIC (iPhone; entschlüsselt über Windows/WIC mit den Store-Erweiterungen, kein libheif; Großansicht als umgewandeltes `<sha>-gross.jpg` im Vorschau-Ordner). EXIF-Ausrichtung wird bei Anzeige und Vorschau beachtet; Original bleibt unverändert.
+- Formate: JPG, PNG, WebP, GIF, HEIC (iPhone; entschlüsselt über Windows/WIC mit den Store-Erweiterungen, kein libheif; Großansicht als umgewandeltes `<sha>-gross.jpg` im Vorschau-Ordner). Videos MOV/MP4 (`video.rs`: Eckdaten selbst gelesen, Standbild über Windows Media Foundation; Live-Foto-Filme werden ausgelassen; Länge in `fotos.dauer_ms`). EXIF-Ausrichtung wird bei Anzeige und Vorschau beachtet; Original bleibt unverändert.
 - Kopieren crash-sicher: erst in temporäre Datei im Zielordner schreiben, prüfen, dann atomar umbenennen; danach DB-Eintrag in Transaktion. Beim Start verwaiste Temp-Dateien aufräumen.
 
 ## 4. Technik

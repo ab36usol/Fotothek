@@ -104,7 +104,7 @@ export const T = {
   dialog: {
     fotosWaehlen: "Fotos auswählen",
     ordnerWaehlen: "Ordner mit Fotos auswählen",
-    bilderFilter: "Fotos",
+    bilderFilter: "Fotos und Videos",
   },
 
   leer: {
@@ -136,12 +136,16 @@ export const T = {
       n === 1 ? "1 Foto war schon vorhanden." : `${n.toLocaleString("de-DE")} Fotos waren schon vorhanden.`,
     beschaedigt: (n: number) =>
       n === 1
-        ? "1 Bild konnte nicht geöffnet werden. Vielleicht ist die Datei beschädigt."
-        : `${n.toLocaleString("de-DE")} Bilder konnten nicht geöffnet werden. Vielleicht sind die Dateien beschädigt.`,
+        ? "1 Foto oder Video konnte nicht geöffnet werden. Vielleicht ist die Datei beschädigt."
+        : `${n.toLocaleString("de-DE")} Fotos oder Videos konnten nicht geöffnet werden. Vielleicht sind die Dateien beschädigt.`,
     nichtUnterstuetzt: (n: number) =>
       n === 1
-        ? "1 Datei ist kein Foto, das die Fotothek schon öffnen kann (zum Beispiel ein Video). Sie wurde übersprungen."
-        : `${n.toLocaleString("de-DE")} Dateien sind keine Fotos, die die Fotothek schon öffnen kann (zum Beispiel Videos). Sie wurden übersprungen.`,
+        ? "1 Datei ist kein Foto oder Video, das die Fotothek öffnen kann. Sie wurde übersprungen."
+        : `${n.toLocaleString("de-DE")} Dateien sind keine Fotos oder Videos, die die Fotothek öffnen kann. Sie wurden übersprungen.`,
+    liveFotos: (n: number) =>
+      n === 1
+        ? "1 kurzer Film zu einem Live-Foto vom iPhone wurde ausgelassen. Das Foto selbst wird ganz normal übernommen."
+        : `${n.toLocaleString("de-DE")} kurze Filme zu Live-Fotos vom iPhone wurden ausgelassen. Die Fotos selbst werden ganz normal übernommen.`,
     heicErweiterungFehlt: (n: number) =>
       (n === 1
         ? "1 Foto vom iPhone wurde übersprungen, weil Windows es noch nicht öffnen kann."

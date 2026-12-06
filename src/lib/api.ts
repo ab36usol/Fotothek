@@ -13,6 +13,8 @@ export interface FotoKurz {
   v: 0 | 1 | 2;
   /** Favorit (Herz) */
   fav: boolean;
+  /** Nur bei Videos: Länge in Millisekunden */
+  dauer?: number;
 }
 
 /** Kameradaten (aus EXIF/XMP). Fehlende Angaben sind null. */
@@ -76,6 +78,8 @@ export interface FotoDetails {
   bearbeitet: boolean;
   /** Eigene Beschreibung */
   beschreibung: string | null;
+  /** Nur bei Videos: Länge in Millisekunden */
+  dauer?: number;
 }
 
 /** „Heute vor X Jahren“: Fotos von diesem Kalendertag in einem früheren Jahr */
@@ -367,6 +371,8 @@ export interface HinzufuegenErgebnis {
   nicht_lesbar: number;
   /** iPhone-Fotos, für die Windows eine Erweiterung fehlt */
   heic_erweiterung_fehlt: number;
+  /** Kurze Filme zu iPhone-Live-Fotos (werden ausgelassen) */
+  live_fotos: number;
   kein_platz: boolean;
   /** Lagen im Papierkorb und sind durch das Hinzufügen wieder da */
   aus_papierkorb: number;

@@ -51,6 +51,11 @@ pub fn dekodieren(quelle: &Path, format: Format) -> Result<DynamicImage, String>
     if format == Format::Heic {
         return heic_dekodieren(quelle, Some(KANTE));
     }
+    if format.ist_video() {
+        // Standbild aus dem Video (Drehung erledigt die Ausrichtung, wie bei Fotos)
+        let dauer = crate::video::lesen(quelle).map(|v| v.dauer_ms).unwrap_or(0);
+        return crate::video::standbild(quelle, dauer).map_err(|e| e.to_string());
+    }
     if format == Format::Jpeg {
         if let Some(b) = jpeg_verkleinert(quelle) {
             return Ok(b);

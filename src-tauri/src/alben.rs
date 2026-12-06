@@ -490,7 +490,7 @@ impl Bibliothek {
         let mut st = db.prepare_cached(
             "SELECT f.id, f.aufnahme_zeit, f.vorschau, af.position, f.original_name, af.hinzugefuegt_am,
                     k.hersteller, k.modell, k.objektiv, k.brennweite, k.blende, k.belichtungszeit, k.iso, k.bewertung,
-                    f.favorit
+                    f.favorit, f.dauer_ms
              FROM album_fotos af
              JOIN fotos f ON f.id = af.foto_id
              LEFT JOIN foto_kameradaten k ON k.foto_id = f.id
@@ -505,7 +505,7 @@ impl Bibliothek {
                 let modell: Option<String> = r.get(7)?;
                 let objektiv: Option<String> = r.get(8)?;
                 Ok(SortierFoto {
-                    kurz: FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(14)? },
+                    kurz: FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(14)?, dauer: r.get(15)? },
                     position: r.get(3)?,
                     name: r.get(4)?,
                     hinzugefuegt: r.get(5)?,

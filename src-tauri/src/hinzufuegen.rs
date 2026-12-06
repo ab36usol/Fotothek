@@ -36,6 +36,8 @@ pub struct Zusammenfassung {
     pub nicht_lesbar: usize,
     /// iPhone-Fotos, die Windows ohne Erweiterung nicht öffnen kann
     pub heic_erweiterung_fehlt: usize,
+    /// Kurze Filme zu iPhone-Live-Fotos – werden nicht übernommen (das Foto selbst schon)
+    pub live_fotos: usize,
     pub kein_platz: bool,
     /// Lagen im Papierkorb und wurden durch das erneute Hinzufügen zurückgeholt
     pub aus_papierkorb: usize,
@@ -59,6 +61,8 @@ enum Ausgang {
     PlatteVoll,
     /// iPhone-Foto, aber Windows fehlt die Erweiterung
     ErweiterungFehlt,
+    /// Kurzer Film eines iPhone-Live-Fotos (wird ausgelassen)
+    LiveFoto,
 }
 
 /// Sammelt alle Kandidaten. Ordner werden vollständig durchsucht; dabei werden nur Bilddateien
@@ -160,6 +164,7 @@ pub fn hinzufuegen_mit_dateien(
             Ausgang::NichtUnterstuetzt => z.nicht_unterstuetzt += 1,
             Ausgang::NichtLesbar => z.nicht_lesbar += 1,
             Ausgang::ErweiterungFehlt => z.heic_erweiterung_fehlt += 1,
+            Ausgang::LiveFoto => z.live_fotos += 1,
             Ausgang::PlatteVoll => {
                 z.kein_platz = true;
                 break;
@@ -190,7 +195,7 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
     };
     let Some(format) = bildinfo::Format::erkennen(&kopf) else {
         let endung = bildinfo::endung_klein(quelle);
-        // Heißt wie ein Foto, ist aber keins → vermutlich beschädigt
+        // Heißt wie ein Foto oder Video, ist aber keins → vermutlich beschädigt
         return if UNTERSTUETZTE_ENDUNGEN.contains(&endung.as_str()) {
             protokoll::schreiben(&format!("Kein gültiges Bild: {}", quelle.display()));
             Ausgang::Beschaedigt
@@ -244,6 +249,9 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
             return Ausgang::Beschaedigt;
         }
     };
+    if info.live_foto {
+        return Ausgang::LiveFoto;
+    }
     let (zeit, aus_aufnahme) = match info.aufnahme {
         Some(t) => (bildinfo::zeit_text(&t), true),
         None => (bildinfo::zeit_text(&bildinfo::datei_zeit(quelle)), false),
@@ -278,6 +286,7 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
         original_pfad: &original_pfad,
         meta: &info.meta,
         datei_geaendert: Some(bildinfo::zeit_text(&bildinfo::datei_zeit(quelle))),
+        dauer_ms: info.dauer_ms,
     };
     match bib.eintragen(&neu) {
         Ok(id) => Ausgang::Neu(id),

@@ -271,11 +271,11 @@ impl Bibliothek {
     fn fotos_von_bis(&self, von: &str, bis: &str) -> Ergebnis<Vec<FotoKurz>> {
         let db = self.db();
         let mut st = db.prepare_cached(
-            "SELECT id, aufnahme_zeit, vorschau, favorit FROM fotos
+            "SELECT id, aufnahme_zeit, vorschau, favorit, dauer_ms FROM fotos
              WHERE im_papierkorb_seit IS NULL AND aufnahme_zeit >= ?1 AND aufnahme_zeit < ?2 || 'U'
              ORDER BY aufnahme_zeit, id",
         )?;
-        let z = st.query_map([von, bis], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)? }))?;
+        let z = st.query_map([von, bis], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)?, dauer: r.get(4)? }))?;
         Ok(z.collect::<Result<_, _>>()?)
     }
 

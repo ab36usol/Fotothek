@@ -75,11 +75,11 @@ impl Bibliothek {
     pub fn papierkorb(&self) -> Ergebnis<Vec<FotoKurz>> {
         let db = self.db();
         let mut st = db.prepare_cached(
-            "SELECT id, aufnahme_zeit, vorschau, favorit FROM fotos
+            "SELECT id, aufnahme_zeit, vorschau, favorit, dauer_ms FROM fotos
              WHERE im_papierkorb_seit IS NOT NULL
              ORDER BY im_papierkorb_seit DESC, aufnahme_zeit DESC, id DESC",
         )?;
-        let z = st.query_map([], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)? }))?;
+        let z = st.query_map([], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)?, dauer: r.get(4)? }))?;
         Ok(z.collect::<Result<_, _>>()?)
     }
 

@@ -175,6 +175,6 @@ mod tests {
         }
         let (ordner, n) = fotoordner(t.path()).unwrap();
         assert_eq!(ordner, t.path().join("DCIM"));
-        assert_eq!(n, 3);
+        assert_eq!(n, 4, "Fotos und Videos");
     }
 }

@@ -40,6 +40,9 @@ pub struct FotoKurz {
     pub v: u8,
     /// Favorit (Herz)
     pub fav: bool,
+    /// Nur bei Videos: Länge in Millisekunden
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dauer: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -70,6 +73,9 @@ pub struct FotoDetails {
     pub bearbeitet: bool,
     /// Eigene Beschreibung
     pub beschreibung: Option<String>,
+    /// Nur bei Videos: Länge in Millisekunden
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dauer: Option<i64>,
 }
 
 /// Was man braucht, um eine Bilddatei zu finden.
@@ -97,6 +103,8 @@ pub struct NeuesFoto<'a> {
     pub original_pfad: &'a str,
     pub meta: &'a Gelesen,
     pub datei_geaendert: Option<String>,
+    /// Nur bei Videos: Länge in Millisekunden
+    pub dauer_ms: Option<u64>,
 }
 
 const KAMERA_SPALTEN: &[&str] = &[
@@ -318,8 +326,8 @@ impl Bibliothek {
         let jetzt = crate::bildinfo::zeit_text(&chrono::Local::now().naive_local());
         tx.execute(
             "INSERT INTO fotos (sha256, datei, endung, groesse, breite, hoehe, ausrichtung,
-                                aufnahme_zeit, zeit_aus_aufnahme, original_name, original_pfad, hinzugefuegt_am)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                                aufnahme_zeit, zeit_aus_aufnahme, original_name, original_pfad, hinzugefuegt_am, dauer_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 f.sha256,
                 f.datei_relativ,
@@ -332,7 +340,8 @@ impl Bibliothek {
                 f.zeit_aus_aufnahme,
                 f.original_name,
                 f.original_pfad,
-                jetzt
+                jetzt,
+                f.dauer_ms.map(|d| d as i64)
             ],
         )?;
         let id = tx.last_insert_rowid();
@@ -390,11 +399,11 @@ impl Bibliothek {
     pub fn alle_fotos(&self) -> Ergebnis<Vec<FotoKurz>> {
         let db = self.db();
         let mut st = db.prepare_cached(
-            "SELECT id, aufnahme_zeit, vorschau, favorit FROM fotos
+            "SELECT id, aufnahme_zeit, vorschau, favorit, dauer_ms FROM fotos
              WHERE im_papierkorb_seit IS NULL
              ORDER BY aufnahme_zeit DESC, id DESC",
         )?;
-        let zeilen = st.query_map([], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)? }))?;
+        let zeilen = st.query_map([], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)?, dauer: r.get(4)? }))?;
         Ok(zeilen.collect::<Result<Vec<_>, _>>()?)
     }
 
@@ -408,7 +417,7 @@ impl Bibliothek {
             let db = self.db();
             db.query_row(
                 "SELECT id, aufnahme_zeit, zeit_aus_aufnahme, breite, hoehe, original_name, groesse, endung,
-                        hinzugefuegt_am, favorit, beschreibung
+                        hinzugefuegt_am, favorit, beschreibung, dauer_ms
                  FROM fotos WHERE id = ?1",
                 [id],
                 |r| {
@@ -432,6 +441,7 @@ impl Bibliothek {
                         ort_von_hand: false,
                         bearbeitet: false,
                         beschreibung: r.get(10)?,
+                        dauer: r.get(11)?,
                     })
                 },
             )?

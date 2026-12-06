@@ -186,11 +186,14 @@ Gewünschte Gegenden: **ganz Deutschland**, Österreich, Norditalien, Kroatien. 
 ## Nachtrag – iPhone-Fotos und Videos (Wunsch des Nutzers, 6.12.2026)
 Über die Bausteine von Windows (WIC/Media Foundation, Store-Erweiterungen „HEIF-Bilderweiterungen“ und
 „HEVC-Videoerweiterungen“), ohne zusätzliche Bibliothek, ohne Netzwerk. Live-Foto-Kurzvideos vorerst weglassen.
-Testdateien des Nutzers: `D:\Bilder	est_HEIC_datein`.
+Testdateien des Nutzers: `D:\Bilder\test_HEIC_datein` (Testvideos aus dem Internet: Unterordner `Testvideos-Internet`).
 - [x] H1 iPhone-Fotos (HEIC): erkennen, Vorschau, Großansicht, Kameradaten/Ort, richtige Drehung, Tests.
-- [ ] H2 Videos aufnehmen: Datum, Ort, Länge, Vorschaubild, Doppelte (neue Migration).
+- [x] H2 Videos aufnehmen (MOV, MP4): Datum, Ort, Gerät, Länge, Drehung, Vorschaubild über Media Foundation,
+      Doppelte, Live-Foto-Filme werden ausgelassen und gemeldet; Migration 12; Tests.
 - [ ] H3 Videos ansehen: ▶ und Länge im Raster, Abspielen in der Großansicht (Tastatur, Touch, Spulen).
 - [ ] H4 Feinschliff: Anleitung, README, Hinweise bei fehlenden Erweiterungen.
+- [ ] H5 (zuletzt) Mit einem eigenen normalen iPhone-Video des Nutzers testen (HEVC, kein Live-Foto) –
+      sobald der Nutzer eines in `D:\Bilder\test_HEIC_datein` legt.
 
 ## Nachtrag – Datum und Ort von Hand (Wünsche des Nutzers, 6.12.2026)
 - [x] W1 Datum von Hand ändern (ein Foto oder Auswahl; ursprüngliches Datum wiederherstellbar; Rückgängig; Migration 9).

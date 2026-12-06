@@ -28,6 +28,7 @@ pub mod bearbeitung;
 pub mod erinnerungen;
 pub mod reisen;
 pub mod von_hand;
+pub mod video;
 pub mod weitergeben;
 pub mod wic;
 

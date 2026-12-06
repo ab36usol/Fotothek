@@ -46,13 +46,13 @@ impl Bibliothek {
         let fotos: Vec<(i32, FotoKurz)> = {
             let db = self.db();
             let mut st = db.prepare_cached(
-                "SELECT CAST(substr(aufnahme_zeit, 1, 4) AS INTEGER), id, aufnahme_zeit, vorschau, favorit FROM fotos
+                "SELECT CAST(substr(aufnahme_zeit, 1, 4) AS INTEGER), id, aufnahme_zeit, vorschau, favorit, dauer_ms FROM fotos
                  WHERE im_papierkorb_seit IS NULL AND substr(aufnahme_zeit, 6, 5) = ?1
                    AND CAST(substr(aufnahme_zeit, 1, 4) AS INTEGER) < ?2
                  ORDER BY aufnahme_zeit DESC, id DESC",
             )?;
             let z = st.query_map(params![monat_tag, jahr], |r| {
-                Ok((r.get(0)?, FotoKurz { id: r.get(1)?, zeit: r.get(2)?, v: r.get(3)?, fav: r.get(4)? }))
+                Ok((r.get(0)?, FotoKurz { id: r.get(1)?, zeit: r.get(2)?, v: r.get(3)?, fav: r.get(4)?, dauer: r.get(5)? }))
             })?;
             z.collect::<Result<_, _>>()?
         };
@@ -80,11 +80,11 @@ impl Bibliothek {
         let fotos: Vec<FotoKurz> = {
             let db = self.db();
             let mut st = db.prepare_cached(
-                "SELECT id, aufnahme_zeit, vorschau, favorit FROM fotos
+                "SELECT id, aufnahme_zeit, vorschau, favorit, dauer_ms FROM fotos
                  WHERE im_papierkorb_seit IS NULL AND substr(aufnahme_zeit, 1, 4) = ?1
                  ORDER BY aufnahme_zeit, id",
             )?;
-            let z = st.query_map([format!("{jahr:04}")], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)? }))?;
+            let z = st.query_map([format!("{jahr:04}")], |r| Ok(FotoKurz { id: r.get(0)?, zeit: r.get(1)?, v: r.get(2)?, fav: r.get(3)?, dauer: r.get(4)? }))?;
             z.collect::<Result<_, _>>()?
         };
         Ok(rueckblick_auswahl(fotos, RUECKBLICK_MAX))
@@ -171,7 +171,7 @@ mod tests {
     use super::*;
 
     fn f(id: i64, zeit: &str, fav: bool) -> FotoKurz {
-        FotoKurz { id, zeit: zeit.into(), v: 1, fav }
+        FotoKurz { id, zeit: zeit.into(), v: 1, fav, dauer: None }
     }
 
     #[test]
