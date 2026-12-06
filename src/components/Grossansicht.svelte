@@ -11,6 +11,8 @@
   import Camera from "@lucide/svelte/icons/camera";
   import Info from "@lucide/svelte/icons/info";
   import NotebookPen from "@lucide/svelte/icons/notebook-pen";
+  import Share2 from "@lucide/svelte/icons/share-2";
+  import Printer from "@lucide/svelte/icons/printer";
   import BookImage from "@lucide/svelte/icons/book-image";
   import ListPlus from "@lucide/svelte/icons/list-plus";
   import ImageUp from "@lucide/svelte/icons/image-up";
@@ -635,6 +637,12 @@
       </button>
       <button type="button" class="knopf" onclick={zuAlbum}>
         <ListPlus size={26} aria-hidden={true} /><span>{T.knoepfe.zuAlbum}</span>
+      </button>
+      <button type="button" class="knopf" onclick={() => foto && (zustand.weitergebenDialog = [foto.id])}>
+        <Share2 size={26} aria-hidden={true} /><span>{T.weitergeben.knopf}</span>
+      </button>
+      <button type="button" class="knopf" onclick={() => foto && (zustand.druckDialog = [foto.id])}>
+        <Printer size={26} aria-hidden={true} /><span>{T.drucken.knopf}</span>
       </button>
     {/if}
     <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>

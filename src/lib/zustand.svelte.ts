@@ -194,6 +194,9 @@ class Zustand {
   /** Fotos, deren Datum bzw. Ort gerade von Hand festgelegt wird */
   datumDialog = $state<number[] | null>(null);
   ortDialog = $state<number[] | null>(null);
+  /** Fotos, die gerade weitergegeben bzw. gedruckt werden */
+  weitergebenDialog = $state<number[] | null>(null);
+  druckDialog = $state<number[] | null>(null);
   /** „Ort merken“ – zum Einfügen bei anderen Fotos */
   gemerkterOrt = $state<{ b: number; l: number; name: string } | null>(null);
   /** Zählt Änderungen an Datum oder Ort (Details neu laden) */
@@ -597,7 +600,7 @@ class Zustand {
   }
 
   /** Verständlicher Text zu Fehlern beim Sichern und Umziehen */
-  private ortFehler(e: unknown): string {
+  ortFehler(e: unknown): string {
     const k = kennung(e);
     if (k === "platte_voll") return T.fehler.platteVoll;
     if (k === "nicht_gefunden") return T.fehler.nichtErreichbar;

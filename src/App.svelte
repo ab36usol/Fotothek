@@ -28,6 +28,8 @@
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
+  import Share2 from "@lucide/svelte/icons/share-2";
+  import Printer from "@lucide/svelte/icons/printer";
   import Kalender from "./components/Kalender.svelte";
   import MapIcon from "@lucide/svelte/icons/map";
   import MapPin from "@lucide/svelte/icons/map-pin";
@@ -278,6 +280,8 @@
       zustand.schlagwortVerschiebenDialog !== null ||
       zustand.schlagwortDialog ||
       zustand.datumDialog ||
+      zustand.weitergebenDialog ||
+      zustand.druckDialog ||
       zustand.diashow ||
       zustand.bearbeiten ||
       zustand.ortDialog ||
@@ -750,6 +754,8 @@
             />
             <Knopf symbol={Tags} text={T.knoepfe.schlagwoerter} deaktiviert={auswahlAnzahl === 0} onclick={schlagwoerterFuerAuswahl} />
             <Knopf symbol={Presentation} text={T.diashow.starten} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.diashowStarten(0, gewaehlteIds())} />
+            <Knopf symbol={Share2} text={T.weitergeben.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.weitergebenDialog = gewaehlteIds())} />
+            <Knopf symbol={Printer} text={T.drucken.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.druckDialog = gewaehlteIds())} />
             <Knopf symbol={CalendarClock} text={T.vonHand.datumAendern} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.datumDialog = gewaehlteIds())} />
             <Knopf symbol={MapPinPlus} text={T.vonHand.ortFestlegen} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.ortDialog = gewaehlteIds())} />
             <Knopf symbol={Trash} text={T.knoepfe.inPapierkorb} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.inPapierkorb(gewaehlteIds())} />

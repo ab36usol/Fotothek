@@ -11,6 +11,8 @@
   import Knopf from "./Knopf.svelte";
   import SchlagwortDialog from "./SchlagwortDialog.svelte";
   import DatumDialog from "./DatumDialog.svelte";
+  import WeitergebenDialog from "./WeitergebenDialog.svelte";
+  import DruckDialog from "./DruckDialog.svelte";
   import FilterDialog from "./FilterDialog.svelte";
   import OrdnerDialog from "./OrdnerDialog.svelte";
   import Tag from "@lucide/svelte/icons/tag";
@@ -415,6 +417,14 @@
 
 {#if zustand.datumDialog}
   <DatumDialog fotos={zustand.datumDialog} />
+{/if}
+
+{#if zustand.weitergebenDialog}
+  <WeitergebenDialog fotos={zustand.weitergebenDialog} />
+{/if}
+
+{#if zustand.druckDialog}
+  <DruckDialog fotos={zustand.druckDialog} />
 {/if}
 
 {#if zustand.ortDialog}

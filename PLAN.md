@@ -211,8 +211,8 @@ Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren
 - [x] F6 Diashow mit Musik: eigenes Lied vom Computer (MP3, M4A, WAV …), läuft in Schleife, an/aus.
 
 ## Etappe G – Weitergeben und Unterwegs (geplant)
-- [ ] G1 Fotos weitergeben: verkleinerte Kopien in einen Ordner (mit Bearbeitung, wahlweise ohne Ort).
-- [ ] G2 Drucken.
+- [x] G1 Fotos weitergeben: Kopien in einen neuen Ordner (mit Bearbeitung, klein/mittel/volle Größe, Ort nur auf Wunsch, nur Datum als Kameradaten), „Ordner öffnen“.
+- [x] G2 Drucken: 1, 2 oder 4 Fotos je Seite oder Übersicht (12), wahlweise mit Datum und Beschreibung, über das Drucken-Fenster von Windows.
 - [ ] G3 Reisen erkennen und als Album vorschlagen.
 - [ ] G4 Reiseweg auf der Karte.
 - [ ] G5 Speicherkarte/Handy erkennen und Fotos übernehmen anbieten.

@@ -432,6 +432,15 @@ export type Zielpruefung =
   | { art: "umziehen"; ordner: string }
   | { art: "oeffnen"; ordner: string; fotos: number };
 
+export interface WeitergabeErgebnis {
+  /** Neu angelegter Ordner (nur für „Ordner öffnen“) */
+  ordner: string;
+  /** Sein Name zum Anzeigen */
+  name: string;
+  fertig: number;
+  fehlgeschlagen: number;
+}
+
 export interface UmzugErgebnis {
   ordner: string;
   fotos: number;
@@ -466,6 +475,9 @@ export const api = {
   jahresrueckblick: (jahr: number) => invoke<FotoKurz[]>("jahresrueckblick", { jahr }),
   /** Dateiname der gewählten Diashow-Musik (oder null) */
   musik: () => invoke<string | null>("musik"),
+  weitergeben: (fotos: number[], ziel: string, weitergabe: { groesse: number; mit_ort: boolean }) =>
+    invoke<WeitergabeErgebnis>("weitergeben", { fotos, ziel, weitergabe }),
+  ordnerZeigen: (pfad: string) => invoke<void>("ordner_zeigen", { pfad }),
   musikSetzen: (pfad: string | null) => invoke<string | null>("musik_setzen", { pfad }),
   datumSetzen: (fotos: number[], datum: string, uhrzeit: string | null) =>
     invoke<DatumVorher[]>("datum_setzen", { fotos, datum, uhrzeit }),
@@ -540,6 +552,8 @@ export const ereignisse = {
     listen<SicherungFortschritt>("sicherung-fortschritt", (e) => f(e.payload)),
   umzugFortschritt: (f: (p: SicherungFortschritt) => void): Promise<UnlistenFn> =>
     listen<SicherungFortschritt>("umzug-fortschritt", (e) => f(e.payload)),
+  weitergabeFortschritt: (f: (p: SicherungFortschritt) => void): Promise<UnlistenFn> =>
+    listen<SicherungFortschritt>("weitergabe-fortschritt", (e) => f(e.payload)),
 };
 
 /** „?s=…“ nach dem Bearbeiten, damit das neue Bild geladen wird */

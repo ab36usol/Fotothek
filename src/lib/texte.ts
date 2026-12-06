@@ -803,6 +803,50 @@ export const T = {
     musikFehler: "Diese Musik konnte nicht abgespielt werden. Vielleicht ist die Datei beschädigt oder in einem anderen Format.",
   },
 
+  weitergeben: {
+    knopf: "Weitergeben",
+    titel: (n: number) => (n === 1 ? "Foto weitergeben" : `${n.toLocaleString("de-DE")} Fotos weitergeben`),
+    hinweis:
+      "Die Fotothek legt Kopien in einen neuen Ordner – zum Beispiel zum Verschicken per E-Mail oder für einen USB-Stick. Ihre Bearbeitungen sind enthalten. Die Fotos in der Fotothek bleiben unverändert.",
+    groesse: "Wie groß sollen die Kopien sein?",
+    klein: "Klein",
+    kleinHinweis: "Gut für E-Mail und Nachrichten",
+    mittel: "Mittel",
+    mittelHinweis: "Gut zum Ansehen am Bildschirm",
+    voll: "Volle Größe",
+    vollHinweis: "Beste Qualität, zum Beispiel zum Drucken",
+    mitOrt: "Aufnahmeort mitgeben",
+    ohneOrtHinweis: "Ohne Haken kann niemand sehen, wo die Fotos aufgenommen wurden.",
+    mitOrtHinweis: "Wer die Fotos bekommt, kann sehen, wo sie aufgenommen wurden.",
+    starten: "Ordner wählen und speichern",
+    ordnerTitel: "Wohin sollen die Kopien?",
+    laeuft: (fertig: number, gesamt: number) => `Fotos werden vorbereitet … ${fertig.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+    fertig: (n: number, ordner: string) =>
+      `Fertig! ${n === 1 ? "Das Foto liegt" : `${n.toLocaleString("de-DE")} Fotos liegen`} jetzt im Ordner „${ordner}“.`,
+    fehlgeschlagen: (n: number) =>
+      n === 1 ? "1 Foto konnte nicht kopiert werden. Vielleicht ist die Datei beschädigt." : `${n.toLocaleString("de-DE")} Fotos konnten nicht kopiert werden. Vielleicht sind die Dateien beschädigt.`,
+    fertigHinweis: "Diese Kopien können Sie jetzt verschicken oder auf einen USB-Stick ziehen.",
+    ordnerZeigen: "Ordner öffnen",
+  },
+
+  drucken: {
+    knopf: "Drucken",
+    titel: (n: number) => (n === 1 ? "Foto drucken" : `${n.toLocaleString("de-DE")} Fotos drucken`),
+    anordnung: "Wie viele Fotos auf eine Seite?",
+    eins: "1 Foto je Seite",
+    einsHinweis: "So groß wie möglich",
+    zwei: "2 Fotos je Seite",
+    zweiHinweis: "Untereinander",
+    vier: "4 Fotos je Seite",
+    vierHinweis: "Zwei nebeneinander, zwei darunter",
+    uebersicht: "Übersicht",
+    uebersichtHinweis: "12 kleine Fotos je Seite",
+    mitText: "Datum und Beschreibung darunter drucken",
+    seiten: (n: number) => (n === 1 ? "Das ist 1 Seite." : `Das sind ${n.toLocaleString("de-DE")} Seiten.`),
+    drucken: "Drucken",
+    bereitet: "Seiten werden vorbereitet …",
+  },
+
   beschreibung: {
     titel: "Beschreibung",
     platzhalter: "Was ist auf dem Foto? Zum Beispiel: Omas 80. Geburtstag im Garten",

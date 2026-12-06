@@ -26,6 +26,7 @@ pub mod vorschau;
 pub mod bearbeitung;
 pub mod erinnerungen;
 pub mod von_hand;
+pub mod weitergeben;
 pub mod wic;
 
 use serde::{Deserialize, Serialize};
@@ -630,6 +631,46 @@ async fn sicherung_erstellen(
     .map_err(|e| Fehler::Sonstiges(e.to_string()))?
 }
 
+#[derive(Clone, Serialize)]
+struct WeitergabeFortschritt {
+    erledigt: usize,
+    gesamt: usize,
+}
+
+/// Fotos als Kopien (mit Bearbeitung, wahlweise verkleinert und mit Ort) in einen neuen Ordner legen
+#[tauri::command]
+async fn weitergeben(
+    app: AppHandle,
+    zustand: State<'_, Zustand>,
+    fotos: Vec<i64>,
+    ziel: String,
+    weitergabe: weitergeben::Weitergabe,
+) -> Result<weitergeben::WeitergabeErgebnis, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut zuletzt = Instant::now() - Duration::from_secs(1);
+        bib.weitergeben(&fotos, Path::new(&ziel), weitergabe, |erledigt, gesamt| {
+            if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
+                zuletzt = Instant::now();
+                let _ = app.emit("weitergabe-fortschritt", WeitergabeFortschritt { erledigt, gesamt });
+            }
+        })
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Einen Ordner im Windows-Explorer zeigen (nur vorhandene Ordner)
+#[tauri::command]
+fn ordner_zeigen(pfad: String) -> Result<(), Fehler> {
+    let p = PathBuf::from(pfad);
+    if !p.is_dir() {
+        return Err(Fehler::NichtGefunden);
+    }
+    std::process::Command::new("explorer").arg(&p).spawn()?;
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------
 // Schlagwörter, Favoriten, Suche
 // ---------------------------------------------------------------------------
@@ -931,6 +972,8 @@ pub fn run() {
             beschreibung_setzen,
             musik,
             musik_setzen,
+            weitergeben,
+            ordner_zeigen,
             datum_setzen,
             datum_zuruecksetzen,
             daten_wiederherstellen,
