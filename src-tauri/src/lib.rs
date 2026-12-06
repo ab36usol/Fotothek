@@ -23,6 +23,7 @@ pub mod sortierung;
 pub mod suche;
 pub mod umzug;
 pub mod vorschau;
+pub mod von_hand;
 pub mod wic;
 
 use serde::{Deserialize, Serialize};
@@ -164,6 +165,53 @@ fn alle_fotos(zustand: State<'_, Zustand>) -> Result<Vec<FotoKurz>, Fehler> {
 #[tauri::command]
 fn foto_details(zustand: State<'_, Zustand>, id: i64) -> Result<FotoDetails, Fehler> {
     zustand.kern()?.bib.foto_details(id)
+}
+
+#[tauri::command]
+fn datum_setzen(zustand: State<'_, Zustand>, fotos: Vec<i64>, datum: String, uhrzeit: Option<String>) -> Result<Vec<von_hand::DatumVorher>, Fehler> {
+    zustand.kern()?.bib.datum_setzen(&fotos, &datum, uhrzeit.as_deref())
+}
+
+#[tauri::command]
+fn datum_zuruecksetzen(zustand: State<'_, Zustand>, fotos: Vec<i64>) -> Result<Vec<von_hand::DatumVorher>, Fehler> {
+    zustand.kern()?.bib.datum_zuruecksetzen(&fotos)
+}
+
+#[tauri::command]
+fn daten_wiederherstellen(zustand: State<'_, Zustand>, liste: Vec<von_hand::DatumVorher>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.daten_wiederherstellen(&liste)
+}
+
+#[tauri::command]
+fn ort_setzen(zustand: State<'_, Zustand>, fotos: Vec<i64>, breite: f64, laenge: f64) -> Result<Vec<von_hand::OrtVorher>, Fehler> {
+    zustand.kern()?.bib.ort_setzen(&fotos, breite, laenge)
+}
+
+#[tauri::command]
+fn ort_von_hand_entfernen(zustand: State<'_, Zustand>, fotos: Vec<i64>) -> Result<Vec<von_hand::OrtVorher>, Fehler> {
+    zustand.kern()?.bib.ort_von_hand_entfernen(&fotos)
+}
+
+#[tauri::command]
+fn orte_wiederherstellen(zustand: State<'_, Zustand>, liste: Vec<von_hand::OrtVorher>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.orte_wiederherstellen(&liste)
+}
+
+/// Orte nach Namen suchen (im mitgelieferten Verzeichnis, ohne Internet)
+#[tauri::command]
+fn ort_suchen(text: String, nahe: Option<(f64, f64)>) -> Vec<orte::OrtVorschlag> {
+    orte::Verzeichnis::global().suchen(&text, nahe, 12)
+}
+
+/// Ort in Worten an einer Stelle (Nadel auf der Karte)
+#[tauri::command]
+fn ort_an(breite: f64, laenge: f64) -> orte::OrtName {
+    orte::Verzeichnis::global().name_an(breite, laenge)
+}
+
+#[tauri::command]
+fn orte_vom_selben_tag(zustand: State<'_, Zustand>, fotos: Vec<i64>) -> Result<Vec<orte::OrtVorschlag>, Fehler> {
+    zustand.kern()?.bib.orte_vom_selben_tag(&fotos)
 }
 
 #[tauri::command]
@@ -779,6 +827,15 @@ pub fn run() {
             alle_fotos,
             foto_details,
             alle_kameradaten,
+            datum_setzen,
+            datum_zuruecksetzen,
+            daten_wiederherstellen,
+            ort_setzen,
+            ort_von_hand_entfernen,
+            orte_wiederherstellen,
+            ort_suchen,
+            ort_an,
+            orte_vom_selben_tag,
             histogramm,
             fotos_hinzufuegen,
             ordner_ansehen,

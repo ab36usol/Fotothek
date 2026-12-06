@@ -31,6 +31,16 @@ pub(crate) const GPS_BRAUCHBAR: &str = "k.gps_breite IS NOT NULL AND k.gps_laeng
      AND k.gps_breite BETWEEN -90 AND 90 AND k.gps_laenge BETWEEN -180 AND 180
      AND NOT (abs(k.gps_breite) < 0.000001 AND abs(k.gps_laenge) < 0.000001)";
 
+/// Koordinaten je Foto (SQL, Spalten `foto_id, b, l`): von Hand gesetzt vor den Koordinaten der Kamera.
+fn koordinaten_sql() -> String {
+    format!(
+        "SELECT h.foto_id AS foto_id, h.breite AS b, h.laenge AS l FROM foto_ort_von_hand h
+         UNION ALL
+         SELECT k.foto_id, k.gps_breite, k.gps_laenge FROM foto_kameradaten k
+         WHERE {GPS_BRAUCHBAR} AND k.foto_id NOT IN (SELECT foto_id FROM foto_ort_von_hand)"
+    )
+}
+
 struct Ort {
     id: i64,
     name: Box<str>,
@@ -41,6 +51,9 @@ struct Ort {
     region: Box<str>,
     /// Halbmesser der Stadt in km (große Städte „ziehen“ Fotos aus ihren Vororten an)
     halbmesser: f64,
+    einwohner: u32,
+    /// Name klein und ohne Umlaute (zum Suchen)
+    gefaltet: Box<str>,
 }
 
 pub struct Verzeichnis {
@@ -59,6 +72,19 @@ pub struct Treffer {
     pub region: Option<String>,
     pub land: Option<String>,
 }
+
+/// Ein Ort aus dem Verzeichnis als Vorschlag (Ortssuche, Orte vom selben Tag).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct OrtVorschlag {
+    pub name: OrtName,
+    pub b: f64,
+    pub l: f64,
+    /// Bei Vorschlägen vom selben Tag: so viele Fotos sind dort
+    pub fotos: i64,
+}
+
+/// Ort, Breite, Länge, Region, Land, Anzahl Fotos (Zeile der Abfrage „Orte vom selben Tag“)
+type TagOrt = (Option<i64>, f64, f64, Option<String>, Option<String>, i64);
 
 /// Ort eines Fotos in Worten.
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -122,6 +148,8 @@ impl Verzeichnis {
                         land: (*land).into(),
                         region: region.into(),
                         halbmesser: (0.012 * einwohner.sqrt()).min(25.0),
+                        einwohner: einwohner.clamp(0.0, u32::MAX as f64) as u32,
+                        gefaltet: crate::suche::falten(name).into(),
                     });
                 }
                 _ => {}
@@ -180,6 +208,61 @@ impl Verzeichnis {
             .filter(|(d, _)| *d <= LAND_MAX_KM)
             .min_by(|a, b| a.0.total_cmp(&b.0));
         Treffer { ort: None, region: None, land: naechster.map(|(_, o)| o.land.to_string()) }
+    }
+
+    /// Orte nach Namen suchen, z. B. „Lucca“ oder „Neustadt, Bayern“ (nach dem Komma: Region oder Land).
+    /// Genaue Treffer zuerst, dann Namensanfang, dann Wortanfang, dann irgendwo im Namen; jeweils große und
+    /// nahe Orte zuerst (nahe an `nahe`, sonst an Mitteleuropa) – „Flor“ findet Florenz vor Florianópolis.
+    pub fn suchen(&self, text: &str, nahe: Option<(f64, f64)>, hoechstens: usize) -> Vec<OrtVorschlag> {
+        let (nb, nl) = nahe.filter(|(b, l)| b.is_finite() && l.is_finite()).unwrap_or((50.0, 10.0));
+        let wert = |o: &Ort| {
+            let d = entfernung(nb, nl, o.breite, o.laenge);
+            (f64::from(o.einwohner) + 100.0).ln() - 1.5 * (1.0 + d / 50.0).ln()
+        };
+        let mut teile = text.split(',').map(|t| crate::suche::falten(t.trim()));
+        let name = teile.next().unwrap_or_default();
+        let zusatz: Vec<String> = teile.filter(|t| !t.is_empty()).collect();
+        if name.chars().count() < 2 {
+            return Vec::new();
+        }
+        let mut treffer: Vec<(u8, &Ort)> = Vec::new();
+        for o in &self.orte {
+            let g = &*o.gefaltet;
+            let rang = if g == name {
+                0
+            } else if g.starts_with(&name) {
+                1
+            } else if let Some(i) = g.find(&name) {
+                if g[..i].ends_with([' ', '-', '\'', '(']) { 2 } else { 3 }
+            } else {
+                continue;
+            };
+            if !zusatz.is_empty() {
+                let region = self.regionen.get(&o.region).map(|r| crate::suche::falten(r)).unwrap_or_default();
+                let land = self.laender.get(&o.land).map(|l| crate::suche::falten(l)).unwrap_or_default();
+                if !zusatz.iter().all(|z| region.contains(z.as_str()) || land.contains(z.as_str()) || o.land.eq_ignore_ascii_case(z)) {
+                    continue;
+                }
+            }
+            treffer.push((rang, o));
+        }
+        treffer.sort_by(|a, b| a.0.cmp(&b.0).then(wert(b.1).total_cmp(&wert(a.1))));
+        treffer
+            .into_iter()
+            .take(hoechstens)
+            .map(|(_, o)| OrtVorschlag {
+                name: self.namen(Some(o.id), (!o.region.is_empty()).then_some(&*o.region), Some(&o.land)),
+                b: o.breite,
+                l: o.laenge,
+                fotos: 0,
+            })
+            .collect()
+    }
+
+    /// Ort in Worten zu einer Stelle (z. B. wo die Nadel auf der Karte steht).
+    pub fn name_an(&self, breite: f64, laenge: f64) -> OrtName {
+        let t = self.bestimmen(breite, laenge);
+        self.namen(t.ort, t.region.as_deref(), t.land.as_deref())
     }
 
     pub fn land_name(&self, land: &str) -> Option<&str> {
@@ -298,18 +381,13 @@ impl Bibliothek {
     pub fn orte_nachtragen(&self) -> Ergebnis<usize> {
         let offen: Vec<(i64, f64, f64)> = {
             let db = self.db();
+            let quelle = koordinaten_sql();
             // Fotos, deren Koordinaten verschwunden sind, verlieren ihren Ort
-            db.execute(
-                &format!(
-                    "DELETE FROM foto_orte WHERE foto_id NOT IN (SELECT k.foto_id FROM foto_kameradaten k WHERE {GPS_BRAUCHBAR})"
-                ),
-                [],
-            )?;
+            db.execute(&format!("DELETE FROM foto_orte WHERE foto_id NOT IN (SELECT foto_id FROM ({quelle}))"), [])?;
             let mut st = db.prepare_cached(&format!(
-                "SELECT k.foto_id, k.gps_breite, k.gps_laenge FROM foto_kameradaten k
-                 LEFT JOIN foto_orte o ON o.foto_id = k.foto_id
-                 WHERE {GPS_BRAUCHBAR}
-                   AND (o.foto_id IS NULL OR o.stand < ?1 OR o.breite <> k.gps_breite OR o.laenge <> k.gps_laenge)"
+                "SELECT q.foto_id, q.b, q.l FROM ({quelle}) q
+                 LEFT JOIN foto_orte o ON o.foto_id = q.foto_id
+                 WHERE o.foto_id IS NULL OR o.stand < ?1 OR o.breite <> q.b OR o.laenge <> q.l"
             ))?;
             let z = st.query_map([STAND], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
             z.collect::<Result<_, _>>()?
@@ -344,6 +422,42 @@ impl Bibliothek {
         tx.commit()?;
         crate::protokoll::schreiben(&format!("Orte für {} Fotos bestimmt", ergebnisse.len()));
         Ok(ergebnisse.len())
+    }
+
+    /// Wo das Foto liegt (Breite, Länge) – von Hand gesetzt oder von der Kamera.
+    pub fn lage_von_foto(&self, id: i64) -> Ergebnis<Option<(f64, f64)>> {
+        use rusqlite::OptionalExtension;
+        let db = self.db();
+        Ok(db
+            .query_row("SELECT breite, laenge FROM foto_orte WHERE foto_id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?)
+    }
+
+    /// Orte anderer Fotos vom selben Tag (häufigste zuerst) – Vorschläge für Fotos ohne Ort.
+    pub fn orte_vom_selben_tag(&self, fotos: &[i64]) -> Ergebnis<Vec<OrtVorschlag>> {
+        self.orte_nachtragen()?;
+        let zeilen: Vec<TagOrt> = {
+            let db = self.db();
+            let ids = serde_json::to_string(fotos).unwrap_or_else(|_| "[]".into());
+            let mut st = db.prepare_cached(
+                "WITH gewaehlt AS (SELECT value AS id FROM json_each(?1)),
+                      tage AS (SELECT DISTINCT substr(aufnahme_zeit, 1, 10) AS tag FROM fotos WHERE id IN gewaehlt)
+                 SELECT o.ort, MIN(f.id), o.breite, o.laenge, o.region, o.land, COUNT(*) AS n
+                 FROM foto_orte o JOIN fotos f ON f.id = o.foto_id
+                 WHERE f.im_papierkorb_seit IS NULL AND f.id NOT IN gewaehlt
+                   AND substr(f.aufnahme_zeit, 1, 10) IN (SELECT tag FROM tage)
+                 GROUP BY COALESCE(o.ort, printf('%.2f/%.2f', o.breite, o.laenge))
+                 ORDER BY n DESC LIMIT 6",
+            )?;
+            // Breite/Länge stammen (dank MIN) vom ersten Foto der Gruppe – eine Stelle, an der wirklich fotografiert wurde
+            let z = st.query_map([ids], |r| Ok((r.get(0)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)))?;
+            z.collect::<Result<_, _>>()?
+        };
+        let v = Verzeichnis::global();
+        Ok(zeilen
+            .into_iter()
+            .map(|(ort, b, l, region, land, n)| OrtVorschlag { name: v.namen(ort, region.as_deref(), land.as_deref()), b, l, fotos: n })
+            .collect())
     }
 
     /// Ort eines Fotos in Worten (falls es Koordinaten hat).

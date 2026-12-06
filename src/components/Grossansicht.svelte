@@ -76,6 +76,7 @@
     const id = fotoId;
     zustand.albenStand;
     zustand.schlagwortStand;
+    zustand.fotoStand;
     if (id === undefined) return;
     api
       .fotoDetails(id)
@@ -578,7 +579,9 @@
           <Calendar size={26} aria-hidden={true} />
           <span>
             <strong>{datumLang(details.zeit)}</strong>
-            {#if !details.zeit_aus_aufnahme}
+            {#if details.zeit_vorher}
+              <span class="leise"> – {T.vonHand.vonHandGeaendert}</span>
+            {:else if !details.zeit_aus_aufnahme}
               <span class="leise"> – {T.grossansicht.datumAusDatei}</span>
             {/if}
           </span>

@@ -78,10 +78,15 @@ export function farbraum(v: number): string | null {
 
 export function ort(k: Kameradaten): string | null {
   if (k.gps_breite == null || k.gps_laenge == null) return null;
-  const b = `${zahl(Math.abs(k.gps_breite), 5)}° ${k.gps_breite >= 0 ? "N" : "S"}`;
-  const l = `${zahl(Math.abs(k.gps_laenge), 5)}° ${k.gps_laenge >= 0 ? "O" : "W"}`;
   const h = k.gps_hoehe != null ? ` · ${Math.round(k.gps_hoehe).toLocaleString("de-DE")} m ${T.kamera.hoehe}` : "";
-  return `${b}, ${l}${h}`;
+  return `${koordinaten(k.gps_breite, k.gps_laenge)}${h}`;
+}
+
+/** „43,84570° N, 10,50680° O“ */
+export function koordinaten(breite: number, laenge: number): string {
+  const b = `${zahl(Math.abs(breite), 5)}° ${breite >= 0 ? "N" : "S"}`;
+  const l = `${zahl(Math.abs(laenge), 5)}° ${laenge >= 0 ? "O" : "W"}`;
+  return `${b}, ${l}`;
 }
 
 /** „Lucca, Toskana, Italien“ (doppelte Namen wie „Berlin, Berlin“ nur einmal) */

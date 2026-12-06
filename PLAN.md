@@ -192,12 +192,9 @@ Testdateien des Nutzers: `D:\Bilder	est_HEIC_datein`.
 - [ ] H3 Videos ansehen: ▶ und Länge im Raster, Abspielen in der Großansicht (Tastatur, Touch, Spulen).
 - [ ] H4 Feinschliff: Anleitung, README, Hinweise bei fehlenden Erweiterungen.
 
-## Wünsche für später (vom Nutzer, 6.12.2026 – noch nicht planen/bauen, erst auf Zuruf)
-- **Datum von Hand ändern**, wenn ein Foto ein falsches Datum hat (nur in der Fotothek gespeichert, Original bleibt).
-- **Ort von Hand setzen**, wenn ein Foto keinen hat – ohne Koordinaten eintippen:
-  - Ortsnamen suchen (offline im mitgelieferten Ortsverzeichnis) → Mittelpunkt des Ortes,
-  - Ort von einem anderen Foto übernehmen,
-  - Foto auf der Karte an eine Stelle ziehen/setzen.
+## Nachtrag – Datum und Ort von Hand (Wünsche des Nutzers, 6.12.2026)
+- [x] W1 Datum von Hand ändern (ein Foto oder Auswahl; ursprüngliches Datum wiederherstellbar; Rückgängig; Migration 9).
+- [x] W2 Ort von Hand: Ortssuche im mitgelieferten Verzeichnis, Orte vom selben Tag, Ort merken/einfügen, Karte mit Nadel; gilt vor GPS; Rückgängig.
 
 ## Später (nur vorbereitet)
 Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust.

@@ -37,6 +37,8 @@
   import Heart from "@lucide/svelte/icons/heart";
   import HeartOff from "@lucide/svelte/icons/heart-off";
   import Tags from "@lucide/svelte/icons/tags";
+  import CalendarClock from "@lucide/svelte/icons/calendar-clock";
+  import MapPinPlus from "@lucide/svelte/icons/map-pin-plus";
   import TagPlus from "@lucide/svelte/icons/tag-plus";
   import Search from "@lucide/svelte/icons/search";
   import SearchX from "@lucide/svelte/icons/search-x";
@@ -271,6 +273,8 @@
       zustand.verschiebenDialog !== null ||
       zustand.schlagwortVerschiebenDialog !== null ||
       zustand.schlagwortDialog ||
+      zustand.datumDialog ||
+      zustand.ortDialog ||
       zustand.filterDialog ||
       zustand.ordnerFrage ||
       zustand.begruessung ||
@@ -733,6 +737,8 @@
               onclick={herzFuerAuswahl}
             />
             <Knopf symbol={Tags} text={T.knoepfe.schlagwoerter} deaktiviert={auswahlAnzahl === 0} onclick={schlagwoerterFuerAuswahl} />
+            <Knopf symbol={CalendarClock} text={T.vonHand.datumAendern} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.datumDialog = gewaehlteIds())} />
+            <Knopf symbol={MapPinPlus} text={T.vonHand.ortFestlegen} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.ortDialog = gewaehlteIds())} />
             <Knopf symbol={Trash} text={T.knoepfe.inPapierkorb} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.inPapierkorb(gewaehlteIds())} />
           {/if}
           <Knopf symbol={CheckCheck} text={alleGewaehlt ? T.knoepfe.auswahlAufheben : T.knoepfe.alleAuswaehlen} onclick={alleUmschalten} />

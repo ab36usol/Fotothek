@@ -10,6 +10,7 @@
   import Dialog from "./Dialog.svelte";
   import Knopf from "./Knopf.svelte";
   import SchlagwortDialog from "./SchlagwortDialog.svelte";
+  import DatumDialog from "./DatumDialog.svelte";
   import FilterDialog from "./FilterDialog.svelte";
   import OrdnerDialog from "./OrdnerDialog.svelte";
   import Tag from "@lucide/svelte/icons/tag";
@@ -410,6 +411,18 @@
 
 {#if zustand.schlagwortDialog}
   <SchlagwortDialog fotos={zustand.schlagwortDialog} />
+{/if}
+
+{#if zustand.datumDialog}
+  <DatumDialog fotos={zustand.datumDialog} />
+{/if}
+
+{#if zustand.ortDialog}
+  {@const fotos = zustand.ortDialog}
+  <!-- Die Karte wird erst geladen, wenn man sie braucht -->
+  {#await import("./OrtDialog.svelte") then modul}
+    <modul.default {fotos} />
+  {/await}
 {/if}
 
 {#if zustand.filterDialog}

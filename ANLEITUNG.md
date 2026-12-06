@@ -89,6 +89,26 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 
 ![Ein Foto in der großen Ansicht mit eingeblendeten Details](docs/bilder/05-grossansicht.png)
 
+### Datum ändern
+Manchmal hat ein Foto ein falsches Datum, zum Beispiel weil die Uhr der Kamera falsch ging oder das Foto eingescannt wurde.
+- Öffnen Sie das Foto groß und klicken Sie auf **Details**. Unter „Aufnahme“ steht der Knopf **Datum ändern**.
+- Wählen Sie das neue Datum. Die Uhrzeit können Sie eintragen, wenn Sie sie wissen. Sonst bleibt die bisherige Uhrzeit.
+- Für **mehrere Fotos auf einmal**: Fotos auswählen, dann oben **Datum ändern**. Ohne Uhrzeit behält jedes Foto seine eigene Uhrzeit.
+- Die Fotodatei selbst bleibt unverändert. Die Fotothek merkt sich nur das neue Datum. Unter dem Datum steht dann „von Hand geändert“.
+- Zurück geht es jederzeit: im selben Fenster mit **Ursprüngliches Datum wiederherstellen**, oder gleich danach mit **Rückgängig**.
+
+### Ort festlegen
+Fotos ohne Ort (zum Beispiel von älteren Kameras) können Sie selbst auf die Karte bringen. Das geht ganz ohne Internet.
+- Öffnen Sie das Foto groß und klicken Sie auf **Details**. Unter „Aufnahmeort“ steht der Knopf **Ort festlegen**. Für mehrere Fotos: Fotos auswählen, dann oben **Ort festlegen**.
+- Im Fenster haben Sie drei Möglichkeiten:
+  1. **Ort suchen:** Tippen Sie den Namen einer Stadt oder eines Dorfes, zum Beispiel „Lucca“. Gibt es den Namen mehrmals, hilft ein Zusatz: „Neustadt, Bayern“.
+  2. **Orte von Fotos am selben Tag:** Hat ein anderes Foto vom selben Tag einen Ort, schlägt die Fotothek ihn vor.
+  3. **Auf der Karte:** Schieben Sie die Karte, bis die rote Nadel in der Mitte an der richtigen Stelle steht. Ein Klick auf die Karte holt diese Stelle in die Mitte. Mit Detailkarten geht das bis auf die Straße genau.
+- Über der Karte steht, wo die Nadel gerade steht, zum Beispiel „Lucca, Toskana, Italien“. Dann klicken Sie auf **Diesen Ort übernehmen**.
+- **Ort von einem anderen Foto übernehmen:** Bei einem Foto mit Ort klicken Sie in den Details auf **Ort merken**. Bei einem anderen Foto steht dann der Knopf **Ort einfügen**. Auch im Fenster „Ort festlegen“ steht der gemerkte Ort zur Auswahl.
+- Ein Ort, den Sie festgelegt haben, gilt auch dann, wenn die Kamera einen anderen gespeichert hat. Mit **Ort von Hand entfernen** gilt wieder der Ort der Kamera.
+- Auch hier bleibt die Fotodatei unverändert, und gleich danach gibt es **Rückgängig**.
+
 ### Kalender
 
 Links unter **Kalender** finden Sie Ihre Fotos nach Datum – wie in einem Wandkalender.

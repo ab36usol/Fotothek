@@ -60,6 +60,12 @@ pub struct FotoDetails {
     pub schlagwoerter: Vec<crate::schlagwoerter::SchlagwortKurz>,
     /// „Lucca, Toskana, Italien“ – falls das Foto Koordinaten hat
     pub ort: Option<crate::orte::OrtName>,
+    /// Breite und Länge (von Hand gesetzt oder von der Kamera)
+    pub lage: Option<(f64, f64)>,
+    /// Ursprüngliches Datum, falls das Datum von Hand geändert wurde
+    pub zeit_vorher: Option<String>,
+    /// Ort von Hand gesetzt
+    pub ort_von_hand: bool,
 }
 
 /// Was man braucht, um eine Bilddatei zu finden.
@@ -417,6 +423,9 @@ impl Bibliothek {
                         alben: Vec::new(),
                         schlagwoerter: Vec::new(),
                         ort: None,
+                        lage: None,
+                        zeit_vorher: None,
+                        ort_von_hand: false,
                     })
                 },
             )?
@@ -425,6 +434,8 @@ impl Bibliothek {
         d.alben = self.alben_von_foto(id)?;
         d.schlagwoerter = self.schlagwoerter_von_foto(id)?;
         d.ort = self.ort_von_foto(id)?;
+        d.lage = self.lage_von_foto(id)?;
+        (d.zeit_vorher, d.ort_von_hand) = self.von_hand(id)?;
         Ok(d)
     }
 

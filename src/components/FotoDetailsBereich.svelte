@@ -2,6 +2,12 @@
   // Seitenbereich „Details zum Foto“: alle Kameradaten verständlich, Histogramm, Experten-Liste.
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import ChevronUp from "@lucide/svelte/icons/chevron-up";
+  import CalendarClock from "@lucide/svelte/icons/calendar-clock";
+  import MapPinPlus from "@lucide/svelte/icons/map-pin-plus";
+  import MapPinX from "@lucide/svelte/icons/map-pin-x";
+  import Bookmark from "@lucide/svelte/icons/bookmark";
+  import ClipboardPaste from "@lucide/svelte/icons/clipboard-paste";
+  import { zustand } from "../lib/zustand.svelte";
   import { api, type Feld, type FotoDetails, type Histogramm } from "../lib/api";
   import { datumLang, datumMittel } from "../lib/datum";
   import * as K from "../lib/kamera";
@@ -46,7 +52,12 @@
       if (gefuellt.length) out.push({ titel, zeilen: gefuellt });
     };
     add(A.aufnahme, [
-      [Z.datum, datumLang(details.zeit) + (details.zeit_aus_aufnahme ? "" : ` (${T.grossansicht.datumAusDatei})`)],
+      [
+        Z.datum,
+        datumLang(details.zeit) +
+          (details.zeit_vorher ? ` (${T.vonHand.vonHandGeaendert})` : details.zeit_aus_aufnahme ? "" : ` (${T.grossansicht.datumAusDatei})`),
+      ],
+      [T.vonHand.ursprung, details.zeit_vorher ? datumLang(details.zeit_vorher) : null],
       [Z.zeitzone, k?.zeitzone],
     ]);
     if (k) {
@@ -83,11 +94,19 @@
         [Z.copyright, k.copyright],
         [Z.software, k.software],
       ]);
-      add(A.ort, [
-        [Z.ort, details.ort ? K.ortName(details.ort) : null],
-        [Z.koordinaten, K.ort(k)],
-      ]);
     }
+    // Ort immer zeigen – auch ohne Kameradaten, damit man ihn festlegen kann
+    const lage = details.lage;
+    add(A.ort, [
+      [
+        Z.ort,
+        lage
+          ? (details.ort ? K.ortName(details.ort) : null) ?? T.vonHand.ohneNamen
+          : T.vonHand.keinOrt,
+      ],
+      [Z.koordinaten, lage ? (k && !details.ort_von_hand ? K.ort(k) : K.koordinaten(lage[0], lage[1])) : null],
+      [Z.herkunft, details.ort_von_hand ? T.vonHand.ortVonHand : null],
+    ]);
     add(A.datei, [
       [Z.name, details.original_name],
       [Z.format, details.endung.toUpperCase()],
@@ -108,7 +127,19 @@
     return [...g.entries()];
   });
 
-  const kameraAbschnitteVorhanden = $derived(abschnitte.length > 2);
+  // Aufnahme, Ort und Datei gibt es immer – erst weitere Abschnitte kommen aus den Kameradaten
+  const kameraAbschnitteVorhanden = $derived(abschnitte.length > 3);
+
+  const gemerkt = $derived(zustand.gemerkterOrt);
+  const gemerktIstHier = $derived(
+    gemerkt !== null && details.lage !== null && Math.abs(gemerkt.b - details.lage[0]) < 1e-7 && Math.abs(gemerkt.l - details.lage[1]) < 1e-7,
+  );
+
+  function ortMerken() {
+    const lage = details.lage;
+    if (!lage) return;
+    zustand.ortMerken(lage[0], lage[1], (details.ort ? K.ortName(details.ort) : null) ?? K.koordinaten(lage[0], lage[1]));
+  }
 </script>
 
 <aside class="details" aria-label={T.details.titel}>
@@ -127,6 +158,34 @@
           <dd>{wert}</dd>
         {/each}
       </dl>
+      {#if a.titel === A.aufnahme}
+        <div class="aktionen">
+          <button type="button" class="aktion" onclick={() => (zustand.datumDialog = [details.id])}>
+            <CalendarClock size={24} aria-hidden={true} /><span>{T.vonHand.datumAendern}</span>
+          </button>
+        </div>
+      {:else if a.titel === A.ort}
+        <div class="aktionen">
+          <button type="button" class="aktion" onclick={() => (zustand.ortDialog = [details.id])}>
+            <MapPinPlus size={24} aria-hidden={true} /><span>{details.lage ? T.vonHand.ortAendern : T.vonHand.ortFestlegen}</span>
+          </button>
+          {#if gemerkt && !gemerktIstHier}
+            <button type="button" class="aktion" onclick={() => gemerkt && zustand.ortSetzen([details.id], gemerkt.b, gemerkt.l, gemerkt.name)}>
+              <ClipboardPaste size={24} aria-hidden={true} /><span>{T.vonHand.ortEinfuegen(gemerkt.name)}</span>
+            </button>
+          {/if}
+          {#if details.lage && !gemerktIstHier}
+            <button type="button" class="aktion" onclick={ortMerken}>
+              <Bookmark size={24} aria-hidden={true} /><span>{T.vonHand.ortMerken}</span>
+            </button>
+          {/if}
+          {#if details.ort_von_hand}
+            <button type="button" class="aktion" onclick={() => zustand.ortEntfernen([details.id])}>
+              <MapPinX size={24} aria-hidden={true} /><span>{T.vonHand.ortEntfernen}</span>
+            </button>
+          {/if}
+        </div>
+      {/if}
     </section>
     {#if i === 0}
       <section>
@@ -220,6 +279,30 @@
     cursor: pointer;
   }
   .aufklappen:hover {
+    background: #2d2d2d;
+  }
+  .aktionen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .aktion {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px 14px;
+    border-radius: var(--rundung);
+    border: 2px solid #9ca3af;
+    background: #1f1f1f;
+    color: #fff;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .aktion:hover {
     background: #2d2d2d;
   }
 </style>

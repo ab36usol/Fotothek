@@ -64,6 +64,32 @@ export interface FotoDetails {
   schlagwoerter: SchlagwortKurz[];
   /** Aufnahmeort in Worten (aus den Koordinaten), falls bekannt */
   ort: OrtName | null;
+  /** Breite und Länge (von Hand festgelegt oder von der Kamera) */
+  lage: [number, number] | null;
+  /** Ursprüngliches Datum, falls das Datum von Hand geändert wurde */
+  zeit_vorher: string | null;
+  /** Ort von Hand festgelegt */
+  ort_von_hand: boolean;
+}
+
+/** Ort aus dem Verzeichnis (Ortssuche) oder von Fotos am selben Tag */
+export interface OrtVorschlag {
+  name: OrtName;
+  b: number;
+  l: number;
+  /** Bei Vorschlägen vom selben Tag: so viele Fotos sind dort */
+  fotos: number;
+}
+
+/** Stand vor einer Änderung (für „Rückgängig“) */
+export interface DatumVorher {
+  id: number;
+  zeit: string;
+  zeit_vorher: string | null;
+}
+export interface OrtVorher {
+  id: number;
+  lage: [number, number] | null;
 }
 
 export interface OrtName {
@@ -413,6 +439,16 @@ export const api = {
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
   alleKameradaten: (id: number) => invoke<Feld[]>("alle_kameradaten", { id }),
+  datumSetzen: (fotos: number[], datum: string, uhrzeit: string | null) =>
+    invoke<DatumVorher[]>("datum_setzen", { fotos, datum, uhrzeit }),
+  datumZuruecksetzen: (fotos: number[]) => invoke<DatumVorher[]>("datum_zuruecksetzen", { fotos }),
+  datenWiederherstellen: (liste: DatumVorher[]) => invoke<void>("daten_wiederherstellen", { liste }),
+  ortSetzen: (fotos: number[], breite: number, laenge: number) => invoke<OrtVorher[]>("ort_setzen", { fotos, breite, laenge }),
+  ortVonHandEntfernen: (fotos: number[]) => invoke<OrtVorher[]>("ort_von_hand_entfernen", { fotos }),
+  orteWiederherstellen: (liste: OrtVorher[]) => invoke<void>("orte_wiederherstellen", { liste }),
+  ortSuchen: (text: string, nahe: [number, number] | null) => invoke<OrtVorschlag[]>("ort_suchen", { text, nahe }),
+  ortAn: (breite: number, laenge: number) => invoke<OrtName>("ort_an", { breite, laenge }),
+  orteVomSelbenTag: (fotos: number[]) => invoke<OrtVorschlag[]>("orte_vom_selben_tag", { fotos }),
   histogramm: (id: number) => invoke<Histogramm>("histogramm", { id }),
   fotosHinzufuegen: (pfade: string[], album: number | null = null, ordnerAlben: OrdnerAlben | null = null) =>
     invoke<HinzufuegenErgebnis>("fotos_hinzufuegen", { pfade, album, ordnerAlben }),

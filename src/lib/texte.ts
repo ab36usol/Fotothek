@@ -735,6 +735,69 @@ export const T = {
       `Foto ${nr.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
   },
 
+  vonHand: {
+    // Datum
+    datumAendern: "Datum ändern",
+    datumTitel: (n: number) => (n === 1 ? "Datum des Fotos ändern" : `Datum von ${n.toLocaleString("de-DE")} Fotos ändern`),
+    bisher: (t: string) => `Bisher: ${t}`,
+    datumHinweis: (n: number) =>
+      n === 1
+        ? "Das Foto selbst bleibt unverändert. Die Fotothek merkt sich das neue Datum und sortiert das Foto danach ein."
+        : "Die Fotos selbst bleiben unverändert. Die Fotothek merkt sich das neue Datum und sortiert die Fotos danach ein.",
+    datumFeld: "Neues Datum",
+    uhrzeitFeld: "Uhrzeit (wenn Sie sie wissen)",
+    uhrzeitHinweisEins: "Ohne Uhrzeit bleibt die bisherige Uhrzeit.",
+    uhrzeitHinweisMehrere: "Ohne Uhrzeit behält jedes Foto seine eigene Uhrzeit.",
+    datumFehlt: "Bitte wählen Sie ein Datum.",
+    datumUngueltig: "Dieses Datum gibt es nicht. Bitte prüfen Sie Tag, Monat und Jahr.",
+    datumSpeichern: "Datum speichern",
+    datumUrsprung: "Ursprüngliches Datum wiederherstellen",
+    ursprung: "Ursprüngliches Datum",
+    datumGeaendert: (n: number) =>
+      n === 1 ? "Das Datum wurde geändert." : `Das Datum von ${n.toLocaleString("de-DE")} Fotos wurde geändert.`,
+    datumZurueck: (n: number) =>
+      n === 1 ? "Das ursprüngliche Datum ist wieder da." : `Bei ${n.toLocaleString("de-DE")} Fotos ist das ursprüngliche Datum wieder da.`,
+    datumNieGeaendert: "Bei diesen Fotos wurde das Datum nie geändert.",
+    vonHandGeaendert: "von Hand geändert",
+    // Ort
+    ortFestlegen: "Ort festlegen",
+    ortAendern: "Ort ändern",
+    ortTitel: (n: number) => (n === 1 ? "Ort des Fotos festlegen" : `Ort von ${n.toLocaleString("de-DE")} Fotos festlegen`),
+    ortHinweis: "Suchen Sie einen Ort oder schieben Sie die Karte, bis die Nadel an der richtigen Stelle steht.",
+    suchFeld: "Ort suchen",
+    suchBeispiel: "zum Beispiel Lucca oder Neustadt, Bayern",
+    suchen: "Suchen",
+    nichtsGefunden: "Dazu wurde kein Ort gefunden. Versuchen Sie den Namen einer Stadt oder eines Dorfes.",
+    vorschlaegeTag: "Orte von anderen Fotos am selben Tag:",
+    fotosDort: (n: number) => (n === 1 ? "1 Foto" : `${n.toLocaleString("de-DE")} Fotos`),
+    gemerkt: "Gemerkter Ort",
+    nadelBei: (name: string | null) => (name ? `Die Nadel steht bei: ${name}` : "Die Nadel steht an keinem bekannten Ort."),
+    nochNichtsGewaehlt: "Wählen Sie oben einen Ort oder schieben Sie die Karte an die richtige Stelle.",
+    karteHinweis: "Karte verschieben: mit der Maus ziehen, mit dem Finger wischen oder mit den Pfeiltasten. Vergrößern: Mausrad, zwei Finger oder Tasten + und −.",
+    keineKarte: "Die Karte kann auf diesem Computer nicht angezeigt werden. Sie können den Ort aber über die Suche festlegen.",
+    karteBeschriftung: "Karte zum Festlegen des Ortes. Die Nadel in der Mitte zeigt den Ort.",
+    vergroessern: "Karte vergrößern",
+    verkleinern: "Karte verkleinern",
+    ortUebernehmen: "Diesen Ort übernehmen",
+    ortGesetzt: (n: number, name: string | null) =>
+      (n === 1 ? "Der Ort des Fotos wurde festgelegt" : `Der Ort von ${n.toLocaleString("de-DE")} Fotos wurde festgelegt`) +
+      (name ? `: ${name}.` : "."),
+    ortMerken: "Ort merken",
+    ortGemerkt: (name: string) => `Der Ort „${name}“ ist gemerkt. Sie können ihn jetzt bei anderen Fotos einfügen.`,
+    ortEinfuegen: (name: string) => `Ort einfügen: ${name}`,
+    ortEntfernen: "Ort von Hand entfernen",
+    ortEntfernenFrage: (n: number) => (n === 1 ? "Ort von Hand entfernen?" : `Ort von Hand bei ${n.toLocaleString("de-DE")} Fotos entfernen?`),
+    ortEntfernenText:
+      "Der von Ihnen festgelegte Ort wird entfernt. Hat die Kamera selbst einen Ort gespeichert, gilt wieder dieser. Das Foto selbst bleibt unverändert.",
+    ortEntfernt: (n: number) =>
+      n === 1 ? "Der Ort von Hand wurde entfernt." : `Der Ort von Hand wurde bei ${n.toLocaleString("de-DE")} Fotos entfernt.`,
+    ortNieGesetzt: "Bei diesen Fotos wurde kein Ort von Hand festgelegt.",
+    ortVonHand: "von Hand festgelegt",
+    keinOrt: "Kein Ort bekannt",
+    ohneNamen: "Ort ohne Namen",
+    rueckgaengigGemacht: "Die Änderung wurde rückgängig gemacht.",
+  },
+
   details: {
     titel: "Details zum Foto",
     abschnitte: {
@@ -775,6 +838,7 @@ export const T = {
       software: "Bearbeitet mit",
       ort: "Ort",
       koordinaten: "Koordinaten",
+      herkunft: "Festgelegt",
       name: "Ursprünglicher Name",
       format: "Format",
       groesse: "Größe",

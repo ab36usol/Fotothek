@@ -177,6 +177,13 @@ class Zustand {
   sortierDialog = $state<number | "alle" | null>(null);
   /** Fotos, deren Schlagwörter gerade bearbeitet werden */
   schlagwortDialog = $state<number[] | null>(null);
+  /** Fotos, deren Datum bzw. Ort gerade von Hand festgelegt wird */
+  datumDialog = $state<number[] | null>(null);
+  ortDialog = $state<number[] | null>(null);
+  /** „Ort merken“ – zum Einfügen bei anderen Fotos */
+  gemerkterOrt = $state<{ b: number; l: number; name: string } | null>(null);
+  /** Zählt Änderungen an Datum oder Ort (Details neu laden) */
+  fotoStand = $state(0);
   filterDialog = $state(false);
   ordnerFrage = $state<OrdnerFrage | null>(null);
   /** Begrüßung (beim ersten Start oder aus den Einstellungen) */
@@ -915,6 +922,113 @@ class Zustand {
         }
       },
     });
+  }
+
+  // ---------------------------------------------------------------- Datum und Ort von Hand
+
+  /** Nach einer Änderung von Datum oder Ort: Listen neu laden; das offene Foto der Großansicht bleibt offen */
+  private async nachVonHand() {
+    const offen = this.grossansicht !== null ? this.sichtbareFotos[this.grossansicht]?.id : undefined;
+    this.fotoStand++;
+    try {
+      if (this.kartenDaten || this.ansicht.art === "karte" || this.ansicht.art === "ort") await this.kartenLaden();
+      await Promise.all([
+        this.listeLaden(),
+        this.ansicht.art === "album" ? this.albumLaden(this.ansicht.id) : Promise.resolve(),
+        imKalender(this.ansicht) ? this.kalenderLaden() : Promise.resolve(),
+        this.abfrageLaden(),
+      ]);
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+    if (offen !== undefined && this.grossansicht !== null) {
+      const i = this.sichtbareFotos.findIndex((f) => f.id === offen);
+      if (i >= 0) this.grossansicht = i;
+    }
+    this.grossansichtBegrenzen();
+  }
+
+  private rueckgaengigAngebot(zeile: string, zurueck: () => Promise<void>) {
+    this.melden([zeile], "erfolg", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: async () => {
+        try {
+          await zurueck();
+          await this.nachVonHand();
+          this.melden([T.vonHand.rueckgaengigGemacht], "info", 4000);
+        } catch (e) {
+          this.fehlerMelden(e);
+        }
+      },
+    });
+  }
+
+  /** Neues Datum („JJJJ-MM-TT“, Uhrzeit „HH:MM“ oder null = jeweils behalten) */
+  async datumSetzen(fotos: number[], datum: string, uhrzeit: string | null): Promise<boolean> {
+    try {
+      const vorher = await api.datumSetzen(fotos, datum, uhrzeit);
+      await this.nachVonHand();
+      this.rueckgaengigAngebot(T.vonHand.datumGeaendert(vorher.length), () => api.datenWiederherstellen(vorher));
+      return true;
+    } catch (e) {
+      this.fehlerMelden(e);
+      return false;
+    }
+  }
+
+  async datumZuruecksetzen(fotos: number[]): Promise<boolean> {
+    try {
+      const vorher = await api.datumZuruecksetzen(fotos);
+      if (vorher.length === 0) {
+        this.melden([T.vonHand.datumNieGeaendert], "info", 5000);
+        return true;
+      }
+      await this.nachVonHand();
+      this.rueckgaengigAngebot(T.vonHand.datumZurueck(vorher.length), () => api.datenWiederherstellen(vorher));
+      return true;
+    } catch (e) {
+      this.fehlerMelden(e);
+      return false;
+    }
+  }
+
+  /** Ort von Hand festlegen; `name` nur für die Meldung */
+  async ortSetzen(fotos: number[], b: number, l: number, name: string | null): Promise<boolean> {
+    try {
+      const vorher = await api.ortSetzen(fotos, b, l);
+      await this.nachVonHand();
+      this.rueckgaengigAngebot(T.vonHand.ortGesetzt(vorher.length, name), () => api.orteWiederherstellen(vorher));
+      return true;
+    } catch (e) {
+      this.fehlerMelden(e);
+      return false;
+    }
+  }
+
+  /** Ort von Hand entfernen (mit Rückfrage und „Rückgängig“) */
+  async ortEntfernen(fotos: number[]) {
+    const ja = await this.fragen({
+      titel: T.vonHand.ortEntfernenFrage(fotos.length),
+      text: T.vonHand.ortEntfernenText,
+      ja: T.vonHand.ortEntfernen,
+    });
+    if (!ja) return;
+    try {
+      const vorher = await api.ortVonHandEntfernen(fotos);
+      if (vorher.length === 0) {
+        this.melden([T.vonHand.ortNieGesetzt], "info", 5000);
+        return;
+      }
+      await this.nachVonHand();
+      this.rueckgaengigAngebot(T.vonHand.ortEntfernt(vorher.length), () => api.orteWiederherstellen(vorher));
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+  }
+
+  ortMerken(b: number, l: number, name: string) {
+    this.gemerkterOrt = { b, l, name };
+    this.melden([T.vonHand.ortGemerkt(name)], "info", 6000);
   }
 
   // ---------------------------------------------------------------- Karte
