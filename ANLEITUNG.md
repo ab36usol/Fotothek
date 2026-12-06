@@ -65,6 +65,8 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 - Oben im Fenster sehen Sie, wie weit es ist: „Fotos werden hinzugefügt … 120 von 800“.
 - Fotos, die schon in der Fotothek sind, werden nicht doppelt aufgenommen. Sie sehen dann zum Beispiel: „3 Fotos waren schon vorhanden.“
 - Die Fotothek öffnet Fotos im Format JPG, PNG, WebP und GIF, außerdem Fotos vom iPhone (HEIC). Für iPhone-Fotos braucht Windows zwei kostenlose Erweiterungen aus dem Microsoft Store: „HEIF-Bilderweiterungen“ und „HEVC-Videoerweiterungen“. Fehlen sie, weist die Fotothek darauf hin.
+- **Videos** (MOV vom iPhone, MP4 von anderen Handys und Kameras) nimmt die Fotothek genauso auf wie Fotos: mit Datum, Ort und Länge. Wie man sie abspielt, steht unter [Videos ansehen](#videos-ansehen).
+- **Live-Fotos vom iPhone:** Zu jedem Live-Foto gehört ein kurzer Film von etwa 3 Sekunden. Diese kurzen Filme lässt die Fotothek aus; das Foto selbst wird ganz normal übernommen. Sie sehen dann zum Beispiel: „5 kurze Filme zu Live-Fotos vom iPhone wurden ausgelassen.“
 - Liegen die Fotos auf derselben Festplatte, braucht die Fotothek dafür keinen zusätzlichen Platz.
 
 **Speicherkarte oder Kamera einstecken**
@@ -93,6 +95,18 @@ Stecken Sie die Speicherkarte Ihrer Kamera (oder einen USB-Stick mit einem Ordne
 - **Schließen** oder die Taste **Esc** bringt Sie zurück zur Übersicht.
 
 ![Ein Foto in der großen Ansicht mit eingeblendeten Details](docs/bilder/05-grossansicht.png)
+
+### Videos ansehen
+Videos erkennen Sie in der Übersicht an einem kleinen **▶ mit der Länge** unten links, zum Beispiel „▶ 0:42“.
+- Klicken Sie auf das Video. Es öffnet sich groß, so wie ein Foto.
+- Klicken Sie auf **Abspielen** (mitten im Bild oder unten links). Mit **Anhalten** hält es an.
+- **10 s zurück** und **10 s vor** springen ein Stück. Mit dem **Schieber** in der Mitte gehen Sie an jede Stelle im Video – mit der Maus, mit dem Finger oder, wenn der Schieber gewählt ist, mit den Pfeiltasten.
+- **Ton aus** / **Ton an** schaltet den Ton. Die Fotothek merkt sich das für das nächste Video.
+- Tasten: **Leertaste** spielt ab und hält an, **Umschalt + Pfeiltaste** springt 10 Sekunden, **M** schaltet den Ton. Die **Pfeiltasten** allein blättern wie gewohnt zum vorigen oder nächsten Foto.
+- Unter dem Video steht, wie lang es ist. **Details** zeigt außerdem Gerät, Ort und Bildgröße.
+- **Kann die Fotothek ein Video nicht abspielen**, sehen Sie einen Hinweis und den Knopf **Mit Windows abspielen**. Dann öffnet sich das Video im Abspielprogramm von Windows. Bei Videos vom iPhone fehlt Windows oft nur die kostenlose Erweiterung „HEVC-Videoerweiterungen“ aus dem Microsoft Store.
+- **Weitergeben** kopiert Videos unverändert in voller Größe. Ohne Haken bei „Aufnahmeort mitgeben“ wird der Ort aus der Kopie entfernt.
+- In der **Diashow** und beim **Drucken** erscheint von einem Video ein Standbild. Bearbeiten lassen sich nur Fotos, keine Videos.
 
 ### Diashow
 - In **Alle Fotos**, in jedem **Album**, bei einem **Schlagwort**, bei den **Favoriten**, in der **Suche**, bei einem Kalendertag und bei einem Ort steht oben der Knopf **Diashow**. Die Fotos laufen dann bildschirmfüllend nacheinander, mit sanftem Überblenden.
@@ -277,6 +291,7 @@ Jedes Schlagwort gibt es nur einmal. Wenn Sie ein Ober-Schlagwort löschen, blei
 - **Aufnahmeort mitgeben:** Ohne Haken kann niemand sehen, wo die Fotos aufgenommen wurden. Das Aufnahmedatum ist immer dabei.
 - Klicken Sie auf **Ordner wählen und speichern** und wählen Sie zum Beispiel den Desktop. Dort entsteht ein neuer Ordner „Fotos zum Weitergeben“ mit dem heutigen Datum. **Ordner öffnen** zeigt ihn.
 - Ihre Bearbeitungen (gedreht, zugeschnitten, heller …) sind in den Kopien enthalten. Die Fotos in der Fotothek bleiben unverändert.
+- Videos werden immer in voller Größe kopiert (siehe [Videos ansehen](#videos-ansehen)).
 
 ### Fotos drucken
 - Fotos auswählen und auf **Drucken** klicken (bei einem groß geöffneten Foto unten).
@@ -372,6 +387,9 @@ Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 | **F** | Vollbild (große Ansicht) |
 | **Strg + Mausrad** | Foto vergrößern oder verkleinern (große Ansicht) |
 | **+ / − / 0** | größer / kleiner / ganzes Foto (große Ansicht) |
+| **Leertaste** | Video abspielen oder anhalten (große Ansicht) |
+| **Umschalt + ← / →** | im Video 10 Sekunden zurück oder vor |
+| **M** | Ton des Videos aus- oder einschalten |
 | **Pfeiltasten, + / −** | Karte verschieben, vergrößern, verkleinern (Karte) |
 | **Strg + F** | Suchen |
 | **Strg + A** | alle auswählen (beim Auswählen) |
@@ -380,6 +398,7 @@ Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 
 - **„Dieses Bild konnte nicht geöffnet werden.“**: Die Datei ist vermutlich beschädigt. Versuchen Sie, das Foto noch einmal vom Original hinzuzufügen.
 - **Fotos vom iPhone werden übersprungen:** Windows fehlen die Erweiterungen für dieses Format. Öffnen Sie den **Microsoft Store**, suchen Sie nach **HEIF-Bilderweiterungen** und **HEVC-Videoerweiterungen** und installieren Sie beide. Danach fügen Sie die Fotos noch einmal hinzu. Alternativ können Sie am iPhone unter **Einstellungen → Kamera → Formate** die Einstellung **Maximale Kompatibilität** wählen. Dann speichert es Fotos als JPG.
+- **Videos vom iPhone zeigen kein Vorschaubild oder lassen sich nicht abspielen:** Installieren Sie im **Microsoft Store** die kostenlosen **HEVC-Videoerweiterungen** und starten Sie die Fotothek neu. Die Vorschaubilder entstehen dann von selbst. Bis dahin hilft der Knopf **Mit Windows abspielen**.
 - **„Auf dem gewählten Laufwerk ist nicht genug Platz.“**: Nehmen Sie für die Sicherung einen größeren USB-Stick oder eine größere Festplatte.
 - **Die Fotothek startet nicht:** Führen Sie die Windows-Updates aus und starten Sie den Computer neu. Die Fotothek braucht einen Bestandteil von Windows (Microsoft Edge WebView2), der über die Windows-Updates kommt.
 - **Etwas anderes?** Die Fotothek schreibt technische Notizen in eine Protokolldatei. Wer Ihnen hilft, findet sie unter `%LOCALAPPDATA%\de.fotothek.app\logs\protokoll.txt`. Die Datei bleibt auf Ihrem Computer.

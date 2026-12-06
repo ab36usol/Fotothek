@@ -520,6 +520,29 @@ pub fn standbild(pfad: &Path, dauer_ms: u64) -> Result<image::DynamicImage, crat
     innen::standbild(pfad, stelle_ms)
 }
 
+/// Ist das Video mit HEVC („H.265“, iPhone ab 2017) gespeichert? Dafür braucht Windows eine Erweiterung.
+pub fn ist_hevc(pfad: &Path) -> bool {
+    moov_lesen(pfad).ok().and_then(|m| codec(&m)).is_some_and(|c| matches!(&c, b"hvc1" | b"hev1" | b"dvh1" | b"dvhe"))
+}
+
+/// Kann Windows dieses (HEVC-)Video entschlüsseln? `false` nur, wenn sicher die Erweiterung fehlt.
+pub fn abspielbar(pfad: &Path) -> bool {
+    let dauer = lesen(pfad).map(|v| v.dauer_ms).unwrap_or(0);
+    !matches!(standbild(pfad, dauer), Err(crate::wic::WicFehler::ErweiterungFehlt))
+}
+
+/// Art der Bilddaten der Bildspur (z. B. „avc1“ = H.264, „hvc1“ = HEVC)
+fn codec(moov: &[u8]) -> Option<[u8; 4]> {
+    teile(moov).into_iter().filter(|(t, _)| t == b"trak").find_map(|(_, trak)| {
+        let mdia = kind(trak, b"mdia")?;
+        if kind(mdia, b"hdlr").and_then(|h| h.get(8..12)) != Some(b"vide") {
+            return None;
+        }
+        let stsd = kind(kind(kind(mdia, b"minf")?, b"stbl")?, b"stsd")?;
+        stsd.get(12..16)?.try_into().ok()
+    })
+}
+
 /// Hat die Bildspur alle Tabellen, die zum Abspielen nötig sind, und mindestens ein Bild?
 fn bildspur_vollstaendig(moov: &[u8]) -> bool {
     teile(moov).into_iter().filter(|(t, _)| t == b"trak").any(|(_, trak)| {
@@ -905,6 +928,7 @@ mod tests {
                 assert!(w.lage.is_none());
                 assert_eq!(w.dauer_ms, v.dauer_ms);
                 println!("   Kopie abspielbar: {}", standbild(&kopie, w.dauer_ms).is_ok());
+                println!("   HEVC: {} – Windows kann es zeigen: {}", ist_hevc(&p), abspielbar(&p));
             }
         }
     }

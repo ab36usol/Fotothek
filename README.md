@@ -51,6 +51,7 @@ Fotothek ist ein Fotoverwaltungsprogramm für Windows 10/11, gebaut für Mensche
 | **Aussehen** | Schriftgröße normal / groß / sehr groß, hell / dunkel / wie Windows, hoher Kontrast (WCAG AA). Begrüßung beim ersten Start in drei Schritten. |
 | **Bedienung** | Maus, Tastatur (Pfeile, Enter, Entf, Esc, Tab mit sichtbarem Fokus, Kurztasten) und Touch (Wischen, Trefferflächen ≥ 44 px). Jede wichtige Aktion in höchstens zwei Klicks. |
 | **Formate** | JPG, PNG, WebP, GIF und HEIC (iPhone, entschlüsselt über die Windows-Erweiterungen „HEIF-Bilderweiterungen“ und „HEVC-Videoerweiterungen“). Die Ausrichtung wird bei Anzeige und Vorschau beachtet. |
+| **Videos** | MOV (iPhone) und MP4: Datum, Ort, Gerät, Länge und Drehung werden aus der Datei gelesen, das Vorschaubild entschlüsselt Windows (Media Foundation). Abspielen in der großen Ansicht mit großen Knöpfen und Spulen; „Mit Windows abspielen“, falls nötig. Kurze Live-Foto-Filme werden ausgelassen. |
 
 ---
 

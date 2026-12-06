@@ -9,6 +9,7 @@
   import Check from "@lucide/svelte/icons/check";
   import Heart from "@lucide/svelte/icons/heart";
   import Play from "@lucide/svelte/icons/play";
+  import Film from "@lucide/svelte/icons/film";
   import Circle from "@lucide/svelte/icons/circle";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import { onDestroy, type Snippet } from "svelte";
@@ -431,7 +432,11 @@
               {#if f.v === 1 && !kaputt.has(f.id)}
                 <img src={vorschauAdresse(f.id)} alt="" decoding="async" onerror={() => bildFehler(f.id)} />
               {:else if f.v === 2 || kaputt.has(f.id)}
-                <span class="platzhalter" title={T.raster.kaputt}><ImageOff size={36} aria-hidden={true} /></span>
+                {#if f.dauer !== undefined}
+                  <span class="platzhalter" title={T.raster.videoKaputt}><Film size={36} aria-hidden={true} /></span>
+                {:else}
+                  <span class="platzhalter" title={T.raster.kaputt}><ImageOff size={36} aria-hidden={true} /></span>
+                {/if}
               {:else}
                 <span class="platzhalter warten" title={T.raster.wirdVorbereitet}><Hourglass size={28} aria-hidden={true} /></span>
               {/if}

@@ -1934,11 +1934,13 @@ class Zustand {
     if (e.nicht_lesbar > 0) zeilen.push(T.ergebnis.nichtLesbar(e.nicht_lesbar));
     if (e.nicht_unterstuetzt > 0) zeilen.push(T.ergebnis.nichtUnterstuetzt(e.nicht_unterstuetzt));
     if (e.heic_erweiterung_fehlt > 0) zeilen.push(T.ergebnis.heicErweiterungFehlt(e.heic_erweiterung_fehlt));
+    if (e.video_erweiterung_fehlt > 0) zeilen.push(T.ergebnis.videoErweiterungFehlt(e.video_erweiterung_fehlt));
     if (e.live_fotos > 0) zeilen.push(T.ergebnis.liveFotos(e.live_fotos));
     if (e.kein_platz) zeilen.push(T.ergebnis.nichtGenugPlatz);
     if (zeilen.length === 0) zeilen.push(T.ergebnis.keineGefunden);
 
-    const problem = e.beschaedigt + e.nicht_lesbar + e.nicht_unterstuetzt + e.heic_erweiterung_fehlt > 0 || e.kein_platz;
+    const problem =
+      e.beschaedigt + e.nicht_lesbar + e.nicht_unterstuetzt + e.heic_erweiterung_fehlt + e.video_erweiterung_fehlt > 0 || e.kein_platz;
     const art = problem ? "warnung" : e.hinzugefuegt > 0 ? "erfolg" : "info";
     // Bei Problemen bleibt die Meldung stehen, bis man sie gelesen hat.
     this.melden(zeilen, art, problem ? 0 : aktion ? 12000 : 8000, aktion);

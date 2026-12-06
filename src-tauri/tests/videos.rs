@@ -120,3 +120,19 @@ fn videos_werden_unveraendert_weitergegeben_ort_nur_auf_wunsch() {
     assert_eq!(fs::read(&video).unwrap(), original);
     assert_eq!(fs::read(bib.foto_datei(id).unwrap().datei).unwrap(), original);
 }
+
+#[test]
+fn videos_ohne_vorschaubild_werden_beim_start_neu_versucht() {
+    let t = tempfile::tempdir().unwrap();
+    let bib = Bibliothek::oeffnen(&t.path().join("Fotothek")).unwrap();
+    let video = schreiben(t.path(), "film.mov", &mov(0, 5, &[]));
+    let foto = schreiben(t.path(), "bild.jpg", &jpeg(40, 30, 3));
+    hinzufuegen(&bib, &[video, foto], |_, _, _| {}, || {});
+    let ids: Vec<(i64, u8)> = bib.alle_fotos().unwrap().iter().map(|f| (f.id, 2)).collect();
+    bib.vorschau_status_setzen(&ids).unwrap();
+    // Nur das Video wird noch einmal versucht (das Foto bleibt „nicht möglich“)
+    assert_eq!(bib.video_vorschauen_neu_versuchen().unwrap(), 1);
+    let offen: Vec<_> = bib.alle_fotos().unwrap().into_iter().filter(|f| f.v == 0).collect();
+    assert_eq!(offen.len(), 1);
+    assert!(offen[0].dauer.is_some());
+}

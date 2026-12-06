@@ -491,6 +491,13 @@ impl Bibliothek {
         Ok(db.query_row("SELECT COUNT(*) FROM fotos WHERE vorschau = 0", [], |r| r.get(0))?)
     }
 
+    /// Videos ohne Vorschaubild beim Start noch einmal versuchen – vielleicht wurde inzwischen die
+    /// Windows-Erweiterung (HEVC) installiert. Liefert die Anzahl.
+    pub fn video_vorschauen_neu_versuchen(&self) -> Ergebnis<usize> {
+        let db = self.db();
+        Ok(db.execute("UPDATE fotos SET vorschau = 0 WHERE vorschau = 2 AND dauer_ms IS NOT NULL", [])?)
+    }
+
     pub fn vorschau_status_setzen(&self, status: &[(i64, u8)]) -> Ergebnis<()> {
         let mut db = self.db();
         let tx = db.transaction()?;

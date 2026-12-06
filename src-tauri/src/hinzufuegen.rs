@@ -38,6 +38,8 @@ pub struct Zusammenfassung {
     pub heic_erweiterung_fehlt: usize,
     /// Kurze Filme zu iPhone-Live-Fotos – werden nicht übernommen (das Foto selbst schon)
     pub live_fotos: usize,
+    /// iPhone-Videos (HEVC), die übernommen wurden, die Windows ohne Erweiterung aber nicht zeigen kann
+    pub video_erweiterung_fehlt: usize,
     pub kein_platz: bool,
     /// Lagen im Papierkorb und wurden durch das erneute Hinzufügen zurückgeholt
     pub aus_papierkorb: usize,
@@ -143,6 +145,8 @@ pub fn hinzufuegen_mit_dateien(
     let gesamt = dateien.len();
     let mut z = Zusammenfassung::default();
     let mut nummern = Vec::new();
+    // Kann Windows HEVC-Videos zeigen? Wird nur einmal je Hinzufügen am ersten solchen Video geprüft
+    let mut hevc_ok: Option<bool> = None;
 
     if fs::create_dir_all(bib.unfertig_ordner()).is_err() {
         protokoll::schreiben("Konnte Ordner für unfertige Kopien nicht anlegen");
@@ -153,6 +157,9 @@ pub fn hinzufuegen_mit_dateien(
         match eine_datei(bib, datei) {
             Ausgang::Neu(id) => {
                 z.hinzugefuegt += 1;
+                if crate::video::ist_hevc(datei) && !*hevc_ok.get_or_insert_with(|| crate::video::abspielbar(datei)) {
+                    z.video_erweiterung_fehlt += 1;
+                }
                 nummern.push((datei.clone(), id));
                 neu_eingetragen();
             }

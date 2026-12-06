@@ -193,7 +193,8 @@ Testdateien des Nutzers: `D:\Bilder\test_HEIC_datein` (Testvideos aus dem Intern
 - [x] H3 Videos ansehen: ▶ und Länge im Raster, Abspielen in der Großansicht (große Knöpfe, Schieber, Leertaste,
       Umschalt+Pfeil, Wischen), Stückweise-Laden zum Spulen, Hinweis + „Mit Windows abspielen“, Weitergeben
       (unverändert, Ort nur auf Wunsch), Standbild für Diashow/Drucken; Tests.
-- [ ] H4 Feinschliff: Anleitung, README, Hinweise bei fehlenden Erweiterungen.
+- [x] H4 Feinschliff: Anleitung, README, Hinweis bei fehlender HEVC-Erweiterung (Videos werden trotzdem übernommen,
+      Vorschaubilder beim nächsten Start neu versucht), eigener Platzhalter für Videos ohne Vorschaubild.
 - [ ] H5 (zuletzt) Mit einem eigenen normalen iPhone-Video des Nutzers testen (HEVC, kein Live-Foto) –
       sobald der Nutzer eines in `D:\Bilder\test_HEIC_datein` legt.
 

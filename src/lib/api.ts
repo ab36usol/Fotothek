@@ -373,6 +373,8 @@ export interface HinzufuegenErgebnis {
   heic_erweiterung_fehlt: number;
   /** Kurze Filme zu iPhone-Live-Fotos (werden ausgelassen) */
   live_fotos: number;
+  /** iPhone-Videos (HEVC), die Windows ohne Erweiterung noch nicht zeigen kann (sind aber übernommen) */
+  video_erweiterung_fehlt: number;
   kein_platz: boolean;
   /** Lagen im Papierkorb und sind durch das Hinzufügen wieder da */
   aus_papierkorb: number;

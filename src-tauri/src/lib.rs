@@ -127,6 +127,11 @@ fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
     let wurzel = bibliothek_ordner(app)?;
     protokoll::schreiben(&format!("Bibliothek: {}", wurzel.display()));
     let bib = Arc::new(Bibliothek::oeffnen(&wurzel)?);
+    match bib.video_vorschauen_neu_versuchen() {
+        Ok(0) => {}
+        Ok(n) => protokoll::schreiben(&format!("{n} Videos ohne Vorschaubild werden noch einmal versucht")),
+        Err(e) => protokoll::schreiben(&format!("Videos neu versuchen: {e}")),
+    }
 
     let melder = app.clone();
     let vorschau = VorschauDienst::starten(bib.clone(), move |f| {

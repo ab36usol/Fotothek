@@ -142,6 +142,11 @@ export const T = {
       n === 1
         ? "1 Datei ist kein Foto oder Video, das die Fotothek öffnen kann. Sie wurde übersprungen."
         : `${n.toLocaleString("de-DE")} Dateien sind keine Fotos oder Videos, die die Fotothek öffnen kann. Sie wurden übersprungen.`,
+    videoErweiterungFehlt: (n: number) =>
+      (n === 1
+        ? "1 Video vom iPhone wurde übernommen, aber Windows kann es noch nicht zeigen."
+        : `${n.toLocaleString("de-DE")} Videos vom iPhone wurden übernommen, aber Windows kann sie noch nicht zeigen.`) +
+      " Installieren Sie im Microsoft Store die kostenlosen „HEVC-Videoerweiterungen“ und starten Sie die Fotothek danach neu.",
     liveFotos: (n: number) =>
       n === 1
         ? "1 kurzer Film zu einem Live-Foto vom iPhone wurde ausgelassen. Das Foto selbst wird ganz normal übernommen."
@@ -707,6 +712,7 @@ export const T = {
     videoBeschriftung: (datum: string, laenge: string) => `Video vom ${datum}, Länge ${laenge}`,
     wirdVorbereitet: "Wird vorbereitet",
     kaputt: "Dieses Bild kann nicht angezeigt werden",
+    videoKaputt: "Für dieses Video gibt es kein Vorschaubild",
     tagAuswaehlen: (tag: string) => `Alle Fotos vom ${tag} auswählen`,
     tagAbwaehlen: (tag: string) => `Fotos vom ${tag} nicht mehr auswählen`,
     tagAuswaehlenKurz: "– alle Fotos dieses Tages auswählen",
