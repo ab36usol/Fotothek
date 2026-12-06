@@ -3,7 +3,11 @@
 //! - Schlagwörter sind Groß/klein-unabhängig („Strand“ = „strand“, auch bei Umlauten).
 //! - Automatische Schlagwörter kommen aus den Stichwörtern der Datei (z. B. aus Lightroom) und sind
 //!   als `automatisch` markiert. Entfernt der Nutzer eines, kommt es nicht wieder (`schlagwoerter_abgewaehlt`).
-//! - Schlagwörter ohne Fotos werden entfernt, damit die Vorschläge beim Tippen aufgeräumt bleiben.
+//! - Schlagwörter können Unter-Schlagwörter haben („Tiere“ → „Hund“, „Katze“), beliebig tief. Namen bleiben
+//!   trotzdem im ganzen Programm eindeutig. Ein Schlagwort steht beim Filtern und Suchen immer auch für alle
+//!   Schlagwörter darunter (Filter „Tiere“ zeigt auch Fotos mit „Hund“).
+//! - Lose Schlagwörter ohne Fotos werden entfernt, damit die Vorschläge beim Tippen aufgeräumt bleiben.
+//!   Selbst angelegte oder einsortierte Schlagwörter (`angelegt`) und solche im Baum bleiben erhalten.
 //! - Alles, was entfernt wird, kommt als Liste zurück – damit „Rückgängig“ es genau so wiederherstellen kann.
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
@@ -20,10 +24,25 @@ use crate::sortierung;
 pub struct Schlagwort {
     pub id: i64,
     pub name: String,
-    /// Fotos mit diesem Schlagwort (ohne Papierkorb)
+    /// Übergeordnetes Schlagwort (None = ganz oben)
+    pub eltern: Option<i64>,
+    /// Fotos mit genau diesem Schlagwort (ohne Papierkorb)
     pub anzahl: i64,
+    /// Fotos mit diesem Schlagwort oder einem darunter (jedes Foto nur einmal gezählt)
+    pub gesamt: i64,
     /// Nur automatisch vergeben (aus den Stichwörtern der Dateien), nie vom Nutzer
     pub automatisch: bool,
+}
+
+/// Für „Rückgängig“ nach dem Löschen eines Schlagworts.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SchlagwortGeloescht {
+    pub name: String,
+    pub eltern: Option<i64>,
+    /// Unter-Schlagwörter, die beim Löschen eine Ebene nach oben gerückt sind
+    pub kinder: Vec<i64>,
+    pub angelegt: bool,
+    pub eintraege: Vec<SchlagwortEintrag>,
 }
 
 /// Schlagwort an einem Foto (Großansicht).
@@ -86,12 +105,111 @@ impl Woerter {
     }
 }
 
-/// Schlagwörter ohne Fotos entfernen.
+/// Alle Schlagwörter als Baum.
+pub(crate) struct WortBaum {
+    eltern: HashMap<i64, Option<i64>>,
+    kinder: HashMap<i64, Vec<i64>>,
+}
+
+impl WortBaum {
+    pub(crate) fn laden(db: &Connection) -> Ergebnis<WortBaum> {
+        let mut st = db.prepare_cached("SELECT id, eltern_id FROM schlagwoerter")?;
+        let z = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?)))?;
+        let roh: Vec<(i64, Option<i64>)> = z.collect::<Result<_, _>>()?;
+        Ok(WortBaum::aus(&roh))
+    }
+
+    fn aus(roh: &[(i64, Option<i64>)]) -> WortBaum {
+        let da: HashSet<i64> = roh.iter().map(|(id, _)| *id).collect();
+        let mut eltern = HashMap::new();
+        let mut kinder: HashMap<i64, Vec<i64>> = HashMap::new();
+        for &(id, e) in roh {
+            let e = e.filter(|e| da.contains(e) && *e != id);
+            eltern.insert(id, e);
+            if let Some(e) = e {
+                kinder.entry(e).or_default().push(id);
+            }
+        }
+        WortBaum { eltern, kinder }
+    }
+
+    pub(crate) fn da(&self, id: i64) -> bool {
+        self.eltern.contains_key(&id)
+    }
+
+    fn hat_kinder(&self, id: i64) -> bool {
+        self.kinder.get(&id).is_some_and(|k| !k.is_empty())
+    }
+
+    /// Das Schlagwort selbst und alle darunter (beliebig tief).
+    pub(crate) fn mit_unteren(&self, id: i64) -> Vec<i64> {
+        let mut aus = Vec::new();
+        let mut gesehen = HashSet::new();
+        let mut stapel = vec![id];
+        while let Some(w) = stapel.pop() {
+            if !gesehen.insert(w) {
+                continue; // Schutz gegen Kreise in beschädigten Daten
+            }
+            aus.push(w);
+            if let Some(k) = self.kinder.get(&w) {
+                stapel.extend(k.iter().copied());
+            }
+        }
+        aus
+    }
+
+    /// Alle Schlagwörter über diesem (nächstes zuerst), ohne das Schlagwort selbst.
+    pub(crate) fn obere(&self, id: i64) -> Vec<i64> {
+        let mut aus = Vec::new();
+        let mut gesehen = HashSet::from([id]);
+        let mut aktuell = self.eltern.get(&id).copied().flatten();
+        while let Some(e) = aktuell {
+            if !gesehen.insert(e) {
+                break;
+            }
+            aus.push(e);
+            aktuell = self.eltern.get(&e).copied().flatten();
+        }
+        aus
+    }
+
+    /// Mehrere Schlagwörter samt allem darunter als eine Menge.
+    pub(crate) fn menge(&self, ids: &[i64]) -> HashSet<i64> {
+        ids.iter().flat_map(|&id| self.mit_unteren(id)).collect()
+    }
+}
+
+/// Lose Schlagwörter ohne Fotos entfernen. Selbst angelegte und solche im Baum (mit Ober- oder
+/// Unter-Schlagwort) bleiben.
 pub(crate) fn verwaiste_entfernen(db: &Connection) -> Ergebnis<()> {
     db.execute(
-        "DELETE FROM schlagwoerter WHERE id NOT IN (SELECT DISTINCT schlagwort_id FROM foto_schlagwoerter)",
+        "DELETE FROM schlagwoerter
+         WHERE angelegt = 0 AND eltern_id IS NULL
+           AND id NOT IN (SELECT schlagwort_id FROM foto_schlagwoerter)
+           AND id NOT IN (SELECT eltern_id FROM schlagwoerter WHERE eltern_id IS NOT NULL)",
         [],
     )?;
+    Ok(())
+}
+
+fn schlagwort_pruefen(db: &Connection, id: i64) -> Ergebnis<()> {
+    db.query_row("SELECT 1 FROM schlagwoerter WHERE id = ?1", [id], |_| Ok(()))
+        .optional()?
+        .ok_or(Fehler::NichtGefunden)
+}
+
+/// Verbindungen Foto–Schlagwort wiederherstellen (legt fehlende Schlagwörter wieder an).
+fn eintraege_einfuegen(tx: &Transaction, woerter: &mut Woerter, eintraege: &[SchlagwortEintrag]) -> Ergebnis<()> {
+    let mut einfuegen = tx.prepare_cached(
+        "INSERT OR IGNORE INTO foto_schlagwoerter (foto_id, schlagwort_id, automatisch)
+         SELECT f.id, ?2, ?3 FROM fotos f WHERE f.id = ?1",
+    )?;
+    let mut nicht_mehr_abgewaehlt = tx.prepare_cached("DELETE FROM schlagwoerter_abgewaehlt WHERE foto_id = ?1 AND name = ?2")?;
+    for e in eintraege {
+        let id = woerter.holen(tx, &e.name)?;
+        einfuegen.execute(params![e.foto_id, id, e.automatisch])?;
+        nicht_mehr_abgewaehlt.execute(params![e.foto_id, schluessel(&e.name)])?;
+    }
     Ok(())
 }
 
@@ -172,25 +290,95 @@ impl Bibliothek {
         Ok(liste.len())
     }
 
-    /// Alle Schlagwörter mit Anzahl der Fotos, nach Namen sortiert.
+    /// Alle Schlagwörter mit Anzahl der Fotos und ihrem Platz im Baum, nach Namen sortiert.
+    /// Lose Schlagwörter, deren Fotos alle im Papierkorb liegen, werden nicht gezeigt.
     pub fn schlagwoerter(&self) -> Ergebnis<Vec<Schlagwort>> {
         let db = self.db();
-        let mut st = db.prepare_cached(
-            "SELECT s.id, s.name,
-                    COUNT(f.id) AS anzahl,
-                    COALESCE(MIN(fs.automatisch), 1) AS nur_auto
-             FROM schlagwoerter s
-             LEFT JOIN foto_schlagwoerter fs ON fs.schlagwort_id = s.id
-             LEFT JOIN fotos f ON f.id = fs.foto_id AND f.im_papierkorb_seit IS NULL
-             GROUP BY s.id",
-        )?;
-        let z = st.query_map([], |r| {
-            Ok(Schlagwort { id: r.get(0)?, name: r.get(1)?, anzahl: r.get(2)?, automatisch: r.get(3)? })
-        })?;
-        let mut liste: Vec<Schlagwort> = z.collect::<Result<_, _>>()?;
-        liste.retain(|s| s.anzahl > 0);
+        let roh: Vec<(i64, String, Option<i64>, bool)> = {
+            let mut st = db.prepare_cached("SELECT id, name, eltern_id, angelegt FROM schlagwoerter")?;
+            let z = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+            z.collect::<Result<_, _>>()?
+        };
+        let baum = WortBaum::aus(&roh.iter().map(|(id, _, e, _)| (*id, *e)).collect::<Vec<_>>());
+        // Fotos je Schlagwort (ohne Papierkorb) und ob es irgendwo vom Nutzer selbst vergeben wurde
+        let mut fotos: HashMap<i64, HashSet<i64>> = HashMap::new();
+        let mut verbunden: HashSet<i64> = HashSet::new();
+        let mut eigen: HashSet<i64> = HashSet::new();
+        {
+            let mut st = db.prepare_cached(
+                "SELECT fs.schlagwort_id, fs.foto_id, fs.automatisch, f.im_papierkorb_seit IS NULL
+                 FROM foto_schlagwoerter fs JOIN fotos f ON f.id = fs.foto_id",
+            )?;
+            let z = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, bool>(2)?, r.get::<_, bool>(3)?)))?;
+            for e in z {
+                let (wort, foto, automatisch, sichtbar) = e?;
+                verbunden.insert(wort);
+                if !automatisch {
+                    eigen.insert(wort);
+                }
+                if sichtbar {
+                    fotos.entry(wort).or_default().insert(foto);
+                }
+            }
+        }
+        let mut liste: Vec<Schlagwort> = roh
+            .into_iter()
+            .map(|(id, name, _, angelegt)| {
+                let anzahl = fotos.get(&id).map_or(0, |f| f.len() as i64);
+                let unten = baum.mit_unteren(id);
+                let gesamt = if unten.len() == 1 {
+                    anzahl
+                } else {
+                    let mut alle: HashSet<i64> = HashSet::new();
+                    for w in unten {
+                        if let Some(f) = fotos.get(&w) {
+                            alle.extend(f);
+                        }
+                    }
+                    alle.len() as i64
+                };
+                let eltern = baum.eltern.get(&id).copied().flatten();
+                let automatisch = verbunden.contains(&id) && !eigen.contains(&id) && !angelegt;
+                let zeigen = gesamt > 0 || eltern.is_some() || baum.hat_kinder(id) || angelegt;
+                (zeigen, Schlagwort { id, name, eltern, anzahl, gesamt, automatisch })
+            })
+            .filter(|(zeigen, _)| *zeigen)
+            .map(|(_, s)| s)
+            .collect();
         liste.sort_by(|a, b| sortierung::natuerlich(&a.name, &b.name).then(a.id.cmp(&b.id)));
         Ok(liste)
+    }
+
+    /// Neues Schlagwort anlegen (auch ohne Fotos), ganz oben oder unter einem anderen.
+    /// Namen sind im ganzen Programm eindeutig.
+    pub fn schlagwort_anlegen(&self, name: &str, eltern: Option<i64>) -> Ergebnis<i64> {
+        let name = name_bereinigen(name)?;
+        let db = self.db();
+        if let Some(e) = eltern {
+            schlagwort_pruefen(&db, e)?;
+        }
+        if Woerter::laden(&db)?.finden(&name).is_some() {
+            return Err(Fehler::NameVorhanden);
+        }
+        db.execute("INSERT INTO schlagwoerter (name, eltern_id, angelegt) VALUES (?1, ?2, 1)", params![name, eltern])?;
+        Ok(db.last_insert_rowid())
+    }
+
+    /// Schlagwort unter ein anderes einsortieren (None = ganz nach oben). Unter-Schlagwörter kommen mit.
+    pub fn schlagwort_verschieben(&self, schlagwort_id: i64, eltern: Option<i64>) -> Ergebnis<()> {
+        let db = self.db();
+        schlagwort_pruefen(&db, schlagwort_id)?;
+        if let Some(e) = eltern {
+            schlagwort_pruefen(&db, e)?;
+            if WortBaum::laden(&db)?.mit_unteren(schlagwort_id).contains(&e) {
+                return Err(Fehler::ZielUngueltig);
+            }
+        }
+        db.execute(
+            "UPDATE schlagwoerter SET eltern_id = ?2, angelegt = 1 WHERE id = ?1",
+            params![schlagwort_id, eltern],
+        )?;
+        Ok(())
     }
 
     /// Schlagwörter eines Fotos (für die Großansicht).
@@ -274,15 +462,56 @@ impl Bibliothek {
         Ok(weg)
     }
 
-    /// Schlagwort überall löschen. Rückgabe für „Rückgängig“.
-    pub fn schlagwort_loeschen(&self, schlagwort_id: i64) -> Ergebnis<Vec<SchlagwortEintrag>> {
+    /// Schlagwort überall löschen. Seine Unter-Schlagwörter bleiben und rücken eine Ebene nach oben.
+    /// Die Fotos bleiben unverändert. Rückgabe für „Rückgängig“.
+    pub fn schlagwort_loeschen(&self, schlagwort_id: i64) -> Ergebnis<SchlagwortGeloescht> {
         let mut db = self.db();
         let tx = db.transaction()?;
-        let weg = eintraege_lesen(&tx, schlagwort_id, None)?;
-        abwaehlen(&tx, &weg)?;
+        let (name, eltern, angelegt): (String, Option<i64>, bool) = tx.query_row(
+            "SELECT name, eltern_id, angelegt FROM schlagwoerter WHERE id = ?1",
+            [schlagwort_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )?;
+        let eintraege = eintraege_lesen(&tx, schlagwort_id, None)?;
+        abwaehlen(&tx, &eintraege)?;
+        let kinder: Vec<i64> = {
+            let mut st = tx.prepare_cached("SELECT id FROM schlagwoerter WHERE eltern_id = ?1")?;
+            let z = st.query_map([schlagwort_id], |r| r.get(0))?;
+            z.collect::<Result<_, _>>()?
+        };
+        tx.execute("UPDATE schlagwoerter SET eltern_id = ?2 WHERE eltern_id = ?1", params![schlagwort_id, eltern])?;
         tx.execute("DELETE FROM schlagwoerter WHERE id = ?1", [schlagwort_id])?;
         tx.commit()?;
-        Ok(weg)
+        Ok(SchlagwortGeloescht { name, eltern, kinder, angelegt, eintraege })
+    }
+
+    /// „Rückgängig“ nach dem Löschen: Schlagwort an seinem alten Platz wieder anlegen, die nach oben
+    /// gerückten Unter-Schlagwörter wieder darunter hängen (sofern sie inzwischen nicht verschoben wurden)
+    /// und alle Fotos wieder verbinden. Rückgabe: Nummer des Schlagworts.
+    pub fn schlagwort_wiederherstellen(&self, g: &SchlagwortGeloescht) -> Ergebnis<i64> {
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        let mut woerter = Woerter::laden(&tx)?;
+        let id = woerter.holen(&tx, &g.name)?;
+        let baum = WortBaum::laden(&tx)?;
+        let eltern = g.eltern.filter(|e| baum.da(*e) && !baum.mit_unteren(id).contains(e));
+        tx.execute(
+            "UPDATE schlagwoerter SET eltern_id = ?2, angelegt = MAX(angelegt, ?3) WHERE id = ?1",
+            params![id, eltern, g.angelegt],
+        )?;
+        for &k in &g.kinder {
+            if k == id || WortBaum::laden(&tx)?.mit_unteren(k).contains(&id) {
+                continue;
+            }
+            tx.execute(
+                "UPDATE schlagwoerter SET eltern_id = ?1 WHERE id = ?2 AND eltern_id IS ?3",
+                params![id, k, g.eltern],
+            )?;
+        }
+        eintraege_einfuegen(&tx, &mut woerter, &g.eintraege)?;
+        verwaiste_entfernen(&tx)?;
+        tx.commit()?;
+        Ok(id)
     }
 
     /// „Rückgängig“: Verbindungen wiederherstellen (legt gelöschte Schlagwörter wieder an).
@@ -290,18 +519,7 @@ impl Bibliothek {
         let mut db = self.db();
         let tx = db.transaction()?;
         let mut woerter = Woerter::laden(&tx)?;
-        {
-            let mut einfuegen = tx.prepare_cached(
-                "INSERT OR IGNORE INTO foto_schlagwoerter (foto_id, schlagwort_id, automatisch)
-                 SELECT f.id, ?2, ?3 FROM fotos f WHERE f.id = ?1",
-            )?;
-            let mut nicht_mehr_abgewaehlt = tx.prepare_cached("DELETE FROM schlagwoerter_abgewaehlt WHERE foto_id = ?1 AND name = ?2")?;
-            for e in eintraege {
-                let id = woerter.holen(&tx, &e.name)?;
-                einfuegen.execute(params![e.foto_id, id, e.automatisch])?;
-                nicht_mehr_abgewaehlt.execute(params![e.foto_id, schluessel(&e.name)])?;
-            }
-        }
+        eintraege_einfuegen(&tx, &mut woerter, eintraege)?;
         verwaiste_entfernen(&tx)?;
         tx.commit()?;
         Ok(())
@@ -326,6 +544,23 @@ impl Bibliothek {
         let woerter = Woerter::laden(&tx)?;
         let ziel = match woerter.finden(&name) {
             Some(anderes) if anderes != schlagwort_id => {
+                // Unter-Schlagwörter ziehen mit zum anderen Schlagwort. Liegt das andere selbst darunter,
+                // rücken sie stattdessen eine Ebene nach oben (sonst entstünde ein Kreis).
+                let (alt_eltern, angelegt): (Option<i64>, bool) = tx.query_row(
+                    "SELECT eltern_id, angelegt FROM schlagwoerter WHERE id = ?1",
+                    [schlagwort_id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )?;
+                let neue_eltern = if WortBaum::laden(&tx)?.mit_unteren(schlagwort_id).contains(&anderes) {
+                    alt_eltern
+                } else {
+                    Some(anderes)
+                };
+                tx.execute(
+                    "UPDATE schlagwoerter SET eltern_id = ?2 WHERE eltern_id = ?1",
+                    params![schlagwort_id, neue_eltern],
+                )?;
+                tx.execute("UPDATE schlagwoerter SET angelegt = MAX(angelegt, ?2) WHERE id = ?1", params![anderes, angelegt])?;
                 // Zusammenführen: eigene Vergabe gewinnt über automatische
                 tx.execute(
                     "INSERT INTO foto_schlagwoerter (foto_id, schlagwort_id, automatisch)

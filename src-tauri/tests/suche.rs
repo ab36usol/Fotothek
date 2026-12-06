@@ -140,9 +140,9 @@ fn schlagwoerter_vergeben_entfernen_und_rueckgaengig() {
 
     // Schlagwort ganz löschen – und wieder zurück (unter demselben Namen)
     let weg = u.bib.schlagwort_loeschen(strand).unwrap();
-    assert_eq!(weg.len(), 3);
+    assert_eq!(weg.eintraege.len(), 3);
     assert_eq!(namen_der_schlagwoerter(&u), vec![("Äpfel".to_string(), 2)]);
-    u.bib.schlagwort_eintraege_zurueck(&weg).unwrap();
+    u.bib.schlagwort_wiederherstellen(&weg).unwrap();
     assert_eq!(namen_der_schlagwoerter(&u), vec![("Äpfel".to_string(), 2), ("Strand".to_string(), 3)]);
 
     // Letztes Foto entfernt → Schlagwort verschwindet aus den Vorschlägen

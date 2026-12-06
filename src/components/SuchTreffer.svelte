@@ -44,8 +44,8 @@
             <li>
               <button type="button" class="chip" onclick={() => zustand.zeigen({ art: "schlagwort", id: s.id })}>
                 <Tag size={22} aria-hidden={true} />
-                <span class="name">{s.name}</span>
-                <span class="anzahl">{T.alben.anzahl(s.anzahl)}</span>
+                <span class="name">{s.eltern !== null ? zustand.schlagwortPfad(s.id) : s.name}</span>
+                <span class="anzahl">{T.alben.anzahl(s.gesamt)}</span>
               </button>
             </li>
           {/each}

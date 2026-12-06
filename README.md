@@ -35,8 +35,8 @@ Fotothek ist ein Fotoverwaltungsprogramm für Windows 10/11, gebaut für Mensche
 | **Übersicht** | Alle Fotos als Raster, nach Monat und Tag gruppiert, flüssig auch bei 20.000+ Fotos. Vorschaubilder entstehen im Hintergrund mit sichtbarem Fortschritt. |
 | **Großansicht** | Blättern mit Pfeiltasten oder Wischen, Vollbild, Kurzzeile mit Kamera, Objektiv, Blende, Zeit, ISO, Brennweite. Auf Wunsch alle Kameradaten (EXIF, GPS, XMP) mit deutschen Feldnamen und ein Histogramm. |
 | **Alben** | Beliebig viele Alben und Unteralben (beliebig tief), Titelbild, eigene Reihenfolge per Ziehen (Maus und Finger) oder Knöpfen, Sortieren nach Datum, Kamera, Brennweite u. v. m. Ein Foto kann in beliebig vielen Alben sein – es wird nie doppelt gespeichert. |
-| **Herzen & Schlagwörter** | Favoriten mit einem Klick, Schlagwörter mit Vorschlägen beim Tippen, auch für viele Fotos gleichzeitig. Stichwörter aus Lightroom & Co. (XMP) werden automatisch übernommen. |
-| **Suchen & Filtern** | Ein Suchfeld versteht Monate und Jahre („Juli 2024“), Albennamen, Schlagwörter, Kamera, Objektiv und Dateinamen. Filter nach Sternen, Kamera, Objektiv und Brennweitenbereich (Kleinbild-Äquivalent). |
+| **Herzen & Schlagwörter** | Favoriten mit einem Klick, Schlagwörter mit Vorschlägen beim Tippen, auch für viele Fotos gleichzeitig. Schlagwörter lassen sich in Ebenen ordnen („Tiere“ → „Hund“, „Katze“) – aufklappbar und durchsuchbar. Stichwörter aus Lightroom & Co. (XMP) werden automatisch übernommen. |
+| **Suchen & Filtern** | Ein Suchfeld versteht Monate und Jahre („Juli 2024“), Albennamen, Schlagwörter (auch über Ober-Schlagwörter), Kamera, Objektiv und Dateinamen. Filter nach Schlagwörtern mit/ohne (mehrere, „mindestens eines“ oder „alle“), Alben ausblenden, Sternen, Kamera, Objektiv und Brennweitenbereich (Kleinbild-Äquivalent). |
 | **Papierkorb** | Entfernen immer mit verständlicher Rückfrage, „Rückgängig“ für einige Sekunden und Papierkorb. Endgültig gelöscht wird nur über „Papierkorb leeren“. |
 | **Sicherung** | Ein Klick sichert die ganze Fotothek auf eine externe Festplatte oder einen USB-Stick – beim nächsten Mal nur das Neue. Die Sicherung ist selbst eine vollständige Fotothek und kann direkt geöffnet werden. |
 | **Speicherort** | Die Fotothek lässt sich sicher an einen anderen Ort umziehen; der alte Ordner bleibt unangetastet. |
@@ -175,6 +175,7 @@ SQLite über `rusqlite` (mit eingebauter SQLite, Feature `bundled`), WAL-Modus, 
 | `0004_album_sortierung` | Sortierung pro Album (die eigene Reihenfolge bleibt immer erhalten) |
 | `0005_unteralben` | Unteralben (`eltern_id`), beliebig tief |
 | `0006_schlagwoerter` | Automatische Schlagwörter aus XMP, abgewählte kommen nicht wieder |
+| `0007_schlagwort_baum` | Ober- und Unter-Schlagwörter (`eltern_id`), selbst angelegte bleiben auch ohne Fotos |
 
 Öffnet ein älteres Programm eine Bibliothek mit neuerer Version, lehnt es freundlich ab, statt etwas kaputt zu machen.
 
@@ -245,7 +246,7 @@ Zur Kontrolle durch Nutzer beschreibt [DATENSCHUTZ.md](DATENSCHUTZ.md) Schritt f
 
 ## Tests
 
-Die Kernlogik ist mit **über 90 automatischen Tests** abgedeckt (`cd src-tauri && cargo test`). Die Testbilder (JPG mit und ohne EXIF, PNG, WebP, GIF, absichtlich kaputte Dateien) werden in den Tests selbst erzeugt – es liegen keine Fremdfotos im Repository.
+Die Kernlogik ist mit **über 100 automatischen Tests** abgedeckt (`cd src-tauri && cargo test`). Die Testbilder (JPG mit und ohne EXIF, PNG, WebP, GIF, absichtlich kaputte Dateien) werden in den Tests selbst erzeugt – es liegen keine Fremdfotos im Repository.
 
 | Testdatei | Schwerpunkt |
 |---|---|
@@ -254,6 +255,7 @@ Die Kernlogik ist mit **über 90 automatischen Tests** abgedeckt (`cd src-tauri 
 | `vorschau.rs` | Verkleinern, EXIF-Ausrichtung, alle Formate, kaputte Bilder ohne Absturz, Hintergrund-Dienst |
 | `alben.rs`, `ordner.rs` | Alben, Unteralben, Reihenfolge, Ordner als Alben |
 | `suche.rs` | Suchfeld, Filter, Sortierungen |
+| `schlagwort_baum.rs` | Ober-/Unter-Schlagwörter, Löschen mit „Rückgängig“, Filter mit/ohne Schlagwörter und Alben |
 | `papierkorb.rs` | Papierkorb, Zurückholen, Leeren lässt Originale stehen |
 | `sicherung.rs` | Vollständig und wieder öffenbar, nur Neues, beschädigte Kopie wird erneuert |
 | `umzug.rs` | Umzug mit Verknüpfung und Kopie, Zielprüfung, Sicherung öffnen |
@@ -307,7 +309,7 @@ Das Installationsprogramm (NSIS) installiert **ohne Administratorrechte** nach `
 │   └── lib/                    zustand, api, texte, aussehen, datum, kamera
 ├── src-tauri/                  Kern (Rust)
 │   ├── src/                    Module (siehe Architektur)
-│   │   └── db/migrationen/     SQL-Migrationen 0001 … 0006
+│   │   └── db/migrationen/     SQL-Migrationen 0001 … 0007
 │   ├── tests/                  Integrationstests
 │   ├── examples/               Erzeuger für Beispiel- und Testbibliotheken
 │   ├── capabilities/           Tauri-Berechtigungen

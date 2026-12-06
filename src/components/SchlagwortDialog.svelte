@@ -44,11 +44,31 @@
     const kandidaten = zustand.schlagwoerter.filter((s) => !schonAlle.has(s.id));
     const t = falten(eingabe.trim());
     if (t === "") return [...kandidaten].sort((a, b) => b.anzahl - a.anzahl).slice(0, 12);
+    // Passend im Namen zuerst (Anfang vor Mitte), danach passend über ein Ober-Schlagwort („Tiere“ → „Hund“)
+    const rang = (s: { name: string; id: number }) => {
+      const n = falten(s.name);
+      if (n.startsWith(t)) return 0;
+      if (n.includes(t)) return 1;
+      return falten(zustand.schlagwortPfad(s.id)).includes(t) ? 2 : 3;
+    };
     return kandidaten
-      .filter((s) => falten(s.name).includes(t))
-      .sort((a, b) => Number(!falten(b.name).startsWith(t)) - Number(!falten(a.name).startsWith(t)) || b.anzahl - a.anzahl)
+      .map((s) => ({ s, r: rang(s) }))
+      .filter((x) => x.r < 3)
+      .sort((a, b) => a.r - b.r || b.s.anzahl - a.s.anzahl)
+      .map((x) => x.s)
       .slice(0, 12);
   });
+
+  /** Ober-Schlagwörter als kleiner Hinweis („in Tiere“) */
+  function oben(id: number): string | null {
+    const p = zustand.schlagwortBaum.pfad(id);
+    return p.length > 1
+      ? p
+          .slice(0, -1)
+          .map((k) => k.name)
+          .join(" › ")
+      : null;
+  }
 
   async function vergeben(name: string) {
     if (laeuft) return;
@@ -141,6 +161,7 @@
           <button type="button" class="vorschlag" disabled={laeuft} onclick={() => vergeben(s.name)}>
             <Plus size={22} aria-hidden={true} />
             <span>{s.name}</span>
+            {#if oben(s.id)}<span class="vorschlag-oben">{T.schlagwoerter.inOben(oben(s.id)!)}</span>{/if}
           </button>
         </li>
       {/each}
@@ -161,6 +182,10 @@
   }
   .keine {
     font-style: italic;
+  }
+  .vorschlag-oben {
+    color: var(--text-leise);
+    font-size: var(--schrift);
   }
   .chips,
   .vorschlaege {

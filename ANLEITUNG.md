@@ -115,7 +115,21 @@ Mit Schlagwörtern finden Sie Fotos schnell wieder, zum Beispiel „Oma“, „G
 
 ![Das Fenster „Schlagwörter für dieses Foto“](docs/bilder/06-schlagwoerter.png)
 
-Links unter **Schlagwörter** sehen Sie alle Schlagwörter mit ihren Fotos. Dort können Sie sie auch umbenennen oder löschen.
+Links unter **Schlagwörter** sehen Sie alle Schlagwörter mit ihren Fotos. Klicken Sie ein Schlagwort an, um seine Fotos zu sehen. Oben können Sie es dann umbenennen, verschieben oder löschen.
+
+### Schlagwörter ordnen: Ober- und Unter-Schlagwörter
+
+Wenn Sie viele Schlagwörter haben, können Sie sie ordnen wie Alben. Zum Beispiel: **Tiere** mit den Unter-Schlagwörtern **Hund**, **Katze** und **Vögel**.
+
+- **Neues Schlagwort:** Unter **Schlagwörter** oben auf **Neues Schlagwort** klicken.
+- **Unter-Schlagwort anlegen:** Ein Schlagwort anklicken (z. B. „Tiere“), dann oben auf **Neues Unter-Schlagwort** klicken.
+- **Vorhandenes Schlagwort einordnen:** Das Schlagwort anklicken (z. B. „Hund“), oben auf **Verschieben** klicken und „Tiere“ wählen. Seine Unter-Schlagwörter kommen mit.
+- **Aufklappen:** In der Liste der Schlagwörter zeigt der kleine Pfeil vor einem Schlagwort seine Unter-Schlagwörter. **Alle aufklappen** öffnet alle auf einmal.
+- **Schnell finden:** Tippen Sie oben in das Feld **Schlagwort suchen …**. Die Liste zeigt dann nur passende Schlagwörter, mit ihrem Platz („Tiere › Hund“).
+
+Ein Ober-Schlagwort gilt immer auch für alles darunter: Unter **Tiere** sehen Sie auch die Fotos mit **Hund** oder **Katze**. Und die Suche nach „Tiere“ findet sie ebenfalls.
+
+Jedes Schlagwort gibt es nur einmal. Wenn Sie ein Ober-Schlagwort löschen, bleiben seine Unter-Schlagwörter erhalten und rücken eine Ebene nach oben. Die Fotos bleiben immer erhalten.
 
 ## 8. Suchen, Filtern, Sortieren
 
@@ -124,7 +138,13 @@ Links unter **Schlagwörter** sehen Sie alle Schlagwörter mit ihren Fotos. Dort
   - ein Schlagwort
   - einen Monat („Juli 2025“) oder ein Jahr („2025“)
   - Ihre Kamera
-- **Filtern:** Unter **Alle Fotos** auf **Filtern** klicken. Zeigt nur Fotos mit bestimmten Sternen, einer Kamera, einem Objektiv oder einer Brennweite. **Alle Filter entfernen** zeigt wieder alles.
+- **Filtern:** Unter **Alle Fotos** auf **Filtern** klicken. **Alle Filter entfernen** zeigt wieder alles. Sie können filtern nach:
+  - **Schlagwörtern:** Klicken Sie bei einem Schlagwort auf **Mit** (nur Fotos mit diesem Schlagwort) oder auf **Ohne** (Fotos mit diesem Schlagwort ausblenden). Sie können mehrere wählen. Bei mehreren mit **Mit** legen Sie fest, ob ein Foto **mindestens eines** davon haben muss oder **alle**.
+    *Beispiel:* **Mit** „Tiere“ und **Ohne** „Katze“ zeigt alle Tierfotos außer denen mit Katzen.
+  - **Alben ausblenden:** Klicken Sie bei einem Album auf **Ohne**. Dann sehen Sie alle Fotos außer denen aus diesem Album (und seinen Unteralben).
+  - **Sternen, Kamera, Objektiv** oder **Brennweite**.
+
+  Über den Fotos steht, welche Filter gerade gelten. Ein Klick auf einen davon entfernt ihn.
 - **Sortieren:** Unter **Alle Fotos** auf **Sortieren** klicken. Ordnet zum Beispiel nach Aufnahmedatum oder nach dem Zeitpunkt des Hinzufügens.
 
 ![Suche nach „Meer“: passende Schlagwörter und Fotos](docs/bilder/07-suche.png)

@@ -193,6 +193,26 @@ impl Baum {
     }
 }
 
+/// Für den Filter „ohne Album“: alle Fotos in diesen Alben und ihren (sichtbaren) Unteralben.
+pub(crate) fn fotos_in_alben(db: &Connection, alben: &[i64]) -> Ergebnis<HashSet<i64>> {
+    let baum = Baum::laden(db)?;
+    let alle: HashSet<i64> = alben
+        .iter()
+        .filter(|a| baum.namen.contains_key(a))
+        .flat_map(|&a| baum.mit_nachkommen(a))
+        .collect();
+    let mut st = db.prepare_cached("SELECT foto_id, album_id FROM album_fotos")?;
+    let z = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+    let mut aus = HashSet::new();
+    for e in z {
+        let (foto, album) = e?;
+        if alle.contains(&album) {
+            aus.insert(foto);
+        }
+    }
+    Ok(aus)
+}
+
 /// Für die Suche: je Foto die Wege aller (sichtbaren) Alben, in denen es steckt –
 /// z. B. „Urlaub Italien › Lucca“, damit ein Foto aus Lucca auch unter „Italien“ gefunden wird.
 pub(crate) fn album_wege_je_foto(db: &Connection) -> Ergebnis<HashMap<i64, Vec<String>>> {

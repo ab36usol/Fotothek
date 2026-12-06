@@ -1,11 +1,16 @@
 <script lang="ts">
-  // Filtern nach Sternen, Kamera, Objektiv und Brennweite. Jede Wahl gilt sofort.
+  // Filtern nach Schlagwörtern (mit/ohne), Alben (ohne), Sternen, Kamera, Objektiv und Brennweite.
+  // Jede Wahl gilt sofort.
   import Check from "@lucide/svelte/icons/check";
   import FunnelX from "@lucide/svelte/icons/funnel-x";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Circle from "@lucide/svelte/icons/circle";
+  import Tag from "@lucide/svelte/icons/tag";
+  import BookImage from "@lucide/svelte/icons/book-image";
   import Dialog from "./Dialog.svelte";
   import Knopf from "./Knopf.svelte";
+  import BaumWahl from "./BaumWahl.svelte";
+  import { Baum } from "../lib/baum";
   import { api, BRENNWEITEN, type Filter, type FilterAuswahl } from "../lib/api";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
@@ -29,6 +34,21 @@
 
   const f = $derived(zustand.filter);
   const anzahl = (n: number) => n.toLocaleString("de-DE");
+  const albenBaum = $derived(new Baum(zustand.alben));
+
+  function schlagwortSetzen(id: number, wert: "mit" | "ohne" | null) {
+    const mit = f.schlagwoerter_mit.filter((x) => x !== id);
+    const ohne = f.schlagwoerter_ohne.filter((x) => x !== id);
+    if (wert === "mit") mit.push(id);
+    if (wert === "ohne") ohne.push(id);
+    setzen({ schlagwoerter_mit: mit, schlagwoerter_ohne: ohne });
+  }
+
+  function albumSetzen(id: number, wert: "mit" | "ohne" | null) {
+    const ohne = f.alben_ohne.filter((x) => x !== id);
+    if (wert === "ohne") ohne.push(id);
+    setzen({ alben_ohne: ohne });
+  }
   const keineDaten = $derived(
     auswahl !== null && auswahl.kameras.length === 0 && auswahl.objektive.length === 0 && auswahl.sterne[1] === 0 && auswahl.brennweiten.length === 0,
   );
@@ -50,10 +70,53 @@
 
 <Dialog titel={T.filter.titel} onabbrechen={schliessen} breit>
   <p class="leise">{T.filter.text}</p>
+  {#if zustand.schlagwoerter.length > 0}
+    <section>
+      <h3>{T.filter.schlagwoerter}</h3>
+      <p class="leise">{T.filter.schlagwoerterText}</p>
+      <BaumWahl
+        baum={zustand.schlagwortBaum}
+        info={(s) => T.alben.anzahl(s.gesamt)}
+        mit={f.schlagwoerter_mit}
+        ohne={f.schlagwoerter_ohne}
+        onaendern={schlagwortSetzen}
+        symbol={Tag}
+        suchPlatzhalter={T.schlagwoerter.suchPlatzhalter}
+        suchBeschriftung={T.schlagwoerter.suchBeschriftung}
+        keinTreffer={T.schlagwoerter.keinTreffer}
+        ohneBeschriftung={T.filter.ohneBeschriftung}
+      />
+      {#if f.schlagwoerter_mit.length > 1}
+        <p class="mehrere-titel">{T.filter.mehrere}</p>
+        <div class="liste zwei" role="radiogroup" aria-label={T.filter.mehrere}>
+          {@render wahl(!f.schlagwoerter_alle, T.filter.einesDavon, null, () => setzen({ schlagwoerter_alle: false }))}
+          {@render wahl(f.schlagwoerter_alle, T.filter.alleDavon, null, () => setzen({ schlagwoerter_alle: true }))}
+        </div>
+      {/if}
+    </section>
+  {/if}
+  {#if zustand.alben.length > 0}
+    <section>
+      <h3>{T.filter.alben}</h3>
+      <p class="leise">{T.filter.albenText}</p>
+      <BaumWahl
+        baum={albenBaum}
+        info={(a) => T.alben.anzahl(a.anzahl_gesamt)}
+        mit={null}
+        ohne={f.alben_ohne}
+        onaendern={albumSetzen}
+        symbol={BookImage}
+        suchPlatzhalter={T.filter.albumSuchen}
+        suchBeschriftung={T.filter.albumSuchBeschriftung}
+        keinTreffer={T.filter.keinAlbum}
+        ohneBeschriftung={T.filter.albumOhneBeschriftung}
+      />
+    </section>
+  {/if}
   {#if auswahl === null}
     <p>{T.filter.laedt}</p>
   {:else if keineDaten}
-    <p>{T.filter.keineKameradaten}</p>
+    {#if zustand.schlagwoerter.length === 0 && zustand.alben.length === 0}<p>{T.filter.keineKameradaten}</p>{/if}
   {:else}
     {@const a = auswahl}
     {#if a.sterne[1] > 0}
@@ -126,7 +189,14 @@
     margin-top: 8px;
   }
   section {
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+  }
+  .mehrere-titel {
+    margin: 14px 0 8px;
+    font-weight: 700;
+  }
+  .liste.zwei {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   }
   h3 {
     margin: 0 0 8px;

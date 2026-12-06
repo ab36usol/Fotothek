@@ -116,6 +116,21 @@ Umsetzung (Notizen):
 - Bildschirmfotos aus der Beispiel-Bibliothek (`cargo run --example beispielbibliothek`), helle Darstellung, ohne Ordnerpfade, in `docs/bilder/`.
 - Offen/bewusst nicht gemacht: Code-Signatur (Windows zeigt beim ersten Start „Der Computer wurde durch Windows geschützt“ – in der Anleitung erklärt; ein Zertifikat kostet Geld).
 
+## Nachtrag – Ober-/Unter-Schlagwörter und erweiterte Filter (Wunsch des Nutzers, 6.12.2026) ✅
+- Schlagwörter in Ebenen wie Alben (z. B. „Tiere“ → „Hund“, „Katze“, „Vögel“), beliebig tief. Migration 0007:
+  `schlagwoerter.eltern_id` (ON DELETE SET NULL), `schlagwoerter.angelegt` (selbst angelegte/einsortierte bleiben auch ohne Fotos).
+- Namen bleiben im ganzen Programm eindeutig (Vorschläge beim Tippen zeigen den Platz: „Hund – in Tiere“).
+- Ein Schlagwort steht immer auch für alles darunter: Ansicht „Tiere“, Filter und Suchfeld finden auch „Hund“.
+- Übersicht „Schlagwörter“: aufklappbarer Baum, „Alle aufklappen“, Suchfeld (Treffer flach mit Weg „Tiere › Vögel ›“).
+- Ansicht eines Schlagworts: Unter-Schlagwörter als Leiste oben; Knöpfe „Neues Unter-Schlagwort“, „Verschieben“ (Fenster mit
+  Suchfeld, „Ganz oben“), „Umbenennen“, „Löschen“. „Zurück“ führt zum Ober-Schlagwort.
+- Löschen: Unter-Schlagwörter rücken eine Ebene nach oben; „Rückgängig“ stellt Platz, Unter-Schlagwörter und Fotos wieder her.
+  Zusammenführen per Umbenennen nimmt die Unter-Schlagwörter mit (ohne Kreise).
+- Filter: Schlagwörter „Mit“/„Ohne“ (mehrere; bei mehreren „Mit“: mindestens eines oder alle), Alben „Ohne“ (samt Unteralben).
+  Baum mit Suchfeld im Filterfenster (`BaumWahl.svelte`), Chips über den Fotos („Mit: Hund oder Katze“, „Ohne Album: Arbeit“).
+- Tests: `tests/schlagwort_baum.rs` (8 Tests). Beispiel-Bibliothek enthält jetzt Natur/Menschen/Unterwegs mit Unter-Schlagwörtern.
+- Idee für später: hierarchische Stichwörter aus Lightroom (`lr:hierarchicalSubject`, „Tiere|Hund“) automatisch als Baum übernehmen.
+
 ## Später (nur vorbereitet)
 Diashow, Kalenderansicht, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

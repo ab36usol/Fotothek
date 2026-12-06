@@ -14,6 +14,7 @@ const MIGRATIONEN: &[&str] = &[
     include_str!("migrationen/0004_album_sortierung.sql"),
     include_str!("migrationen/0005_unteralben.sql"),
     include_str!("migrationen/0006_schlagwoerter.sql"),
+    include_str!("migrationen/0007_schlagwort_baum.sql"),
 ];
 
 pub fn schema_version_aktuell() -> u32 {

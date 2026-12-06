@@ -542,11 +542,26 @@ fn schlagwort_entfernen(
 }
 
 #[tauri::command]
-fn schlagwort_loeschen(
-    zustand: State<'_, Zustand>,
-    schlagwort: i64,
-) -> Result<Vec<schlagwoerter::SchlagwortEintrag>, Fehler> {
+fn schlagwort_loeschen(zustand: State<'_, Zustand>, schlagwort: i64) -> Result<schlagwoerter::SchlagwortGeloescht, Fehler> {
     zustand.kern()?.bib.schlagwort_loeschen(schlagwort)
+}
+
+#[tauri::command]
+fn schlagwort_wiederherstellen(
+    zustand: State<'_, Zustand>,
+    geloescht: schlagwoerter::SchlagwortGeloescht,
+) -> Result<i64, Fehler> {
+    zustand.kern()?.bib.schlagwort_wiederherstellen(&geloescht)
+}
+
+#[tauri::command]
+fn schlagwort_anlegen(zustand: State<'_, Zustand>, name: String, eltern: Option<i64>) -> Result<i64, Fehler> {
+    zustand.kern()?.bib.schlagwort_anlegen(&name, eltern)
+}
+
+#[tauri::command]
+fn schlagwort_verschieben(zustand: State<'_, Zustand>, schlagwort: i64, eltern: Option<i64>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.schlagwort_verschieben(schlagwort, eltern)
 }
 
 #[tauri::command]
@@ -679,6 +694,9 @@ pub fn run() {
             schlagwort_vergeben,
             schlagwort_entfernen,
             schlagwort_loeschen,
+            schlagwort_wiederherstellen,
+            schlagwort_anlegen,
+            schlagwort_verschieben,
             schlagwort_eintraege_zurueck,
             schlagwort_umbenennen,
             favorit_setzen,

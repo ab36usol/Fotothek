@@ -68,7 +68,12 @@ export interface FotoDetails {
 export interface Schlagwort {
   id: number;
   name: string;
+  /** Übergeordnetes Schlagwort (null = ganz oben) */
+  eltern: number | null;
+  /** Fotos mit genau diesem Schlagwort */
   anzahl: number;
+  /** Fotos mit diesem Schlagwort oder einem darunter */
+  gesamt: number;
   /** Nur automatisch aus den Dateien übernommen */
   automatisch: boolean;
 }
@@ -102,6 +107,23 @@ export interface Filter {
   objektiv: string | null;
   sterne_min: number | null;
   brennweite: Brennweite | null;
+  /** Nur Fotos mit diesen Schlagwörtern (je samt allen darunter) */
+  schlagwoerter_mit: number[];
+  /** true = alle gewählten müssen passen, false = mindestens eines */
+  schlagwoerter_alle: boolean;
+  /** Fotos mit diesen Schlagwörtern ausblenden */
+  schlagwoerter_ohne: number[];
+  /** Fotos aus diesen Alben (samt Unteralben) ausblenden */
+  alben_ohne: number[];
+}
+
+/** Für „Rückgängig“ nach dem Löschen eines Schlagworts */
+export interface SchlagwortGeloescht {
+  name: string;
+  eltern: number | null;
+  kinder: number[];
+  angelegt: boolean;
+  eintraege: SchlagwortEintrag[];
 }
 
 export interface Abfrage extends Filter {
@@ -340,7 +362,10 @@ export const api = {
   schlagwortVergeben: (fotos: number[], name: string) => invoke<{ id: number; neu: number }>("schlagwort_vergeben", { fotos, name }),
   schlagwortEntfernen: (fotos: number[], schlagwort: number) =>
     invoke<SchlagwortEintrag[]>("schlagwort_entfernen", { fotos, schlagwort }),
-  schlagwortLoeschen: (schlagwort: number) => invoke<SchlagwortEintrag[]>("schlagwort_loeschen", { schlagwort }),
+  schlagwortLoeschen: (schlagwort: number) => invoke<SchlagwortGeloescht>("schlagwort_loeschen", { schlagwort }),
+  schlagwortWiederherstellen: (geloescht: SchlagwortGeloescht) => invoke<number>("schlagwort_wiederherstellen", { geloescht }),
+  schlagwortAnlegen: (name: string, eltern: number | null) => invoke<number>("schlagwort_anlegen", { name, eltern }),
+  schlagwortVerschieben: (schlagwort: number, eltern: number | null) => invoke<void>("schlagwort_verschieben", { schlagwort, eltern }),
   schlagwortEintraegeZurueck: (eintraege: SchlagwortEintrag[]) => invoke<void>("schlagwort_eintraege_zurueck", { eintraege }),
   schlagwortUmbenennen: (schlagwort: number, name: string) => invoke<number>("schlagwort_umbenennen", { schlagwort, name }),
   favoritSetzen: (fotos: number[], an: boolean) => invoke<number>("favorit_setzen", { fotos, an }),

@@ -5,14 +5,17 @@
 //! - alle anderen Wörter: Albumname (auch übergeordnete Alben), Schlagwort, Kamera, Objektiv,
 //!   Dateiname, Titel und Beschreibung. Jedes Wort muss irgendwo vorkommen (Groß/klein und Umlaute egal).
 //!
-//! Filter (zusätzlich): nur Favoriten, Schlagwort, Kamera, Objektiv, Mindest-Sterne, Brennweitenbereich.
+//! Filter (zusätzlich): nur Favoriten, Schlagwort, Kamera, Objektiv, Mindest-Sterne, Brennweitenbereich,
+//! mehrere Schlagwörter (mindestens eines oder alle), Schlagwörter ausschließen, Alben ausschließen.
+//! Ein Schlagwort steht dabei immer auch für alle darunter, ein Album für alle Unteralben.
 
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::bibliothek::{Bibliothek, FotoKurz};
 use crate::fehler::Ergebnis;
+use crate::schlagwoerter::WortBaum;
 use crate::sortierung::{self, SortierFoto, Sortierung};
 
 /// Brennweitenbereiche (auf Kleinbild umgerechnet, wenn bekannt).
@@ -51,7 +54,16 @@ impl Brennweite {
 pub struct Abfrage {
     pub text: String,
     pub nur_favoriten: bool,
+    /// Ansicht eines Schlagworts: Fotos mit ihm oder einem Schlagwort darunter
     pub schlagwort: Option<i64>,
+    /// Nur Fotos mit diesen Schlagwörtern (je mit allen darunter)
+    pub schlagwoerter_mit: Vec<i64>,
+    /// true = jedes gewählte Schlagwort muss passen, false = mindestens eines
+    pub schlagwoerter_alle: bool,
+    /// Fotos mit diesen Schlagwörtern (oder einem darunter) ausblenden
+    pub schlagwoerter_ohne: Vec<i64>,
+    /// Fotos aus diesen Alben (oder ihren Unteralben) ausblenden
+    pub alben_ohne: Vec<i64>,
     pub kamera: Option<String>,
     pub objektiv: Option<String>,
     /// Mindestens so viele Sterne (1–5)
@@ -197,7 +209,12 @@ impl Bibliothek {
             sql.push_str(" AND f.favorit = 1");
         }
         if a.schlagwort.is_some() {
-            sql.push_str(" AND f.id IN (SELECT foto_id FROM foto_schlagwoerter WHERE schlagwort_id = ?1)");
+            sql.push_str(
+                " AND f.id IN (SELECT foto_id FROM foto_schlagwoerter WHERE schlagwort_id IN (
+                     WITH RECURSIVE unten(id) AS (
+                         SELECT ?1 UNION SELECT s.id FROM schlagwoerter s JOIN unten u ON s.eltern_id = u.id
+                     ) SELECT id FROM unten))",
+            );
         } else {
             sql.push_str(" AND ?1 IS NULL");
         }
@@ -242,6 +259,33 @@ impl Bibliothek {
                 })
         });
 
+        // Schlagwörter (mit / ohne) und Alben (ohne)
+        if !a.schlagwoerter_mit.is_empty() || !a.schlagwoerter_ohne.is_empty() {
+            let baum = WortBaum::laden(&db)?;
+            let mut je_foto: HashMap<i64, HashSet<i64>> = HashMap::new();
+            {
+                let mut st = db.prepare_cached("SELECT foto_id, schlagwort_id FROM foto_schlagwoerter")?;
+                let z = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+                for e in z {
+                    let (f, w) = e?;
+                    je_foto.entry(f).or_default().insert(w);
+                }
+            }
+            let leer = HashSet::new();
+            let mit: Vec<HashSet<i64>> = a.schlagwoerter_mit.iter().map(|&w| baum.menge(&[w])).collect();
+            let ohne = baum.menge(&a.schlagwoerter_ohne);
+            zeilen.retain(|z| {
+                let hat = je_foto.get(&z.s.kurz.id).unwrap_or(&leer);
+                let passt = |m: &HashSet<i64>| !hat.is_disjoint(m);
+                let mit_ok = mit.is_empty() || if a.schlagwoerter_alle { mit.iter().all(passt) } else { mit.iter().any(passt) };
+                mit_ok && hat.is_disjoint(&ohne)
+            });
+        }
+        if !a.alben_ohne.is_empty() {
+            let weg = crate::alben::fotos_in_alben(&db, &a.alben_ohne)?;
+            zeilen.retain(|z| !weg.contains(&z.s.kurz.id));
+        }
+
         // Monat und Jahr
         if begriffe.jahr.is_some() || begriffe.monat.is_some() {
             zeilen.retain(|z| {
@@ -254,15 +298,25 @@ impl Bibliothek {
         // Wörter: Alben, Schlagwörter, Kamera, Objektiv, Dateiname, Titel, Beschreibung
         if !begriffe.woerter.is_empty() {
             let alben = crate::alben::album_wege_je_foto(&db)?;
+            // Schlagwörter samt allen darüber: Ein Foto mit „Hund“ wird auch unter „Tiere“ gefunden.
             let mut woerter: HashMap<i64, Vec<String>> = HashMap::new();
             {
-                let mut st = db.prepare_cached(
-                    "SELECT fs.foto_id, s.name FROM foto_schlagwoerter fs JOIN schlagwoerter s ON s.id = fs.schlagwort_id",
-                )?;
-                let z = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+                let baum = WortBaum::laden(&db)?;
+                let namen: HashMap<i64, String> = {
+                    let mut st = db.prepare_cached("SELECT id, name FROM schlagwoerter")?;
+                    let z = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+                    z.collect::<Result<_, _>>()?
+                };
+                let mut st = db.prepare_cached("SELECT foto_id, schlagwort_id FROM foto_schlagwoerter")?;
+                let z = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
                 for e in z {
-                    let (f, n) = e?;
-                    woerter.entry(f).or_default().push(n);
+                    let (f, w) = e?;
+                    let liste = woerter.entry(f).or_default();
+                    for id in std::iter::once(w).chain(baum.obere(w)) {
+                        if let Some(n) = namen.get(&id) {
+                            liste.push(n.clone());
+                        }
+                    }
                 }
             }
             zeilen.retain(|z| {

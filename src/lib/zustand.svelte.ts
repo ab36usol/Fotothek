@@ -14,8 +14,10 @@ import {
   type OrdnerInfo,
   type Schlagwort,
   type SchlagwortEintrag,
+  type SchlagwortGeloescht,
   type Sortierung,
 } from "./api";
+import { Baum } from "./baum";
 import { T } from "./texte";
 
 export interface Meldung {
@@ -39,7 +41,16 @@ export type Ansicht =
   | { art: "papierkorb" }
   | { art: "einstellungen" };
 
-const KEIN_FILTER: Filter = { kamera: null, objektiv: null, sterne_min: null, brennweite: null };
+const KEIN_FILTER: Filter = {
+  kamera: null,
+  objektiv: null,
+  sterne_min: null,
+  brennweite: null,
+  schlagwoerter_mit: [],
+  schlagwoerter_alle: false,
+  schlagwoerter_ohne: [],
+  alben_ohne: [],
+};
 
 /** Für einfache Vergleiche beim Suchen: klein, Umlaute wie Grundbuchstaben */
 export function falten(s: string): string {
@@ -163,6 +174,10 @@ class Zustand {
   private suchTimer: ReturnType<typeof setTimeout> | undefined;
   /** Album, für das „Verschieben“ offen ist */
   verschiebenDialog = $state<number | null>(null);
+  /** Schlagwort, für das „Verschieben“ offen ist */
+  schlagwortVerschiebenDialog = $state<number | null>(null);
+  /** Aufgeklappte Schlagwörter in der Übersicht */
+  schlagwoerterOffen = $state(new Set<number>());
 
   meldungen = $state<Meldung[]>([]);
   private naechsteMeldung = 1;
@@ -170,8 +185,17 @@ class Zustand {
   private vorschauBekannt = new Map<number, 1 | 2>();
 
   filterAktiv = $derived(
-    this.filter.kamera !== null || this.filter.objektiv !== null || this.filter.sterne_min !== null || this.filter.brennweite !== null,
+    this.filter.kamera !== null ||
+      this.filter.objektiv !== null ||
+      this.filter.sterne_min !== null ||
+      this.filter.brennweite !== null ||
+      this.filter.schlagwoerter_mit.length > 0 ||
+      this.filter.schlagwoerter_ohne.length > 0 ||
+      this.filter.alben_ohne.length > 0,
   );
+
+  /** Schlagwörter als Baum (Ober- und Unter-Schlagwörter) */
+  schlagwortBaum = $derived(new Baum(this.schlagwoerter));
 
   /** Standard bei „Alle Fotos“: neueste zuerst (dann reicht die schnelle Liste) */
   private standardSortierung = $derived(this.alleSortierung.nach === "datum" && this.alleSortierung.umgekehrt);
@@ -714,12 +738,22 @@ class Zustand {
   private async schlagwoerterAktualisieren() {
     this.schlagwortStand++;
     await this.schlagwoerterLaden();
+    // Gelöschte Schlagwörter aus dem Filter nehmen
+    const da = new Set(this.schlagwoerter.map((s) => s.id));
+    const f = this.filter;
+    if (f.schlagwoerter_mit.some((id) => !da.has(id)) || f.schlagwoerter_ohne.some((id) => !da.has(id))) {
+      this.filter = {
+        ...f,
+        schlagwoerter_mit: f.schlagwoerter_mit.filter((id) => da.has(id)),
+        schlagwoerter_ohne: f.schlagwoerter_ohne.filter((id) => da.has(id)),
+      };
+    }
     const a = this.ansicht;
     if (a.art === "schlagwort" && !this.schlagwoerter.some((s) => s.id === a.id)) {
       this.zeigen({ art: "schlagwoerter" });
       return;
     }
-    if (a.art === "schlagwort" || a.art === "suche") await this.abfrageLaden();
+    if (a.art === "schlagwort" || a.art === "suche" || this.filterAktiv) await this.abfrageLaden();
   }
 
   /** Schlagwort an Fotos vergeben. Liefert eine Fehlermeldung oder null. */
@@ -772,20 +806,106 @@ class Zustand {
   async schlagwortLoeschen(id: number) {
     const s = this.schlagwoerter.find((x) => x.id === id);
     if (!s) return;
-    const ja = await this.fragen({ titel: T.schlagwoerter.loeschenFrage(s.name), text: T.schlagwoerter.loeschenText(s.anzahl), ja: T.knoepfe.schlagwortLoeschen });
+    const unter = this.schlagwortBaum.kinder(id).map((k) => k.name);
+    const eltern = s.eltern === null ? null : this.schlagwortName(s.eltern) || null;
+    const text = [T.schlagwoerter.loeschenText(s.anzahl)];
+    if (unter.length > 0) text.push(T.schlagwoerter.loeschenUnter(unter, eltern));
+    const ja = await this.fragen({ titel: T.schlagwoerter.loeschenFrage(s.name), text: text.join(" "), ja: T.knoepfe.schlagwortLoeschen });
     if (!ja) return;
-    let weg;
+    let weg: SchlagwortGeloescht;
     try {
       weg = await api.schlagwortLoeschen(id);
     } catch (e) {
       return this.fehlerMelden(e);
     }
-    if (this.ansicht.art === "schlagwort" && this.ansicht.id === id) this.zeigen({ art: "schlagwoerter" });
+    const zurueckZu = this.ansicht.art === "schlagwort" && this.ansicht.id === id;
+    if (zurueckZu) this.zeigen(s.eltern !== null ? { art: "schlagwort", id: s.eltern } : { art: "schlagwoerter" });
     await this.schlagwoerterAktualisieren();
     this.melden([T.schlagwoerter.geloescht(s.name)], "info", RUECKGAENGIG_MS, {
       text: T.knoepfe.rueckgaengig,
-      ausfuehren: () => this.schlagwortZurueck(weg),
+      ausfuehren: async () => {
+        try {
+          const neu = await api.schlagwortWiederherstellen(weg);
+          await this.schlagwoerterAktualisieren();
+          if (zurueckZu) this.zeigen({ art: "schlagwort", id: neu });
+          this.melden([T.schlagwoerter.zurueckgeholt], "erfolg", 4000);
+        } catch (e) {
+          this.fehlerMelden(e);
+        }
+      },
     });
+  }
+
+  /** Weg eines Schlagworts als Text: „Tiere › Hund“ */
+  schlagwortPfad(id: number): string {
+    return this.schlagwortBaum.pfadText(id);
+  }
+
+  /** Neues Schlagwort (ganz oben oder unter `eltern`) über das Namensfenster anlegen. */
+  schlagwortNeu(eltern: number | null = null) {
+    this.namensFrage = {
+      titel: eltern === null ? T.schlagwoerter.neuTitel : T.schlagwoerter.neuUnterTitel(this.schlagwortName(eltern)),
+      knopf: T.knoepfe.anlegen,
+      vorgabe: "",
+      beschriftung: T.schlagwoerter.nameBeschriftung,
+      platzhalter: eltern === null ? T.schlagwoerter.neuPlatzhalter : T.schlagwoerter.neuUnterPlatzhalter,
+      speichern: async (name) => {
+        let neu: number;
+        try {
+          neu = await api.schlagwortAnlegen(name, eltern);
+        } catch (e) {
+          const k = kennung(e);
+          if (k === "name_leer") return T.schlagwoerter.nameLeer;
+          if (k === "name_vorhanden") {
+            const da = this.schlagwoerter.find((x) => falten(x.name) === falten(name.trim()));
+            return T.schlagwoerter.nameVorhanden(da ? this.schlagwortPfad(da.id) : name.trim());
+          }
+          console.error(e);
+          return T.fehler.allgemein;
+        }
+        if (eltern !== null) this.schlagwoerterOffen = new Set([...this.schlagwoerterOffen, eltern]);
+        await this.schlagwoerterAktualisieren();
+        this.melden([T.schlagwoerter.angelegt(this.schlagwortPfad(neu) || name.trim())], "erfolg", 4000);
+        return null;
+      },
+    };
+  }
+
+  /** Schlagwort unter ein anderes einsortieren (null = ganz nach oben). Mit „Rückgängig“. */
+  async schlagwortVerschieben(id: number, ziel: number | null): Promise<boolean> {
+    const name = this.schlagwortName(id);
+    const vorher = this.schlagwoerter.find((s) => s.id === id)?.eltern ?? null;
+    if (ziel === vorher) return true;
+    try {
+      await api.schlagwortVerschieben(id, ziel);
+    } catch (e) {
+      if (kennung(e) === "ziel_ungueltig") this.melden([T.schlagwoerter.zielUngueltig], "warnung", 0);
+      else this.fehlerMelden(e);
+      return false;
+    }
+    if (ziel !== null) this.schlagwoerterOffen = new Set([...this.schlagwoerterOffen, ...this.schlagwortBaum.pfad(ziel).map((k) => k.id)]);
+    await this.schlagwoerterAktualisieren();
+    this.melden([T.schlagwoerter.verschoben(name, ziel === null ? null : this.schlagwortPfad(ziel))], "erfolg", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: async () => {
+        try {
+          await api.schlagwortVerschieben(id, vorher);
+          await this.schlagwoerterAktualisieren();
+          this.melden([T.schlagwoerter.zurueckVerschoben(name)], "erfolg", 4000);
+        } catch (e) {
+          this.fehlerMelden(e);
+        }
+      },
+    });
+    return true;
+  }
+
+  /** Schlagwort in der Übersicht auf- oder zuklappen */
+  schlagwortUmklappen(id: number) {
+    const s = new Set(this.schlagwoerterOffen);
+    if (s.has(id)) s.delete(id);
+    else s.add(id);
+    this.schlagwoerterOffen = s;
   }
 
   schlagwortUmbenennen(id: number) {

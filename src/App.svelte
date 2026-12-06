@@ -30,6 +30,7 @@
   import Heart from "@lucide/svelte/icons/heart";
   import HeartOff from "@lucide/svelte/icons/heart-off";
   import Tags from "@lucide/svelte/icons/tags";
+  import TagPlus from "@lucide/svelte/icons/tag-plus";
   import Search from "@lucide/svelte/icons/search";
   import SearchX from "@lucide/svelte/icons/search-x";
   import Funnel from "@lucide/svelte/icons/funnel";
@@ -46,6 +47,7 @@
   import Dialoge from "./components/Dialoge.svelte";
   import UnteralbenLeiste from "./components/UnteralbenLeiste.svelte";
   import SchlagwortUebersicht from "./components/SchlagwortUebersicht.svelte";
+  import UnterSchlagwortLeiste from "./components/UnterSchlagwortLeiste.svelte";
   import SuchTreffer from "./components/SuchTreffer.svelte";
   import Einstellungen from "./components/Einstellungen.svelte";
   import Begruessung from "./components/Begruessung.svelte";
@@ -237,6 +239,7 @@
       zustand.albumWahl ||
       zustand.sortierDialog !== null ||
       zustand.verschiebenDialog !== null ||
+      zustand.schlagwortVerschiebenDialog !== null ||
       zustand.schlagwortDialog ||
       zustand.filterDialog ||
       zustand.ordnerFrage ||
@@ -324,7 +327,10 @@
       const teile: string[] = [];
       if (!zustand.brauchtAbfrage) {
         if (zustand.geladen && zustand.fotos.length > 0) teile.push(mehrzahl(zustand.fotos.length, "Foto", "Fotos"));
-      } else if (zustand.abfrageGeladen) teile.push(mehrzahl(zustand.abfrageFotos.length, "Foto", "Fotos"));
+      } else if (zustand.abfrageGeladen) {
+        const mitUnteren = zustand.ansicht.art === "schlagwort" && unterSchlagwoerter.length > 0;
+        teile.push(mehrzahl(zustand.abfrageFotos.length, "Foto", "Fotos") + (mitUnteren ? ` (${T.schlagwoerter.mitUnteren})` : ""));
+      }
       const st = zustand.alleSortierung;
       if (!(st.nach === "datum" && st.umgekehrt) && teile.length > 0) {
         const art = T.sortierung.arten[st.nach];
@@ -335,10 +341,24 @@
     return null;
   });
 
+  /** Unter-Schlagwörter des offenen Schlagworts */
+  const unterSchlagwoerter = $derived(zustand.ansicht.art === "schlagwort" ? zustand.schlagwortBaum.kinder(zustand.ansicht.id) : []);
+  /** Übergeordnetes Schlagwort (für „Zurück“) */
+  const oberSchlagwort = $derived(
+    zustand.aktuellesSchlagwort?.eltern != null ? zustand.schlagwortBaum.get(zustand.aktuellesSchlagwort.eltern) ?? null : null,
+  );
+
   /** Aktive Filter als Chips (ein Klick entfernt den Filter) */
   const filterChips = $derived.by(() => {
     const f = zustand.filter;
     const c: { text: string; weg: () => void }[] = [];
+    const wortNamen = (ids: number[]) => ids.map((id) => zustand.schlagwortName(id)).filter((n) => n !== "");
+    const albumNamen = (ids: number[]) => ids.map((id) => zustand.albumName(id)).filter((n) => n !== "");
+    if (f.schlagwoerter_mit.length > 0)
+      c.push({ text: T.filter.chipMit(wortNamen(f.schlagwoerter_mit), f.schlagwoerter_alle), weg: () => zustand.filterSetzen({ schlagwoerter_mit: [] }) });
+    if (f.schlagwoerter_ohne.length > 0)
+      c.push({ text: T.filter.chipOhne(wortNamen(f.schlagwoerter_ohne)), weg: () => zustand.filterSetzen({ schlagwoerter_ohne: [] }) });
+    if (f.alben_ohne.length > 0) c.push({ text: T.filter.chipAlbenOhne(albumNamen(f.alben_ohne)), weg: () => zustand.filterSetzen({ alben_ohne: [] }) });
     if (f.sterne_min !== null) c.push({ text: T.filter.mindestens(f.sterne_min), weg: () => zustand.filterSetzen({ sterne_min: null }) });
     if (f.kamera !== null) c.push({ text: T.filter.chipKamera(f.kamera), weg: () => zustand.filterSetzen({ kamera: null }) });
     if (f.objektiv !== null) c.push({ text: T.filter.chipObjektiv(f.objektiv), weg: () => zustand.filterSetzen({ objektiv: null }) });
@@ -412,6 +432,10 @@
 
 {#snippet suchKopf()}
   <SuchTreffer />
+{/snippet}
+
+{#snippet schlagwortKopf()}
+  {#if zustand.ansicht.art === "schlagwort"}<UnterSchlagwortLeiste id={zustand.ansicht.id} />{/if}
 {/snippet}
 
 <div class="fenster">
@@ -532,7 +556,12 @@
           {/if}
         {/if}
         {#if zustand.ansicht.art === "schlagwort" && !auswahlModus}
-          <Knopf symbol={ArrowLeft} text={T.knoepfe.alleSchlagwoerter} art="leise" onclick={() => zustand.zeigen({ art: "schlagwoerter" })} />
+          {#if oberSchlagwort}
+            {@const ober = oberSchlagwort}
+            <Knopf symbol={ArrowLeft} text={ober.name} art="leise" onclick={() => zustand.zeigen({ art: "schlagwort", id: ober.id })} />
+          {:else}
+            <Knopf symbol={ArrowLeft} text={T.knoepfe.alleSchlagwoerter} art="leise" onclick={() => zustand.zeigen({ art: "schlagwoerter" })} />
+          {/if}
         {/if}
         <div class="titel-text">
           <h1>{titel}</h1>
@@ -580,6 +609,8 @@
               if (id !== null) zustand.zeigen({ art: "album", id });
             }}
           />
+        {:else if zustand.ansicht.art === "schlagwoerter"}
+          <Knopf symbol={TagPlus} text={T.knoepfe.neuesSchlagwort} art="haupt" onclick={() => zustand.schlagwortNeu(null)} />
         {:else if imAlbum && album}
           <Knopf symbol={Plus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={() => zustand.auswahlStarten(album.id)} deaktiviert={beschaeftigt} />
           {#if albumAnzahl > 0}
@@ -618,6 +649,8 @@
           {/if}
           {#if zustand.ansicht.art === "schlagwort"}
             {@const id = zustand.ansicht.id}
+            <Knopf symbol={TagPlus} text={T.knoepfe.neuesUnterSchlagwort} onclick={() => zustand.schlagwortNeu(id)} />
+            <Knopf symbol={FolderInput} text={T.knoepfe.verschieben} onclick={() => (zustand.schlagwortVerschiebenDialog = id)} />
             <Knopf symbol={Pencil} text={T.knoepfe.umbenennen} onclick={() => zustand.schlagwortUmbenennen(id)} />
             <Knopf symbol={Trash} text={T.knoepfe.schlagwortLoeschen} onclick={() => zustand.schlagwortLoeschen(id)} />
           {/if}
@@ -762,6 +795,15 @@
               <Knopf symbol={FunnelX} text={T.knoepfe.filterEntfernen} art="haupt" gross onclick={() => zustand.filterEntfernen()} />
             </div>
           </div>
+        {:else if zustand.ansicht.art === "schlagwort"}
+          <div class="nur-unteralben">
+            <UnterSchlagwortLeiste id={zustand.ansicht.id} />
+            <div class="leer klein">
+              <Tags size={72} aria-hidden={true} strokeWidth={1.5} />
+              <h2>{T.schlagwoerter.ansichtLeerTitel}</h2>
+              <p>{T.schlagwoerter.ansichtLeerText}</p>
+            </div>
+          </div>
         {:else if zustand.ansicht.art === "favoriten"}
           <div class="leer">
             <Heart size={96} aria-hidden={true} strokeWidth={1.5} />
@@ -786,7 +828,13 @@
           onoeffnen={(i) => (zustand.grossansicht = i)}
           onauswahlstarten={auswahlMitFoto}
           onherz={herz}
-          kopf={zustand.ansicht.art === "suche" && !auswahlModus ? suchKopf : undefined}
+          kopf={auswahlModus
+            ? undefined
+            : zustand.ansicht.art === "suche"
+              ? suchKopf
+              : unterSchlagwoerter.length > 0
+                ? schlagwortKopf
+                : undefined}
         />
       {/if}
     </div>

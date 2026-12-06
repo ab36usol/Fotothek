@@ -12,7 +12,9 @@
   import SchlagwortDialog from "./SchlagwortDialog.svelte";
   import FilterDialog from "./FilterDialog.svelte";
   import OrdnerDialog from "./OrdnerDialog.svelte";
-  import { zustand } from "../lib/zustand.svelte";
+  import Tag from "@lucide/svelte/icons/tag";
+  import Search from "@lucide/svelte/icons/search";
+  import { falten, zustand } from "../lib/zustand.svelte";
   import { SORTIERUNGEN, vorschauAdresse, type Sortierung } from "../lib/api";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Circle from "@lucide/svelte/icons/circle";
@@ -147,6 +149,37 @@
     const ok = await zustand.albumVerschieben(a.id, ziel);
     verschiebtGerade = false;
     if (ok) zustand.verschiebenDialog = null;
+  }
+
+  // ---------- Schlagwort verschieben ----------
+  const verschiebeWort = $derived(
+    zustand.schlagwortVerschiebenDialog !== null ? zustand.schlagwoerter.find((s) => s.id === zustand.schlagwortVerschiebenDialog) ?? null : null,
+  );
+  let wortSuche = $state("");
+  $effect(() => {
+    if (zustand.schlagwortVerschiebenDialog !== null) wortSuche = "";
+  });
+  /** Mögliche Ziele: alle Schlagwörter außer dem Schlagwort selbst und denen darunter. Beim Suchen flach mit Weg. */
+  const wortZiele = $derived.by(() => {
+    const w = verschiebeWort;
+    if (!w) return [];
+    const baum = zustand.schlagwortBaum;
+    const aus = new Set([w.id, ...baum.unten(w.id)]);
+    const t = falten(wortSuche.trim());
+    return baum
+      .liste(null)
+      .filter((z) => !aus.has(z.k.id) && (t === "" || falten(z.k.name).includes(t)))
+      .map((z) => ({ id: z.k.id, name: z.k.name, tiefe: t === "" ? z.tiefe : 0, weg: t === "" ? null : baum.pfadText(z.k.id) }));
+  });
+  let wortVerschiebtGerade = $state(false);
+
+  async function wortVerschiebenNach(ziel: number | null) {
+    const w = verschiebeWort;
+    if (!w || wortVerschiebtGerade) return;
+    wortVerschiebtGerade = true;
+    const ok = await zustand.schlagwortVerschieben(w.id, ziel);
+    wortVerschiebtGerade = false;
+    if (ok) zustand.schlagwortVerschiebenDialog = null;
   }
 
   async function wahlHinzufuegen() {
@@ -303,6 +336,46 @@
   </Dialog>
 {/if}
 
+{#if zustand.schlagwortVerschiebenDialog !== null && verschiebeWort}
+  {@const w = verschiebeWort}
+  <Dialog titel={T.schlagwoerter.verschiebenTitel(w.name)} onabbrechen={() => (zustand.schlagwortVerschiebenDialog = null)} breit>
+    <p class="leise">{T.schlagwoerter.verschiebenText}</p>
+    <div class="wortsuche">
+      <Search size={22} aria-hidden={true} />
+      <input type="search" bind:value={wortSuche} placeholder={T.schlagwoerter.suchPlatzhalter} aria-label={T.schlagwoerter.suchBeschriftung} />
+    </div>
+    <ul class="zielliste">
+      {#if wortSuche.trim() === ""}
+        <li>
+          <button type="button" class="ziel" class:an={w.eltern === null} disabled={wortVerschiebtGerade} onclick={() => wortVerschiebenNach(null)}>
+            <ArrowUpToLine size={26} aria-hidden={true} />
+            <span class="ziel-text">
+              <span class="ziel-name">{T.schlagwoerter.ganzOben}</span>
+              <span class="ziel-info">{w.eltern === null ? T.schlagwoerter.hierIstEs : T.schlagwoerter.ganzObenText}</span>
+            </span>
+          </button>
+        </li>
+      {/if}
+      {#each wortZiele as z (z.id)}
+        <li style:margin-left="{(z.tiefe + (wortSuche.trim() === "" ? 1 : 0)) * 28}px">
+          <button type="button" class="ziel" class:an={w.eltern === z.id} disabled={wortVerschiebtGerade} onclick={() => wortVerschiebenNach(z.id)}>
+            <Tag size={26} aria-hidden={true} />
+            <span class="ziel-text">
+              {#if z.weg}<span class="ziel-info">{z.weg}</span>{:else}<span class="ziel-name">{z.name}</span>{/if}
+              {#if w.eltern === z.id}<span class="ziel-info">{T.schlagwoerter.hierIstEs}</span>{/if}
+            </span>
+          </button>
+        </li>
+      {:else}
+        {#if wortSuche.trim() !== ""}<li class="leise">{T.schlagwoerter.keinTreffer(wortSuche.trim())}</li>{/if}
+      {/each}
+    </ul>
+    {#snippet knoepfe()}
+      <Knopf symbol={X} text={T.knoepfe.abbrechen} onclick={() => (zustand.schlagwortVerschiebenDialog = null)} />
+    {/snippet}
+  </Dialog>
+{/if}
+
 {#if zustand.sortierDialog !== null && sortierStand}
   {@const a = sortierStand}
   <Dialog titel={T.sortierung.titel} onabbrechen={() => (zustand.sortierDialog = null)} breit>
@@ -446,6 +519,31 @@
   .anzahl {
     color: var(--text-leise);
     white-space: nowrap;
+  }
+  .wortsuche {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 480px;
+    padding: 0 12px;
+    margin-bottom: 12px;
+    border: 2px solid var(--linie);
+    border-radius: 12px;
+  }
+  .wortsuche:focus-within {
+    border-color: var(--akzent);
+  }
+  .wortsuche input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .wortsuche input:focus {
+    outline: none;
   }
   .zielliste {
     list-style: none;

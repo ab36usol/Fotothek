@@ -74,6 +74,10 @@ export const T = {
     schlagwoerter: "Schlagwörter",
     alleSchlagwoerter: "Alle Schlagwörter",
     schlagwortLoeschen: "Schlagwort löschen",
+    neuesSchlagwort: "Neues Schlagwort",
+    neuesUnterSchlagwort: "Neues Unter-Schlagwort",
+    alleAufklappen: "Alle aufklappen",
+    alleZuklappen: "Alle zuklappen",
     inPapierkorb: "In den Papierkorb",
     zurueckholen: "Zurückholen",
     alleZurueckholen: "Alle zurückholen",
@@ -378,6 +382,42 @@ export const T = {
     nameBeschriftung: "Schlagwort",
     zusammengefuehrt: (name: string) => `Die Fotos haben jetzt alle das Schlagwort „${name}“.`,
     weg: "Dieses Schlagwort gibt es nicht mehr.",
+    // Ober- und Unter-Schlagwörter
+    neuTitel: "Neues Schlagwort",
+    neuUnterTitel: (name: string) => `Neues Unter-Schlagwort in „${name}“`,
+    neuPlatzhalter: "zum Beispiel: Tiere",
+    neuUnterPlatzhalter: "zum Beispiel: Hund",
+    nameVorhanden: (pfad: string) =>
+      `Das Schlagwort „${pfad}“ gibt es schon. Jedes Schlagwort gibt es nur einmal – mit „Verschieben“ können Sie es an eine andere Stelle setzen.`,
+    angelegt: (pfad: string) => `Das Schlagwort „${pfad}“ wurde angelegt.`,
+    loeschenUnter: (namen: string[], eltern: string | null) =>
+      `${namen.length === 1 ? `Das Unter-Schlagwort „${namen[0]}“ bleibt` : `Die Unter-Schlagwörter (${namen.join(", ")}) bleiben`} erhalten und ${
+        namen.length === 1 ? "rückt" : "rücken"
+      } ${eltern ? `unter „${eltern}“` : "nach ganz oben"}.`,
+    suchBeschriftung: "Schlagwort suchen",
+    suchPlatzhalter: "Schlagwort suchen …",
+    keinTreffer: (text: string) => `Kein Schlagwort passt zu „${text}“.`,
+    aufklappen: (name: string) => `Unter-Schlagwörter von „${name}“ zeigen`,
+    zuklappen: (name: string) => `Unter-Schlagwörter von „${name}“ verbergen`,
+    info: (gesamt: number, unter: number) => {
+      const teile = [gesamt === 0 ? "Noch keine Fotos" : fotoAnzahl(gesamt)];
+      if (unter > 0) teile.push(unter === 1 ? "1 Unter-Schlagwort" : `${unter.toLocaleString("de-DE")} Unter-Schlagwörter`);
+      return teile.join(" · ");
+    },
+    unterSchlagwoerter: "Unter-Schlagwörter",
+    inOben: (pfad: string) => `in ${pfad}`,
+    mitUnteren: "mit allen Unter-Schlagwörtern",
+    ansichtLeerTitel: "Noch keine Fotos mit diesem Schlagwort",
+    ansichtLeerText:
+      "Öffnen Sie ein Foto und klicken Sie unten auf „Schlagwörter“. Oder wählen Sie in „Alle Fotos“ mehrere Fotos aus und klicken Sie auf „Schlagwörter“.",
+    verschiebenTitel: (name: string) => `„${name}“ verschieben`,
+    verschiebenText: "Wählen Sie, wo das Schlagwort stehen soll. Seine Unter-Schlagwörter kommen mit. Die Fotos bleiben unverändert.",
+    ganzOben: "Ganz oben",
+    ganzObenText: "ohne Ober-Schlagwort",
+    hierIstEs: "steht jetzt hier",
+    verschoben: (name: string, ziel: string | null) => (ziel ? `„${name}“ steht jetzt unter „${ziel}“.` : `„${name}“ steht jetzt ganz oben.`),
+    zurueckVerschoben: (name: string) => `„${name}“ steht wieder an der alten Stelle.`,
+    zielUngueltig: "Ein Schlagwort kann nicht in sich selbst oder in eines seiner Unter-Schlagwörter verschoben werden.",
   },
 
   suche: {
@@ -415,6 +455,27 @@ export const T = {
     chipObjektiv: (name: string) => `Objektiv: ${name}`,
     chipBrennweite: (name: string) => `Brennweite: ${name}`,
     chipEntfernen: (text: string) => `Filter „${text}“ entfernen`,
+    // Schlagwörter (mit/ohne) und Alben (ohne)
+    schlagwoerter: "Schlagwörter",
+    schlagwoerterText: "Klicken Sie bei einem Schlagwort auf „Mit“ oder „Ohne“. Ein Schlagwort gilt immer auch für alle Schlagwörter darunter.",
+    mit: "Mit",
+    ohne: "Ohne",
+    mitBeschriftung: (name: string) => `Nur Fotos mit „${name}“ zeigen`,
+    ohneBeschriftung: (name: string) => `Fotos mit „${name}“ ausblenden`,
+    mehrere: "Wenn Sie mehrere Schlagwörter mit „Mit“ wählen, zeigen:",
+    einesDavon: "Fotos mit mindestens einem davon",
+    alleDavon: "Nur Fotos mit allen davon",
+    alben: "Alben ausblenden",
+    albenText: "Fotos aus diesen Alben (und ihren Unteralben) werden nicht gezeigt.",
+    albumOhneBeschriftung: (name: string) => `Fotos aus „${name}“ ausblenden`,
+    albumSuchen: "Album suchen …",
+    albumSuchBeschriftung: "Album suchen",
+    keinAlbum: (text: string) => `Kein Album passt zu „${text}“.`,
+    gewaehlt: "Gewählt:",
+    gewaehltEntfernen: (name: string) => `„${name}“ nicht mehr filtern`,
+    chipMit: (namen: string[], alle: boolean) => `Mit: ${namen.join(alle ? " und " : " oder ")}`,
+    chipOhne: (namen: string[]) => `Ohne: ${namen.join(", ")}`,
+    chipAlbenOhne: (namen: string[]) => `Ohne Album: ${namen.join(", ")}`,
     leerTitel: "Keine Fotos passen dazu",
     leerText: "Entfernen Sie einen Filter, um wieder mehr Fotos zu sehen.",
     beschriftung: "Aktive Filter",

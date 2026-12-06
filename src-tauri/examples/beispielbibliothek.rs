@@ -343,6 +343,18 @@ fn main() {
     bib.schlagwort_vergeben(&nummer("Weihnachten", 1), "Familie").unwrap();
     bib.schlagwort_vergeben(&nummer("Garten", 0), "Blumen").unwrap();
     bib.schlagwort_vergeben(&nummer("Bergwanderung", 0), "Wandern").unwrap();
+    // Ober- und Unter-Schlagwörter: Natur › Meer, Berge, Blumen; Menschen › Familie; Unterwegs › Wandern, Stadt
+    let (blumen, _) = bib.schlagwort_vergeben(&nummer("Garten", 1), "Blumen").unwrap();
+    let (berge, _) = bib.schlagwort_vergeben(&nummer("Bergwanderung", 1), "Berge").unwrap();
+    let (stadt, _) = bib.schlagwort_vergeben(&nummer("Lübeck", 0), "Stadt").unwrap();
+    let wort = |name: &str| bib.schlagwoerter().unwrap().into_iter().find(|s| s.name == name).map(|s| s.id).unwrap();
+    let natur = bib.schlagwort_anlegen("Natur", None).unwrap();
+    let menschen = bib.schlagwort_anlegen("Menschen", None).unwrap();
+    let unterwegs = bib.schlagwort_anlegen("Unterwegs", None).unwrap();
+    bib.schlagwort_anlegen("Enkel", Some(menschen)).unwrap();
+    for (w, oben) in [(wort("Meer"), natur), (berge, natur), (blumen, natur), (wort("Familie"), menschen), (wort("Wandern"), unterwegs), (stadt, unterwegs)] {
+        bib.schlagwort_verschieben(w, Some(oben)).unwrap();
+    }
     println!("fertig: {}", ziel.display());
     let _ = (jpeg_mit_metadaten, jpeg_mit_exif, dateien_in);
 }
