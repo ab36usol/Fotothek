@@ -8,6 +8,8 @@
   import ImageOff from "@lucide/svelte/icons/image-off";
   import Check from "@lucide/svelte/icons/check";
   import Heart from "@lucide/svelte/icons/heart";
+  import Circle from "@lucide/svelte/icons/circle";
+  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import { onDestroy, type Snippet } from "svelte";
   import { vorschauAdresse, type FotoKurz } from "../lib/api";
   import { zerlegen, monatsTitel, tagesTitel, datumKurz } from "../lib/datum";
@@ -34,6 +36,8 @@
     kopf?: Snippet;
     /** Herz (Favorit) an/aus */
     onherz?: (id: number, an: boolean) => void;
+    /** Klick auf ein Tagesdatum: alle Fotos dieses Tages (Index `start` bis vor `ende`) aus- oder abwählen */
+    ontagwaehlen?: (start: number, ende: number) => void;
   }
 
   let {
@@ -51,10 +55,12 @@
     kopf,
     onauswahlstarten,
     onherz,
+    ontagwaehlen,
   }: Props = $props();
 
   type Zeile =
-    | { art: "monat" | "tag"; text: string; y: number; h: number }
+    | { art: "monat"; text: string; y: number; h: number }
+    | { art: "tag"; text: string; y: number; h: number; start: number; ende: number }
     | { art: "fotos"; start: number; ende: number; y: number; h: number };
 
   const RAND = 16;
@@ -98,10 +104,10 @@
       y += hMonat;
       while (i < fotos.length && fotos[i].zeit.slice(0, 7) === monatsSchluessel) {
         const tagesSchluessel = fotos[i].zeit.slice(0, 10);
-        zeilen.push({ art: "tag", text: tagesTitel(zerlegen(fotos[i].zeit)), y, h: hTag });
-        y += hTag;
         let j = i;
         while (j < fotos.length && fotos[j].zeit.slice(0, 10) === tagesSchluessel) j++;
+        zeilen.push({ art: "tag", text: tagesTitel(zerlegen(fotos[i].zeit)), y, h: hTag, start: i, ende: j });
+        y += hTag;
         for (let s = i; s < j; s += spalten) {
           const e = Math.min(j, s + spalten);
           for (let k = s; k < e; k++) zeileVonFoto[k] = zeilen.length;
@@ -174,7 +180,7 @@
 
   function taste(e: KeyboardEvent) {
     // Tasten in Knöpfen des Kopfbereichs gehören nicht dem Raster
-    if ((e.target as HTMLElement).closest(".kopfbereich")) return;
+    if ((e.target as HTMLElement).closest(".kopfbereich, .tag-knopf")) return;
     if (fotos.length === 0) return;
     // Sortieren: Strg + Pfeil verschiebt das Foto
     if (sortieren && e.ctrlKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -362,7 +368,25 @@
       {#if z.art === "monat"}
         <h2 class="monat" style:transform="translateY({z.y}px)" style:height="{z.h}px">{z.text}</h2>
       {:else if z.art === "tag"}
-        <h3 class="tag" style:transform="translateY({z.y}px)" style:height="{z.h}px">{z.text}</h3>
+        <h3 class="tag" style:transform="translateY({z.y}px)" style:height="{z.h}px">
+          {#if ontagwaehlen && !sortieren}
+            {@const alleDa = auswahl !== null && fotos.slice(z.start, z.ende).every((f) => auswahl.has(f.id))}
+            <button
+              type="button"
+              class="tag-knopf"
+              class:an={alleDa}
+              aria-pressed={auswahl !== null ? alleDa : undefined}
+              title={alleDa ? T.raster.tagAbwaehlen(z.text) : T.raster.tagAuswaehlen(z.text)}
+              onclick={() => ontagwaehlen(z.start, z.ende)}
+            >
+              {#if alleDa}<CircleCheck size={24} aria-hidden={true} />{:else}<Circle size={24} aria-hidden={true} />{/if}
+              <span>{z.text}</span>
+              <span class="nur-vorleser">{alleDa ? T.raster.tagAbwaehlenKurz : T.raster.tagAuswaehlenKurz}</span>
+            </button>
+          {:else}
+            {z.text}
+          {/if}
+        </h3>
       {:else if z.art === "fotos"}
         <div class="reihe" role="row" style:transform="translateY({z.y}px)" style:gap="{ABSTAND}px">
           {#each fotos.slice(z.start, z.ende) as f, k (f.id)}
@@ -482,6 +506,43 @@
   }
   .reihe {
     display: flex;
+  }
+  .tag-knopf {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-left: -8px;
+    padding: 0 12px 0 8px;
+    border: 2px solid transparent;
+    border-radius: 22px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .tag-knopf :global(svg) {
+    color: var(--text-leise);
+  }
+  .tag-knopf:hover {
+    background: var(--hg-flaeche);
+    border-color: var(--linie);
+    color: var(--text);
+  }
+  .tag-knopf:hover :global(svg),
+  .tag-knopf.an :global(svg) {
+    color: var(--akzent);
+  }
+  .tag-knopf.an {
+    color: var(--text);
+  }
+  .nur-vorleser {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .zelle {
     position: relative;

@@ -152,6 +152,24 @@
     auswaehlen(index, false);
   }
 
+  /** Klick auf ein Tagesdatum: alle Fotos dieses Tages auswählen (startet die Auswahl) – oder wieder abwählen */
+  function tagWaehlen(start: number, ende: number) {
+    if (zustand.sortieren) return;
+    if (zustand.auswahl === null) {
+      letzteAuswahl = null;
+      zustand.auswahlStarten();
+    }
+    const ids = zustand.sichtbareFotos.slice(start, ende).map((f) => f.id);
+    const s = new Set(zustand.auswahl ?? []);
+    const alleDa = ids.every((id) => s.has(id));
+    for (const id of ids) {
+      if (alleDa) s.delete(id);
+      else s.add(id);
+    }
+    letzteAuswahl = ende - 1;
+    zustand.auswahlSetzen(s);
+  }
+
   function alleUmschalten() {
     zustand.auswahlSetzen(alleGewaehlt ? new Set() : new Set(zustand.sichtbareFotos.map((f) => f.id)));
   }
@@ -828,6 +846,7 @@
           onoeffnen={(i) => (zustand.grossansicht = i)}
           onauswahlstarten={auswahlMitFoto}
           onherz={herz}
+          ontagwaehlen={tagWaehlen}
           kopf={auswahlModus
             ? undefined
             : zustand.ansicht.art === "suche"

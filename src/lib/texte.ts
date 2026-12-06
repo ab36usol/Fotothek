@@ -584,6 +584,10 @@ export const T = {
     fotoBeschriftung: (datum: string) => `Foto vom ${datum}`,
     wirdVorbereitet: "Wird vorbereitet",
     kaputt: "Dieses Bild kann nicht angezeigt werden",
+    tagAuswaehlen: (tag: string) => `Alle Fotos vom ${tag} auswählen`,
+    tagAbwaehlen: (tag: string) => `Fotos vom ${tag} nicht mehr auswählen`,
+    tagAuswaehlenKurz: "– alle Fotos dieses Tages auswählen",
+    tagAbwaehlenKurz: "– Fotos dieses Tages nicht mehr auswählen",
   },
 
   grossansicht: {
