@@ -153,6 +153,21 @@ Umsetzung (Notizen):
   direkt zum ersten/letzten Foto des nächsten/vorigen Tages mit Fotos; die Knöpfe zeigen dann „Nächster Tag: …“; das neue
   Datum wird kurz eingeblendet (`zustand.kalenderTagInGrossansicht`).
 
+## Nachtrag – Weltkarte mit Fotos (Wunsch des Nutzers, 6.12.2026) ✅
+- K1 Orte erkennen: mitgeliefertes Ortsverzeichnis (`src-tauri/daten/orte.tsv`, GeoNames ab ~1.000 Einwohnern, deutsche
+  Namen, Vorsilben wie „Gespanschaft“ gekürzt), Zuordnung „nächster Ort, große Städte ziehen Vororte an“, Land/Region vom
+  Ort; Migration 0008 `foto_orte` (nur Kürzel, Stand-Nummer, neu berechenbar). Anzeige in Details und unterer Leiste der
+  Großansicht, Suche nach Ort/Region/Land.
+- K2 Übersichtskarte: Natural Earth (Land, Seen, Flüsse, Grenzen, Regionsgrenzen, große Straßen) als GeoJSON in
+  `public/karte/`, MapLibre GL JS, Beschriftung in Atkinson Hyperlegible über `font-faces`, hell/dunkel. CSP: `connect-src`
+  und `worker-src` nur `'self'`. Karte wird erst beim Öffnen geladen.
+- K3 Bündel: Land (< Zoom 4,8) → Region (< 7,3) → Ort (< 11) → einzeln; Bündel näher als 76 px werden eins (Klick zoomt
+  hinein). Vorschaukärtchen, Klick zeigt die Fotos (Ansicht „ort“ mit Weg, Abfrage `nur`), Esc/„Zur Karte“ zurück an
+  dieselbe Stelle (Karte bleibt unsichtbar erhalten).
+- K4 Ortsliste (aufklappbar, Name = hinfliegen, „Fotos“ = Fotos zeigen), Anleitung, README.
+- Später möglich (vom Nutzer gewünscht): detailreiche Karten mit Straßen nur für ausgewählte Länder (Deutschland, evtl.
+  Italien, Kroatien).
+
 ## Später (nur vorbereitet)
 Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

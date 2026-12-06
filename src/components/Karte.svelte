@@ -11,9 +11,11 @@
   import Earth from "@lucide/svelte/icons/earth";
   import MapOff from "@lucide/svelte/icons/map-minus";
   import MapPinOff from "@lucide/svelte/icons/map-pin-off";
+  import ListTree from "@lucide/svelte/icons/list-tree";
+  import OrtListe from "./OrtListe.svelte";
   import { kartenstil, dunkelAktiv } from "../lib/kartenstil";
   import { buendeln, ebeneFuerZoom, teile, wegVon, type Buendel, type Ebene, type OrtStufe } from "../lib/kartengruppen";
-  import { vorschauAdresse, type KartenDaten } from "../lib/api";
+  import { vorschauAdresse, type KartenDaten, type KartenFoto } from "../lib/api";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
@@ -250,6 +252,31 @@
       .join(" › ");
   });
 
+  // ---- Ortsliste ----
+
+  const LISTE_BREITE = 380;
+  let listeOffen = $state(localStorage.getItem("fotothek.ortsliste") !== "zu" && window.innerWidth >= 900);
+
+  function listeSetzen(an: boolean) {
+    listeOffen = an;
+    localStorage.setItem("fotothek.ortsliste", an ? "auf" : "zu");
+  }
+
+  // Die Liste liegt links über der Karte: Karte so verschieben, dass ihre Mitte im freien Teil liegt
+  $effect(() => {
+    const links = listeOffen ? LISTE_BREITE : 0;
+    if (bereit) karte?.easeTo({ padding: { left: links, right: 0, top: 0, bottom: 0 }, duration: 300 });
+  });
+
+  /** Aus der Liste: Karte zu diesen Fotos bewegen (so nah, dass ihre Bündel getrennt zu sehen sind) */
+  function hin(fotos: KartenFoto[], stufe: OrtStufe) {
+    if (!karte || fotos.length === 0) return;
+    const r = new maplibregl.LngLatBounds();
+    for (const f of fotos) r.extend([f.l, f.b]);
+    const max = stufe.ebene === "land" ? 6.5 : stufe.ebene === "region" ? 9 : 12;
+    karte.fitBounds(r, { padding: 90, maxZoom: max, duration: 900 });
+  }
+
   function zoomen(stufen: number) {
     karte?.easeTo({ zoom: (karte?.getZoom() ?? zoom) + stufen, duration: 300 });
   }
@@ -273,7 +300,18 @@
       <div class="laedt" role="status">{T.karte.laedt}</div>
     {/if}
 
+    {#if listeOffen && zustand.kartenDaten}
+      <div class="liste-halter" style:width="{LISTE_BREITE}px">
+        <OrtListe daten={zustand.kartenDaten} onhin={hin} onschliessen={() => listeSetzen(false)} />
+      </div>
+    {/if}
+
     <div class="steuerung" role="group" aria-label={T.karte.steuerung}>
+      {#if !listeOffen}
+        <button type="button" class="knopf" onclick={() => listeSetzen(true)}>
+          <ListTree size={24} aria-hidden={true} /><span>{T.karte.ortslisteZeigen}</span>
+        </button>
+      {/if}
       <button type="button" class="knopf" disabled={zoom >= MAX_ZOOM} onclick={() => zoomen(1)}>
         <ZoomIn size={24} aria-hidden={true} /><span>{T.karte.groesser}</span>
       </button>
@@ -300,7 +338,7 @@
     {/if}
 
     {#if zustand.kartenDaten && zustand.kartenDaten.fotos.length === 0}
-      <div class="leer-hinweis" role="status">
+      <div class="leer-hinweis" role="status" style:left="{listeOffen ? LISTE_BREITE + 16 : 16}px">
         <MapPinOff size={40} aria-hidden={true} />
         <div>
           <strong>{T.karte.leerTitel}</strong>
@@ -491,6 +529,15 @@
     object-fit: cover;
     border-radius: 6px;
     background: var(--platzhalter);
+  }
+  .liste-halter {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    max-width: 85%;
+    box-shadow: 4px 0 14px rgba(0, 0, 0, 0.18);
   }
   .leer-hinweis {
     position: absolute;

@@ -464,6 +464,12 @@ export const T = {
     buendel: (name: string, n: number, weitere: number) =>
       `${weitere > 0 ? `${name} und ${weitere === 1 ? "1 weiterer Ort" : `${weitere} weitere Orte`}` : name}: ${fotoAnzahl(n)}`,
     stelle: "Fotos an dieser Stelle",
+    ortsliste: "Ortsliste",
+    ortslisteZeigen: "Ortsliste",
+    ortslisteSchliessen: "Ortsliste schließen",
+    hinfliegen: (name: string) => `Karte zu „${name}“ bewegen`,
+    fotosVon: (name: string, n: number) => `${fotoAnzahl(n)} aus „${name}“ zeigen`,
+    fotosKnopf: "Fotos",
     zurKarte: "Zur Karte",
     welt: "Weltkarte",
     wegBeschriftung: "Weg zu diesem Ort",

@@ -101,6 +101,28 @@ Links unter **Kalender** finden Sie Ihre Fotos nach Datum – wie in einem Wandk
 
 **Zurück** geht es mit dem Knopf links oben oder mit der Taste **Esc**. Auf dem Kalenderblatt wandern Sie mit den **Pfeiltasten** von Tag zu Tag, **Enter** öffnet den Tag, **Bild ↑ / Bild ↓** blättert den Monat.
 
+### Karte
+
+Links unter **Karte** sehen Sie eine Weltkarte mit Ihren Fotos. Die Karte ist im Programm enthalten – sie funktioniert ganz ohne Internet.
+
+- **Welche Fotos?** Nur Fotos, die wissen, wo sie aufgenommen wurden. Das sind vor allem Fotos vom Handy. Fotos ohne Ortsangabe werden auf der Karte weggelassen; oben steht, wie viele das sind.
+- **Bündel:** Ihre Fotos erscheinen als runde Bilder mit einer Zahl.
+  - Von weit weg sehen Sie ein Bündel je **Land** (z. B. „Italien 180“).
+  - Näher heran je **Region** („Toskana 128“), dann je **Ort** („Lucca 45“).
+  - Ganz nah jedes **Foto einzeln**.
+  - Liegen Bündel sehr dicht beieinander, werden sie eins („Lucca +2“). Ein Klick darauf zoomt hinein, bis sie sich trennen.
+- **Maus über ein Bündel:** Ein Kärtchen zeigt Name, Anzahl und einige Beispielbilder.
+- **Klick auf ein Bündel:** zeigt seine Fotos. Oben steht der Weg, z. B. **Weltkarte › Italien › Toskana › Lucca**. Ein Klick auf „Toskana“ zeigt alle Fotos der Toskana. Mit **Zur Karte** oder **Esc** kommen Sie zurück – an dieselbe Stelle.
+- **Bewegen:** Vergrößern mit dem **Mausrad**, mit zwei Fingern, mit **Doppelklick** oder den Knöpfen **Größer** / **Kleiner**. Verschieben durch Ziehen mit der Maus oder dem Finger oder mit den **Pfeiltasten**. **Ganze Welt** zeigt wieder die ganze Erde.
+- **Ortsliste:** Links neben der Karte stehen alle Länder mit Fotos, darunter (mit dem Pfeil aufklappen) die Regionen und Orte – jeweils mit der Zahl der Fotos.
+  - Ein Klick auf einen **Namen** bewegt die Karte dorthin.
+  - Der Knopf **Fotos** zeigt gleich alle Fotos dieses Landes, dieser Region oder dieses Ortes.
+  - Mit **×** schließen Sie die Liste, mit dem Knopf **Ortsliste** rechts oben holen Sie sie wieder.
+
+Die Karte zeigt Länder, Regionen, Städte, Seen, Flüsse und große Straßen, aber keine kleinen Straßen oder Häuser.
+
+**Der Ort steht auch an anderen Stellen:** In der großen Ansicht steht unten zum Beispiel „Lucca, Toskana, Italien“, ebenso in den Details. Und im **Suchfeld** finden Sie Fotos über den Ort, die Region oder das Land („Toskana“, „Kroatien“).
+
 ## 5. Alben
 
 Ein Foto kann in beliebig vielen Alben sein, ohne doppelt Platz zu brauchen.
@@ -154,6 +176,7 @@ Jedes Schlagwort gibt es nur einmal. Wenn Sie ein Ober-Schlagwort löschen, blei
   - den Namen eines Albums
   - ein Schlagwort
   - einen Monat („Juli 2025“) oder ein Jahr („2025“)
+  - einen Ort, eine Region oder ein Land („Lucca“, „Toskana“, „Italien“)
   - Ihre Kamera
 - **Filtern:** Unter **Alle Fotos** auf **Filtern** klicken. **Alle Filter entfernen** zeigt wieder alles. Sie können filtern nach:
   - **Schlagwörtern:** Klicken Sie bei einem Schlagwort auf **Mit** (nur Fotos mit diesem Schlagwort) oder auf **Ohne** (Fotos mit diesem Schlagwort ausblenden). Sie können mehrere wählen. Bei mehreren mit **Mit** legen Sie fest, ob ein Foto **mindestens eines** davon haben muss oder **alle**.
@@ -255,6 +278,7 @@ Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 | **F** | Vollbild (große Ansicht) |
 | **Strg + Mausrad** | Foto vergrößern oder verkleinern (große Ansicht) |
 | **+ / − / 0** | größer / kleiner / ganzes Foto (große Ansicht) |
+| **Pfeiltasten, + / −** | Karte verschieben, vergrößern, verkleinern (Karte) |
 | **Strg + F** | Suchen |
 | **Strg + A** | alle auswählen (beim Auswählen) |
 

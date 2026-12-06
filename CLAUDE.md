@@ -62,6 +62,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Netzwerk-Crates `reqwest`/`hyper` stehen in `Cargo.lock` nur wegen Tauri für Android/iOS – im Windows-Baum sind sie nicht enthalten (prüft das Skript).
 - Rust liegt in `%USERPROFILE%\.cargo\bin` (in älteren Terminals ggf. noch nicht im PATH).
 - PowerShell 5.1: Dateien nie mit `Get-Content`/`Set-Content` ohne `-Encoding` umschreiben (zerstört Umlaute). Besser die Edit-/Write-Werkzeuge nutzen.
+- Karte: Kartendaten (`public/karte/`) und Ortsverzeichnis (`src-tauri/daten/orte.tsv`) sind erzeugt – neu erzeugen mit `node scripts/karte-vorbereiten.mjs` bzw. `node scripts/orte-vorbereiten.mjs` (Rohdaten von Hand nach `rohdaten/`, siehe Kopf der Skripte). Ändern sich die Zuordnungsregeln, `orte::STAND` erhöhen.
 - Bilder für die Oberfläche nur über das Protokoll `foto` (`v-<id>` Vorschau, `o-<id>` Original), nie über Dateipfade.
 
 ## Befehle

@@ -34,10 +34,11 @@ Fotothek ist ein Fotoverwaltungsprogramm für Windows 10/11, gebaut für Mensche
 | **Hinzufügen** | Fotos per Knopf, ganzer Ordner per Knopf oder einfach ins Fenster ziehen. Ordner werden auf Wunsch gleich zu Alben – Unterordner zu Unteralben. Doppelte Fotos werden am Inhalt erkannt: „3 Fotos waren schon vorhanden.“ |
 | **Übersicht** | Alle Fotos als Raster, nach Monat und Tag gruppiert, flüssig auch bei 20.000+ Fotos. Ein Klick auf ein Datum wählt den ganzen Tag oder Monat aus. Vorschaubilder entstehen im Hintergrund mit sichtbarem Fortschritt. |
 | **Kalender** | Jahre mit ihren Monaten, ein Kalenderblatt je Monat (Tage mit Bild und Anzahl) und die Fotos eines Tages – blättern per Knopf, Tastatur oder Wischen, leere Monate werden übersprungen. |
+| **Karte** | Weltkarte ohne Internet (im Programm enthalten): Fotos mit Ortsangabe als Bündel mit Vorschaubild und Anzahl – weit weg je Land, näher je Region, dann je Ort, ganz nah einzeln; zu dicht liegende Bündel werden eins. Vorschaukärtchen beim Darüberfahren, Klick zeigt die Fotos mit Weg „Italien › Toskana › Lucca“. Aufklappbare Ortsliste daneben. Der Ort steht auch in der Großansicht („Lucca, Toskana, Italien“) und ist durchsuchbar. |
 | **Großansicht** | Blättern mit Pfeiltasten oder Wischen, Vollbild, Kurzzeile mit Kamera, Objektiv, Blende, Zeit, ISO, Brennweite. Auf Wunsch alle Kameradaten (EXIF, GPS, XMP) mit deutschen Feldnamen und ein Histogramm. |
 | **Alben** | Beliebig viele Alben und Unteralben (beliebig tief), Titelbild, eigene Reihenfolge per Ziehen (Maus und Finger) oder Knöpfen, Sortieren nach Datum, Kamera, Brennweite u. v. m. Ein Foto kann in beliebig vielen Alben sein – es wird nie doppelt gespeichert. |
 | **Herzen & Schlagwörter** | Favoriten mit einem Klick, Schlagwörter mit Vorschlägen beim Tippen, auch für viele Fotos gleichzeitig. Schlagwörter lassen sich in Ebenen ordnen („Tiere“ → „Hund“, „Katze“) – aufklappbar und durchsuchbar. Stichwörter aus Lightroom & Co. (XMP) werden automatisch übernommen. |
-| **Suchen & Filtern** | Ein Suchfeld versteht Monate und Jahre („Juli 2024“), Albennamen, Schlagwörter (auch über Ober-Schlagwörter), Kamera, Objektiv und Dateinamen. Filter nach Schlagwörtern mit/ohne (mehrere, „mindestens eines“ oder „alle“), Alben ausblenden, Sternen, Kamera, Objektiv und Brennweitenbereich (Kleinbild-Äquivalent). |
+| **Suchen & Filtern** | Ein Suchfeld versteht Monate und Jahre („Juli 2024“), Orte, Regionen und Länder („Toskana“), Albennamen, Schlagwörter (auch über Ober-Schlagwörter), Kamera, Objektiv und Dateinamen. Filter nach Schlagwörtern mit/ohne (mehrere, „mindestens eines“ oder „alle“), Alben ausblenden, Sternen, Kamera, Objektiv und Brennweitenbereich (Kleinbild-Äquivalent). |
 | **Papierkorb** | Entfernen immer mit verständlicher Rückfrage, „Rückgängig“ für einige Sekunden und Papierkorb. Endgültig gelöscht wird nur über „Papierkorb leeren“. |
 | **Sicherung** | Ein Klick sichert die ganze Fotothek auf eine externe Festplatte oder einen USB-Stick – beim nächsten Mal nur das Neue. Die Sicherung ist selbst eine vollständige Fotothek und kann direkt geöffnet werden. |
 | **Speicherort** | Die Fotothek lässt sich sicher an einen anderen Ort umziehen; der alte Ordner bleibt unangetastet. |
@@ -73,13 +74,13 @@ Diese Regeln gelten für jede Zeile Code (ausführlich in [CLAUDE.md](CLAUDE.md)
 
 ## Architektur
 
-Fotothek ist eine [Tauri 2](https://tauri.app)-Anwendung: Die Programmlogik ist in **Rust** geschrieben, die Oberfläche in **Svelte 5 + TypeScript** und wird von der in Windows eingebauten WebView2 angezeigt. Das Installationsprogramm ist rund 3,5 MB groß.
+Fotothek ist eine [Tauri 2](https://tauri.app)-Anwendung: Die Programmlogik ist in **Rust** geschrieben, die Oberfläche in **Svelte 5 + TypeScript** und wird von der in Windows eingebauten WebView2 angezeigt. Das Installationsprogramm ist rund 3,5 MB groß; Karte und Ortsverzeichnis kommen mit geschätzt 9 MB hinzu.
 
 ```mermaid
 flowchart LR
     subgraph Oberfläche["Oberfläche (Svelte 5 + TypeScript, WebView2)"]
         direction TB
-        K["Komponenten<br/>FotoRaster, Grossansicht,<br/>AlbenUebersicht, Dialoge …"]
+        K["Komponenten<br/>FotoRaster, Grossansicht,<br/>Karte (MapLibre), Dialoge …"]
         Z["zustand.svelte.ts<br/>zentraler Zustand (Runes)"]
         A["api.ts<br/>typisierte Befehle & Ereignisse"]
         T["texte.ts<br/>alle Texte"]
@@ -95,7 +96,9 @@ flowchart LR
         V["vorschau.rs<br/>Hintergrund-Dienst (rayon)"]
         S["sicherung.rs · umzug.rs"]
         M["bildinfo.rs · metadaten.rs<br/>Format, EXIF, XMP"]
+        O["orte.rs<br/>GPS → Ort, Region, Land<br/>(Ortsverzeichnis im Programm)"]
         L --> H & B & S
+        B --> O
         H --> M
         H --> B
         V --> B
@@ -137,6 +140,7 @@ flowchart LR
 - **[`api.ts`](src/lib/api.ts)** ist die einzige Stelle, die mit Rust spricht: typisierte Wrapper um `invoke` und Ereignisse (Fortschritt beim Hinzufügen, Vorschaubilder, Sicherung, Umzug).
 - **[`FotoRaster.svelte`](src/components/FotoRaster.svelte)** ist virtualisiert: Es werden nur die sichtbaren Zeilen gezeichnet. Dadurch bleibt das Raster mit 20.000+ Fotos flüssig (gemessen: 20.000 Fotos in 85 s hinzugefügt, Raster ruckelfrei).
 - Ziehen von Fotos und Alben läuft über Zeiger-Ereignisse statt HTML-Drag-&-Drop, damit es mit Maus und Finger gleich funktioniert und das Fenster weiter Dateien vom Computer annehmen kann.
+- **Karte:** [`Karte.svelte`](src/components/Karte.svelte) zeigt mit MapLibre GL JS eine Übersichtskarte aus mitgelieferten GeoJSON-Dateien (`public/karte/`), Stil und Farben in [`kartenstil.ts`](src/lib/kartenstil.ts), Beschriftung in der mitgelieferten Schrift (MapLibre `font-faces`, kein Glyphen-Server). Die Bündel rechnet [`kartengruppen.ts`](src/lib/kartengruppen.ts): Zoomstufe → Ebene (Land/Region/Ort/einzeln), danach werden Bündel, die auf dem Bildschirm näher als 76 px liegen, über ein Raster zusammengefasst. Die Bündel sind echte Knöpfe (Tab, Enter). Die Kartenbibliothek wird erst beim Öffnen der Karte geladen; beim Wechsel zu den Fotos eines Ortes bleibt die Karte unsichtbar erhalten.
 - **Bilder kommen nie über Dateipfade** in die Oberfläche, sondern über das eigene Protokoll `foto://v-<id>` (Vorschau) bzw. `foto://o-<id>` (Original). Die Oberfläche kennt keine Pfade und kann keine beliebigen Dateien lesen.
 
 ### Berechtigungen
@@ -237,7 +241,7 @@ Ein Prüfskript ([scripts/datenschutz-pruefung.mjs](scripts/datenschutz-pruefung
 |---|---|
 | **A** | `cargo tree` für Windows: keine Netzwerk-Crates (`reqwest`, `ureq`, `hyper`-Client, `curl`, `sentry` …) |
 | **B** | Rust-Quelltext: kein Netzwerk-Code (`TcpStream`, `UdpSocket` …) |
-| **C** | Content-Security-Policy streng (nur `'self'`, `foto:`, `ipc:`), kein Updater |
+| **C** | Content-Security-Policy streng (nur `'self'`, `foto:`, `ipc:`), kein Updater. Die Karte lädt ihre Daten und ihren Hintergrund-Arbeiter nur von `'self'` (im Programm enthalten) |
 | **D** | Tauri-Berechtigungen: nur die vier nötigen |
 | **E** | npm-Pakete: keine Netzwerk- oder Analyse-Bibliotheken |
 | **F** | Frontend-Quelltext: keine externen Adressen |
@@ -314,13 +318,15 @@ Das Installationsprogramm (NSIS) installiert **ohne Administratorrechte** nach `
 │   └── lib/                    zustand, api, texte, aussehen, datum, kamera
 ├── src-tauri/                  Kern (Rust)
 │   ├── src/                    Module (siehe Architektur)
-│   │   └── db/migrationen/     SQL-Migrationen 0001 … 0007
+│   │   └── db/migrationen/     SQL-Migrationen 0001 … 0008
+│   ├── daten/orte.tsv          Ortsverzeichnis (GeoNames, deutsche Namen)
 │   ├── tests/                  Integrationstests
 │   ├── examples/               Erzeuger für Beispiel- und Testbibliotheken
 │   ├── capabilities/           Tauri-Berechtigungen
 │   ├── windows/German.nsh      Texte des Installationsprogramms
 │   └── tauri.conf.json         Fenster, CSP, Installationsprogramm
-├── scripts/datenschutz-pruefung.mjs
+├── public/karte/               Übersichtskarte (Natural Earth, GeoJSON)
+├── scripts/                    datenschutz-pruefung, orte-vorbereiten, karte-vorbereiten
 ├── docs/bilder/                Bildschirmfotos
 ├── ANLEITUNG.md                Bedienungsanleitung für Nutzer
 ├── DATENSCHUTZ.md              Datenschutz-Erklärung
