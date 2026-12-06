@@ -86,7 +86,8 @@ pub fn grossbild(bib: &Bibliothek, f: &FotoDatei) -> Result<std::path::PathBuf, 
     if ziel.is_file() {
         return Ok(ziel);
     }
-    let bild = catch_unwind(AssertUnwindSafe(|| heic_dekodieren(&f.datei, None))).map_err(|_| "Absturz beim Dekodieren".to_string())??;
+    let bild = catch_unwind(AssertUnwindSafe(|| crate::bearbeitung::voll_dekodieren(f)))
+        .map_err(|_| "Absturz beim Dekodieren".to_string())??;
     let rgb = bild.to_rgb8();
     if let Some(ordner) = ziel.parent() {
         fs::create_dir_all(ordner).map_err(|e| e.to_string())?;

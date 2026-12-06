@@ -3,6 +3,7 @@
   // Vergrößern: Strg + Mausrad (an der Mausposition), Doppelklick/Doppeltippen, zwei Finger, Tasten + / − / 0
   // oder die Knöpfe. Ein vergrößertes Foto verschiebt man mit gedrückter Maus oder dem Finger.
   // Im Kalender geht es am Ende bzw. Anfang eines Tages direkt zum nächsten bzw. vorigen Tag.
+  // Videos: Abspieler statt Bild (Leertaste = Abspielen/Anhalten, Umschalt + Pfeiltaste = 10 Sekunden), ohne Vergrößern.
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import X from "@lucide/svelte/icons/x";
@@ -22,6 +23,8 @@
   import Tags from "@lucide/svelte/icons/tags";
   import Trash from "@lucide/svelte/icons/trash";
   import Undo2 from "@lucide/svelte/icons/undo-2";
+  import Film from "@lucide/svelte/icons/film";
+  import VideoSpieler from "./VideoSpieler.svelte";
   import { zustand } from "../lib/zustand.svelte";
   import FotoDetailsBereich from "./FotoDetailsBereich.svelte";
   import { kurzzeile, ortName } from "../lib/kamera";
@@ -36,7 +39,7 @@
   import { onDestroy } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { api, originalAdresse, vorschauAdresse, type FotoDetails, type FotoKurz } from "../lib/api";
-  import { datumLang } from "../lib/datum";
+  import { datumLang, dauerText } from "../lib/datum";
   import { T } from "../lib/texte";
 
   interface Props {
@@ -58,6 +61,8 @@
   const foto = $derived(fotos[index]);
   /** Nur die Nummer: ändert sich nicht, wenn z. B. das Herz umgeschaltet wird */
   const fotoId = $derived(foto?.id);
+  const istVideo = $derived(foto?.dauer !== undefined);
+  let spieler: VideoSpieler | undefined = $state();
   let details = $state<FotoDetails | null>(null);
   let geladen = $state(false);
   let fehler = $state(false);
@@ -94,7 +99,8 @@
   // Nachbarbilder vorladen, damit das Blättern sofort geht.
   $effect(() => {
     for (const n of [index - 1, index + 1]) {
-      if (n >= 0 && n < fotos.length) {
+      // Videos nicht vorladen (das Standbild entsteht erst bei Bedarf)
+      if (n >= 0 && n < fotos.length && fotos[n].dauer === undefined) {
         const img = new Image();
         img.src = originalAdresse(fotos[n].id);
       }
@@ -185,7 +191,7 @@
 
   /** Vergrößerung setzen; der Punkt (px, py) auf dem Bildschirm bleibt dabei an seiner Stelle */
   function zoomSetzen(neu: number, px?: number, py?: number) {
-    if (!buehne) return;
+    if (!buehne || istVideo) return;
     neu = Math.max(1, Math.min(MAX_ZOOM, neu));
     if (neu < 1.02) neu = 1;
     const r = buehne.getBoundingClientRect();
@@ -214,7 +220,7 @@
     const el = wurzel;
     if (!el) return;
     const rad = (e: WheelEvent) => {
-      if (e.ctrlKey) {
+      if (e.ctrlKey && !istVideo) {
         e.preventDefault();
         zoomSetzen(zoom * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
       } else if (zoom > 1 && buehne?.contains(e.target as Node)) {
@@ -297,6 +303,22 @@
   }
 
   function taste(e: KeyboardEvent) {
+    const ziel = e.target as HTMLElement;
+    // Der Schieber im Video spult selbst mit den Pfeiltasten
+    if (ziel instanceof HTMLInputElement && ziel.type === "range" && /^(Arrow|Page|Home|End)/.test(e.key)) return;
+    if (istVideo && spieler) {
+      if (e.key === " " && !ziel.closest("button")) spieler.umschalten();
+      else if (e.shiftKey && e.key === "ArrowLeft") spieler.springen(-10);
+      else if (e.shiftKey && e.key === "ArrowRight") spieler.springen(10);
+      else if (e.key === "m" || e.key === "M") spieler.tonUmschalten();
+      if (e.key === " " || e.key === "m" || e.key === "M" || (e.shiftKey && /^Arrow(Left|Right)$/.test(e.key))) {
+        if (e.key !== " " || !ziel.closest("button")) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
+    }
     if (e.key === "+" || e.key === "=") zoomSetzen(zoom * SCHRITT);
     else if (e.key === "-") zoomSetzen(zoom / SCHRITT);
     else if (e.key === "0") zoomSetzen(1);
@@ -336,7 +358,7 @@
   }
 
   function zeigerRunter(e: PointerEvent) {
-    if ((e.target as HTMLElement).closest("button")) return; // Knöpfe auf dem Foto
+    if ((e.target as HTMLElement).closest("button, input, .video-leiste")) return; // Knöpfe auf dem Foto, Video-Leiste
     if (e.pointerType === "mouse" && e.button !== 0) return;
     zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (zeiger.size === 2) {
@@ -458,7 +480,7 @@
             <Presentation size={26} aria-hidden={true} /><span>{T.diashow.abHier}</span>
           </button>
         {/if}
-        {#if !gezoomt}
+        {#if !gezoomt && !istVideo}
           <button type="button" class="knopf" title={T.grossansicht.zoomHinweis} onclick={() => zoomSetzen(SCHRITT)}>
             <ZoomIn size={26} aria-hidden={true} /><span>{T.grossansicht.vergroessern}</span>
           </button>
@@ -473,9 +495,11 @@
             <Trash size={26} aria-hidden={true} /><span>{T.knoepfe.endgueltigLoeschen}</span>
           </button>
         {:else}
-        <button type="button" class="knopf" onclick={() => foto && (zustand.bearbeiten = { id: foto.id, endung: details?.endung ?? "" })}>
-          <SlidersHorizontal size={26} aria-hidden={true} /><span>{T.bearbeiten.knopf}</span>
-        </button>
+        {#if !istVideo}
+          <button type="button" class="knopf" onclick={() => foto && (zustand.bearbeiten = { id: foto.id, endung: details?.endung ?? "" })}>
+            <SlidersHorizontal size={26} aria-hidden={true} /><span>{T.bearbeiten.knopf}</span>
+          </button>
+        {/if}
         <button type="button" class="knopf herz" class:an={foto?.fav} aria-pressed={foto?.fav ?? false} onclick={herz}>
           <Heart size={26} fill={foto?.fav ? "currentColor" : "none"} aria-hidden={true} /><span>{foto?.fav ? T.favoriten.herzAn : T.favoriten.herzAus}</span>
         </button>
@@ -514,13 +538,20 @@
     onpointerup={zeigerHoch}
     onpointercancel={zeigerAbbrechen}
     ondblclick={(e) => {
-      if (!(e.target as HTMLElement).closest("button")) doppelt(e.clientX, e.clientY);
+      if (!istVideo && !(e.target as HTMLElement).closest("button")) doppelt(e.clientX, e.clientY);
     }}
     role="presentation"
   >
     {#if foto}
       {#key foto.id}
-        {#if fehler}
+        {#if istVideo}
+          <VideoSpieler
+            bind:this={spieler}
+            id={foto.id}
+            dauer={foto.dauer ?? 0}
+            beschriftung={details ? datumLang(details.zeit) : ""}
+          />
+        {:else if fehler}
           <div class="fehler">
             <ImageOff size={64} aria-hidden={true} />
             <p>{T.grossansicht.nichtAnzeigbar}</p>
@@ -599,6 +630,12 @@
             {/if}
           </span>
         </div>
+        {#if details.dauer !== undefined}
+          <div class="zeile leise">
+            <Film size={26} aria-hidden={true} />
+            <span>{T.video.zeile(dauerText(details.dauer))}</span>
+          </div>
+        {/if}
         {#if details.beschreibung}
           <div class="zeile beschreibung">
             <NotebookPen size={26} aria-hidden={true} />
@@ -892,6 +929,14 @@
   }
   .vollbild:not(.steuerung) {
     cursor: none;
+  }
+  .vollbild :global(.video-leiste) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .vollbild.steuerung :global(.video-leiste) {
+    opacity: 1;
+    pointer-events: auto;
   }
   .vollbild .bild {
     width: 100%;

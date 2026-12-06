@@ -510,6 +510,7 @@ export const api = {
   weitergeben: (fotos: number[], ziel: string, weitergabe: { groesse: number; mit_ort: boolean }) =>
     invoke<WeitergabeErgebnis>("weitergeben", { fotos, ziel, weitergabe }),
   ordnerZeigen: (pfad: string) => invoke<void>("ordner_zeigen", { pfad }),
+  videoMitWindows: (id: number) => invoke<void>("video_mit_windows", { id }),
   reisen: () => invoke<Reise[]>("reisen"),
   reiseAblehnen: (schluessel: string) => invoke<void>("reise_ablehnen", { schluessel }),
   speicherkartenBeobachten: () => invoke<void>("speicherkarten_beobachten"),
@@ -608,6 +609,11 @@ export function vorschauAdresse(id: number): string {
 /** Adresse des großen Bilds (bearbeitet, falls das Foto bearbeitet wurde). */
 export function originalAdresse(id: number): string {
   return convertFileSrc(`o-${id}`, "foto") + stand(id);
+}
+
+/** Der Film selbst (nur bei Videos; wird stückweise geladen, damit man spulen kann). */
+export function filmAdresse(id: number): string {
+  return convertFileSrc(`f-${id}`, "foto");
 }
 
 /** Großes Bild ohne Bearbeitung (zum Bearbeiten selbst). */

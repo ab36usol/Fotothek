@@ -64,3 +64,12 @@ export function datumLang(zeit: string): string {
   const hm = `${String(t.stunde).padStart(2, "0")}:${String(t.minute).padStart(2, "0")}`;
   return `${wochentag(t)}, ${t.tag}. ${MONATE[t.monat - 1]} ${t.jahr} um ${hm} Uhr`;
 }
+
+/** Länge eines Videos: „0:07“, „12:30“, „1:02:03“ (Millisekunden oder Sekunden mit `sekunden`) */
+export function dauerText(wert: number, sekunden = false): string {
+  const s = Math.max(0, Math.round(sekunden ? wert : wert / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = String(s % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
+}

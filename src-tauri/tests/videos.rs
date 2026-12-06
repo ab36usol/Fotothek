@@ -91,3 +91,32 @@ fn video_ohne_bilddaten_bekommt_keine_vorschau_aber_bleibt() {
     assert!(fotothek_lib::vorschau::erzeugen(&f.datei, f.format, f.ausrichtung, &ziel).is_err());
     assert_eq!(bib.anzahl_fotos().unwrap(), 1);
 }
+
+#[test]
+fn videos_werden_unveraendert_weitergegeben_ort_nur_auf_wunsch() {
+    use fotothek_lib::weitergeben::Weitergabe;
+    let t = tempfile::tempdir().unwrap();
+    let bib = Bibliothek::oeffnen(&t.path().join("Fotothek")).unwrap();
+    let video = schreiben(t.path(), "IMG_0001.MOV", &mov(0, 12, MUENCHEN));
+    let original = fs::read(&video).unwrap();
+    hinzufuegen(&bib, std::slice::from_ref(&video), |_, _, _| {}, || {});
+    let id = bib.alle_fotos().unwrap()[0].id;
+    let ziel = t.path().join("Stick");
+    fs::create_dir_all(&ziel).unwrap();
+
+    let ohne = bib.weitergeben(&[id], &ziel, Weitergabe { groesse: 640, mit_ort: false }, |_, _| {}).unwrap();
+    assert_eq!((ohne.fertig, ohne.fehlgeschlagen), (1, 0));
+    let kopie = ohne.ordner.join("2019-07-24 11-25-40.mov");
+    let v = fotothek_lib::video::lesen(&kopie).unwrap();
+    assert!(v.lage.is_none(), "kein Ort");
+    assert_eq!(v.dauer_ms, 12_000, "nicht verkleinert, sonst gleich");
+    assert_eq!(fs::metadata(&kopie).unwrap().len(), original.len() as u64);
+
+    let mit = bib.weitergeben(&[id], &ziel, Weitergabe { groesse: 0, mit_ort: true }, |_, _| {}).unwrap();
+    let kopie = mit.ordner.join("2019-07-24 11-25-40.mov");
+    assert_eq!(fs::read(&kopie).unwrap(), original, "mit Ort: genaue Kopie");
+
+    // Original und Bibliothek unverändert
+    assert_eq!(fs::read(&video).unwrap(), original);
+    assert_eq!(fs::read(bib.foto_datei(id).unwrap().datei).unwrap(), original);
+}

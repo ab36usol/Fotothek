@@ -704,6 +704,7 @@ export const T = {
   raster: {
     ausgewaehlt: "ausgewählt",
     fotoBeschriftung: (datum: string) => `Foto vom ${datum}`,
+    videoBeschriftung: (datum: string, laenge: string) => `Video vom ${datum}, Länge ${laenge}`,
     wirdVorbereitet: "Wird vorbereitet",
     kaputt: "Dieses Bild kann nicht angezeigt werden",
     tagAuswaehlen: (tag: string) => `Alle Fotos vom ${tag} auswählen`,
@@ -807,11 +808,30 @@ export const T = {
     musikFehler: "Diese Musik konnte nicht abgespielt werden. Vielleicht ist die Datei beschädigt oder in einem anderen Format.",
   },
 
+  video: {
+    zeile: (laenge: string) => `Video, ${laenge} lang`,
+    abspielen: "Abspielen",
+    anhalten: "Anhalten",
+    zurueck: "10 Sekunden zurück",
+    vor: "10 Sekunden vor",
+    zurueckKurz: "10 s zurück",
+    vorKurz: "10 s vor",
+    tonAus: "Ton aus",
+    tonAn: "Ton an",
+    stelle: "Stelle im Video",
+    zeit: (jetzt: string, gesamt: string) => `${jetzt} von ${gesamt}`,
+    nichtAbspielbar: "Dieses Video kann die Fotothek nicht abspielen.",
+    erweiterungHinweis:
+      "Bei Videos vom iPhone fehlt Windows vielleicht die kostenlose Erweiterung „HEVC-Videoerweiterungen“ aus dem Microsoft Store. Sie können das Video aber mit dem Abspielprogramm von Windows ansehen.",
+    mitWindows: "Mit Windows abspielen",
+    mitWindowsFehler: "Das Video konnte nicht geöffnet werden. Vielleicht ist die Datei beschädigt.",
+  },
+
   weitergeben: {
     knopf: "Weitergeben",
     titel: (n: number) => (n === 1 ? "Foto weitergeben" : `${n.toLocaleString("de-DE")} Fotos weitergeben`),
     hinweis:
-      "Die Fotothek legt Kopien in einen neuen Ordner – zum Beispiel zum Verschicken per E-Mail oder für einen USB-Stick. Ihre Bearbeitungen sind enthalten. Die Fotos in der Fotothek bleiben unverändert.",
+      "Die Fotothek legt Kopien in einen neuen Ordner – zum Beispiel zum Verschicken per E-Mail oder für einen USB-Stick. Ihre Bearbeitungen sind enthalten. Die Fotos in der Fotothek bleiben unverändert. Videos werden immer in voller Größe kopiert.",
     groesse: "Wie groß sollen die Kopien sein?",
     klein: "Klein",
     kleinHinweis: "Gut für E-Mail und Nachrichten",
@@ -1020,6 +1040,7 @@ export const T = {
       format: "Format",
       groesse: "Größe",
       pixel: "Bildgröße",
+      laenge: "Länge",
       geaendert: "Datei geändert",
       hinzugefuegt: "Hinzugefügt",
     },
@@ -1110,6 +1131,9 @@ export const T = {
 
   /** Deutsche Namen für Kameradaten-Felder (Experten-Ansicht). Unbekannte Felder behalten ihren Originalnamen. */
   feldnamen: {
+    Videolaenge: "Länge des Videos",
+    Videogroesse: "Bildgröße des Videos",
+    Videodrehung: "Drehung beim Abspielen",
     Make: "Kamerahersteller",
     Model: "Kameramodell",
     Orientation: "Ausrichtung",

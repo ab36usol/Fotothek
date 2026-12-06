@@ -8,11 +8,12 @@
   import ImageOff from "@lucide/svelte/icons/image-off";
   import Check from "@lucide/svelte/icons/check";
   import Heart from "@lucide/svelte/icons/heart";
+  import Play from "@lucide/svelte/icons/play";
   import Circle from "@lucide/svelte/icons/circle";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import { onDestroy, type Snippet } from "svelte";
   import { vorschauAdresse, type FotoKurz } from "../lib/api";
-  import { zerlegen, monatsTitel, tagesTitel, datumKurz } from "../lib/datum";
+  import { zerlegen, monatsTitel, tagesTitel, datumKurz, dauerText } from "../lib/datum";
   import { T } from "../lib/texte";
 
   interface Props {
@@ -421,7 +422,9 @@
               tabindex="-1"
               role="gridcell"
               aria-selected={auswahl !== null ? gewaehlt : undefined}
-              aria-label={T.raster.fotoBeschriftung(datumKurz(f.zeit))}
+              aria-label={f.dauer !== undefined
+                ? T.raster.videoBeschriftung(datumKurz(f.zeit), dauerText(f.dauer))
+                : T.raster.fotoBeschriftung(datumKurz(f.zeit))}
               onclick={(e) => kachelKlick(e, index)}
               onpointerdown={(e) => zeigerRunter(e, index)}
             >
@@ -431,6 +434,11 @@
                 <span class="platzhalter" title={T.raster.kaputt}><ImageOff size={36} aria-hidden={true} /></span>
               {:else}
                 <span class="platzhalter warten" title={T.raster.wirdVorbereitet}><Hourglass size={28} aria-hidden={true} /></span>
+              {/if}
+              {#if f.dauer !== undefined}
+                <span class="video-zeichen" aria-hidden="true">
+                  <Play size={16} fill="currentColor" strokeWidth={0} />{dauerText(f.dauer)}
+                </span>
               {/if}
               {#if auswahl !== null}
                 <span class="haken" aria-hidden="true">
@@ -643,6 +651,25 @@
     .herz {
       opacity: 1;
     }
+  }
+
+  /* ---- Videos: ▶ und Länge unten links ---- */
+  .video-zeichen {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px 2px 7px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.68);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    pointer-events: none;
   }
 
   /* ---- Auswahl ---- */

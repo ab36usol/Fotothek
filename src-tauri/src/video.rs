@@ -91,8 +91,13 @@ pub fn lesen(pfad: &Path) -> Result<VideoInfo, String> {
     auswerten(&moov)
 }
 
-/// Sucht auf oberster Ebene den Teil „moov“ und liest nur ihn (die Bilddaten „mdat“ werden übersprungen).
 fn moov_lesen(pfad: &Path) -> Result<Vec<u8>, String> {
+    moov_finden(pfad).map(|(_, d)| d)
+}
+
+/// Sucht auf oberster Ebene den Teil „moov“ und liest nur ihn (die Bilddaten „mdat“ werden übersprungen).
+/// Liefert auch, wo sein Inhalt in der Datei beginnt.
+fn moov_finden(pfad: &Path) -> Result<(u64, Vec<u8>), String> {
     let mut f = File::open(pfad).map_err(|e| e.to_string())?;
     let laenge = f.metadata().map_err(|e| e.to_string())?.len();
     let mut pos = 0u64;
@@ -120,7 +125,7 @@ fn moov_lesen(pfad: &Path) -> Result<Vec<u8>, String> {
             }
             let mut daten = vec![0u8; inhalt as usize];
             f.read_exact(&mut daten).map_err(|e| e.to_string())?;
-            return Ok(daten);
+            return Ok((pos + kopf_laenge, daten));
         }
         pos += groesse;
     }
@@ -129,6 +134,11 @@ fn moov_lesen(pfad: &Path) -> Result<Vec<u8>, String> {
 
 /// Die Teile („Atome“) innerhalb eines Bereichs: (Typ, Inhalt)
 fn teile(daten: &[u8]) -> Vec<([u8; 4], &[u8])> {
+    bereiche(daten).into_iter().map(|(t, _, a, e)| (t, &daten[a..e])).collect()
+}
+
+/// Wie `teile`, aber mit Stellen: (Typ, Beginn des Teils, Beginn des Inhalts, Ende)
+fn bereiche(daten: &[u8]) -> Vec<([u8; 4], usize, usize, usize)> {
     let mut v = Vec::new();
     let mut pos = 0usize;
     while pos + 8 <= daten.len() {
@@ -148,7 +158,7 @@ fn teile(daten: &[u8]) -> Vec<([u8; 4], &[u8])> {
         if groesse < kopf || groesse > daten.len() - pos {
             break;
         }
-        v.push((typ, &daten[pos + kopf..pos + groesse]));
+        v.push((typ, pos, pos + kopf, pos + groesse));
         pos += groesse;
     }
     v
@@ -381,6 +391,117 @@ fn iso6709(t: &str) -> Option<(f64, f64, Option<f64>)> {
         return None;
     }
     Some((b, l, z.get(2).copied()))
+}
+
+/// „bytes=100-199“, „bytes=100-“, „bytes=-500“ → erstes und letztes Byte (nur der erste Bereich zählt)
+pub fn bereich(kopf: &str, gesamt: u64) -> Option<(u64, u64)> {
+    let r = kopf.trim().strip_prefix("bytes=")?.split(',').next()?.trim();
+    let (a, e) = r.split_once('-')?;
+    if gesamt == 0 {
+        return None;
+    }
+    if a.is_empty() {
+        let n: u64 = e.trim().parse().ok()?;
+        return (n > 0).then(|| (gesamt.saturating_sub(n), gesamt - 1));
+    }
+    let von: u64 = a.trim().parse().ok()?;
+    if von >= gesamt {
+        return None;
+    }
+    let bis = if e.trim().is_empty() { gesamt - 1 } else { e.trim().parse::<u64>().ok()?.min(gesamt - 1) };
+    (bis >= von).then_some((von, bis))
+}
+
+// ---------------------------------------------------------------------------
+// Ortsangaben entfernen (Kopien zum Weitergeben)
+// ---------------------------------------------------------------------------
+
+/// Entfernt die Ortsangaben aus einer Videodatei – nur für eigene Kopien, nie für Originale!
+/// Es werden nur einzelne Bytes im Inhaltsverzeichnis überschrieben, Länge und Aufbau bleiben gleich.
+/// Liefert, ob etwas entfernt wurde.
+pub fn ort_entfernen(pfad: &Path) -> Result<bool, String> {
+    use std::io::Write;
+    let (pos, mut moov) = moov_finden(pfad)?;
+    if !ort_entfernen_in(&mut moov) {
+        return Ok(false);
+    }
+    let mut f = std::fs::OpenOptions::new().write(true).open(pfad).map_err(|e| e.to_string())?;
+    f.seek(SeekFrom::Start(pos)).map_err(|e| e.to_string())?;
+    f.write_all(&moov).map_err(|e| e.to_string())?;
+    f.sync_all().map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+fn ort_entfernen_in(moov: &mut [u8]) -> bool {
+    let mut geaendert = false;
+    let mut metas: Vec<(usize, usize)> = Vec::new();
+    for (typ, _, a, e) in bereiche(moov) {
+        if &typ == b"meta" {
+            metas.push((a, e));
+        }
+        if &typ == b"udta" {
+            for (t2, k2, a2, e2) in bereiche(&moov[a..e]) {
+                if &t2 == b"\xa9xyz" {
+                    // Teil unkenntlich machen: „free“ wird von allen Programmen übersprungen
+                    moov[a + k2 + 4..a + k2 + 8].copy_from_slice(b"free");
+                    geaendert = true;
+                }
+                if &t2 == b"meta" {
+                    metas.push((a + a2, a + e2));
+                }
+            }
+        }
+    }
+    for (a, e) in metas {
+        geaendert |= meta_ort_entfernen(moov, a, e);
+    }
+    geaendert
+}
+
+/// Apple-Angaben „com.apple.quicktime.location…“: Name umbenennen, Wert mit Leerzeichen überschreiben
+fn meta_ort_entfernen(moov: &mut [u8], a: usize, e: usize) -> bool {
+    let start = if moov.get(a + 4..a + 8) == Some(b"hdlr") { a } else { a + 4 };
+    if start >= e {
+        return false;
+    }
+    let teile = bereiche(&moov[start..e]);
+    let Some(&(_, _, ka, ke)) = teile.iter().find(|t| &t.0 == b"keys") else { return false };
+    let Some(&(_, _, ia, ie)) = teile.iter().find(|t| &t.0 == b"ilst") else { return false };
+    let (ka, ke, ia, ie) = (start + ka, start + ke, start + ia, start + ie);
+    const ORT: &[u8] = b"com.apple.quicktime.location";
+    let mut nummern = Vec::new();
+    let mut pos = ka + 8;
+    let mut nr = 1u32;
+    while let Some(g) = u32_bei(moov, pos) {
+        let g = g as usize;
+        if g < 8 || pos + g > ke {
+            break;
+        }
+        let name = pos + 8..pos + g;
+        if moov[name.clone()].starts_with(ORT) {
+            // „location“ → „entfernt“ (gleich lang)
+            let stelle = name.start + ORT.len() - 8;
+            moov[stelle..stelle + 8].copy_from_slice(b"entfernt");
+            nummern.push(nr);
+        }
+        pos += g;
+        nr += 1;
+    }
+    if nummern.is_empty() {
+        return false;
+    }
+    for (typ, _, ea, ee) in bereiche(&moov[ia..ie]) {
+        if !nummern.contains(&u32::from_be_bytes(typ)) {
+            continue;
+        }
+        for (t2, _, da, de) in bereiche(&moov[ia + ea..ia + ee]) {
+            if &t2 == b"data" && de >= da + 8 {
+                let (von, bis) = (ia + ea + da + 8, ia + ea + de);
+                moov[von..bis].fill(b' ');
+            }
+        }
+    }
+    true
 }
 
 // ---------------------------------------------------------------------------
@@ -711,6 +832,42 @@ mod tests {
     }
 
     #[test]
+    fn ort_wird_aus_der_kopie_entfernt() {
+        let t = tempfile::tempdir().unwrap();
+        let p = t.path().join("k.mov");
+        let schluessel = [
+            ("com.apple.quicktime.location.ISO6709", "+48.1374+011.5755+519.000/"),
+            ("com.apple.quicktime.location.accuracy.horizontal", "4.5"),
+            ("com.apple.quicktime.model", "iPhone 12"),
+        ];
+        std::fs::write(&p, test_mov(0, 8, &schluessel)).unwrap();
+        let vorher = std::fs::metadata(&p).unwrap().len();
+        assert!(lesen(&p).unwrap().lage.is_some());
+        assert!(ort_entfernen(&p).unwrap());
+        let v = lesen(&p).unwrap();
+        assert!(v.lage.is_none());
+        assert_eq!(v.modell.as_deref(), Some("iPhone 12"), "anderes bleibt");
+        assert_eq!(v.dauer_ms, 8000);
+        assert_eq!(std::fs::metadata(&p).unwrap().len(), vorher, "gleich lang");
+        let roh = std::fs::read(&p).unwrap();
+        assert!(!roh.windows(8).any(|w| w == b"+48.1374"));
+        assert!(!ort_entfernen(&p).unwrap(), "nichts mehr zu tun");
+    }
+
+    #[test]
+    fn bereiche() {
+        assert_eq!(bereich("bytes=0-", 1000), Some((0, 999)));
+        assert_eq!(bereich("bytes=100-199", 1000), Some((100, 199)));
+        assert_eq!(bereich("bytes=900-5000", 1000), Some((900, 999)));
+        assert_eq!(bereich("bytes=-100", 1000), Some((900, 999)));
+        assert_eq!(bereich("bytes=-5000", 1000), Some((0, 999)));
+        assert_eq!(bereich("bytes=1000-", 1000), None);
+        assert_eq!(bereich("bytes=5-2", 1000), None);
+        assert_eq!(bereich("bytes=0-", 0), None);
+        assert_eq!(bereich("Unsinn", 1000), None);
+    }
+
+    #[test]
     fn ortsangaben() {
         assert_eq!(iso6709("+32.0929+034.8620/"), Some((32.0929, 34.862, None)));
         assert_eq!(iso6709("-33.8688+151.2093+010.5/"), Some((-33.8688, 151.2093, Some(10.5))));
@@ -739,6 +896,15 @@ mod tests {
                     }
                     Err(f) => println!("   kein Standbild: {f}"),
                 }
+                // Ort aus einer Kopie entfernen: danach ohne Ort, aber weiter abspielbar
+                let kopie = ziel.join(format!("ohne-ort-{}", p.file_name().unwrap().to_string_lossy()));
+                let _ = std::fs::remove_file(&kopie);
+                std::fs::copy(&p, &kopie).unwrap();
+                println!("   Ort entfernt: {:?}", ort_entfernen(&kopie));
+                let w = lesen(&kopie).unwrap();
+                assert!(w.lage.is_none());
+                assert_eq!(w.dauer_ms, v.dauer_ms);
+                println!("   Kopie abspielbar: {}", standbild(&kopie, w.dauer_ms).is_ok());
             }
         }
     }

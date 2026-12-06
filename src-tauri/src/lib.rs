@@ -690,6 +690,18 @@ fn speicherkarten_beobachten(app: AppHandle) {
     });
 }
 
+/// Ein Video mit dem Abspielprogramm von Windows öffnen (falls die Fotothek es nicht abspielen kann)
+#[tauri::command]
+fn video_mit_windows(zustand: State<'_, Zustand>, id: i64) -> Result<(), Fehler> {
+    let f = zustand.kern()?.bib.foto_datei(id)?;
+    if !f.format.ist_video() || !f.datei.is_file() {
+        return Err(Fehler::NichtGefunden);
+    }
+    // Der Explorer öffnet Dateien mit dem dafür eingestellten Programm
+    std::process::Command::new("explorer").arg(&f.datei).spawn()?;
+    Ok(())
+}
+
 /// Einen Ordner im Windows-Explorer zeigen (nur vorhandene Ordner)
 #[tauri::command]
 fn ordner_zeigen(pfad: String) -> Result<(), Fehler> {
@@ -855,7 +867,7 @@ fn alle_sortierung_setzen(zustand: State<'_, Zustand>, sortierung: suche::AlleSo
 // nie über beliebige Pfade.  v-<id> = Vorschaubild, o-<id> = Original
 // ---------------------------------------------------------------------------
 
-fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
+fn bild_antwort(app: &AppHandle, pfad: &str, bereich: Option<&str>) -> tauri::http::Response<Vec<u8>> {
     let leer = |status: u16| tauri::http::Response::builder().status(status).body(Vec::new()).unwrap();
 
     let name = pfad.trim_start_matches('/');
@@ -888,6 +900,11 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
     }
     let Ok(f) = kern.bib.foto_datei(id) else { return leer(404) };
 
+    // Der Film selbst („f“) – in Stücken, damit man spulen kann
+    if art == "f" {
+        return if f.format.ist_video() { video_antwort(&f.datei, f.format.mime(), bereich) } else { leer(404) };
+    }
+
     // Bearbeitete Fotos: Großansicht aus dem berechneten Bild („u“ = unbearbeitet, für das Bearbeiten selbst)
     if art == "o" {
         if let Ok(Some(b)) = kern.bib.bearbeitung(id) {
@@ -903,8 +920,9 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
     let art = if art == "u" { "o" } else { art };
     let (datei, mime) = match art {
         "v" => (kern.bib.vorschau_pfad(&f.sha256), "image/jpeg"),
-        // iPhone-Fotos kann das Fenster nicht zeigen → einmal umgewandeltes großes JPEG
-        "o" if f.format == bildinfo::Format::Heic => match vorschau::grossbild(&kern.bib, &f) {
+        // iPhone-Fotos kann das Fenster nicht zeigen → einmal umgewandeltes großes JPEG.
+        // Videos: großes Standbild (für Diashow, Drucken; abgespielt wird über „f“)
+        "o" if f.format == bildinfo::Format::Heic || f.format.ist_video() => match vorschau::grossbild(&kern.bib, &f) {
             Ok(p) => (p, "image/jpeg"),
             Err(e) => {
                 protokoll::schreiben(&format!("Großbild für Foto {id}: {e}"));
@@ -915,6 +933,49 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
         _ => return leer(400),
     };
     datei_antwort(&datei, mime)
+}
+
+/// Video ausliefern. Das Fenster fragt nach Stücken („Range: bytes=…“); so liegt nie die ganze Datei
+/// im Speicher und man kann an jede Stelle springen.
+fn video_antwort(datei: &Path, mime: &str, bereich: Option<&str>) -> tauri::http::Response<Vec<u8>> {
+    use std::io::{Read, Seek, SeekFrom};
+    /// Höchstens so viel auf einmal
+    const STUECK: u64 = 4 * 1024 * 1024;
+    let leer = |status: u16| tauri::http::Response::builder().status(status).body(Vec::new()).unwrap();
+    let Ok(mut d) = std::fs::File::open(datei) else { return leer(404) };
+    let Ok(gesamt) = d.metadata().map(|m| m.len()) else { return leer(500) };
+    let Some(b) = bereich else {
+        // Ohne Range (kommt beim Abspielen praktisch nicht vor): ganze Datei
+        return match std::fs::read(datei) {
+            Ok(daten) => tauri::http::Response::builder()
+                .status(200)
+                .header("Content-Type", mime)
+                .header("Accept-Ranges", "bytes")
+                .body(daten)
+                .unwrap_or_else(|_| leer(500)),
+            Err(_) => leer(404),
+        };
+    };
+    let Some((von, bis)) = video::bereich(b, gesamt) else {
+        return tauri::http::Response::builder()
+            .status(416)
+            .header("Content-Range", format!("bytes */{gesamt}"))
+            .body(Vec::new())
+            .unwrap_or_else(|_| leer(500));
+    };
+    let bis = bis.min(von + STUECK - 1);
+    let mut daten = vec![0u8; (bis - von + 1) as usize];
+    if d.seek(SeekFrom::Start(von)).and_then(|_| d.read_exact(&mut daten)).is_err() {
+        return leer(500);
+    }
+    tauri::http::Response::builder()
+        .status(206)
+        .header("Content-Type", mime)
+        .header("Accept-Ranges", "bytes")
+        .header("Content-Range", format!("bytes {von}-{bis}/{gesamt}"))
+        .header("Cache-Control", "no-store")
+        .body(daten)
+        .unwrap_or_else(|_| leer(500))
 }
 
 /// Bilddatei ausliefern. Die Oberfläche hängt nach dem Bearbeiten „?s=…“ an die Adresse – deshalb darf
@@ -970,8 +1031,9 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("foto", |ctx, anfrage, antwort| {
             let app = ctx.app_handle().clone();
             let pfad = anfrage.uri().path().to_string();
+            let bereich = anfrage.headers().get("range").and_then(|w| w.to_str().ok()).map(str::to_string);
             tauri::async_runtime::spawn_blocking(move || {
-                antwort.respond(bild_antwort(&app, &pfad));
+                antwort.respond(bild_antwort(&app, &pfad, bereich.as_deref()));
             });
         })
         .setup(|app| {
@@ -1004,6 +1066,7 @@ pub fn run() {
             musik_setzen,
             weitergeben,
             ordner_zeigen,
+            video_mit_windows,
             reisen,
             reise_ablehnen,
             reiseweg,

@@ -266,6 +266,15 @@ pub fn voll_dekodieren(f: &FotoDatei) -> Result<DynamicImage, String> {
     if f.format == Format::Heic {
         return crate::vorschau::heic_dekodieren(&f.datei, None);
     }
+    if f.format.ist_video() {
+        // Standbild in voller Größe, richtig gedreht
+        let dauer = crate::video::lesen(&f.datei).map(|v| v.dauer_ms).unwrap_or(0);
+        let mut bild = crate::video::standbild(&f.datei, dauer).map_err(|e| e.to_string())?;
+        if let Some(o) = image::metadata::Orientation::from_exif(f.ausrichtung as u8) {
+            bild.apply_orientation(o);
+        }
+        return Ok(bild);
+    }
     let mut bild = image::ImageReader::open(&f.datei)
         .map_err(|e| e.to_string())?
         .with_guessed_format()
@@ -361,6 +370,9 @@ impl Bibliothek {
             None => None,
         };
         let f = self.foto_datei(id)?;
+        if f.format.ist_video() && neu.is_some() {
+            return Err(Fehler::Sonstiges("Videos können nicht bearbeitet werden".into()));
+        }
         let vorher = self.bearbeitung(id)?;
         {
             let db = self.db();

@@ -190,7 +190,9 @@ Testdateien des Nutzers: `D:\Bilder\test_HEIC_datein` (Testvideos aus dem Intern
 - [x] H1 iPhone-Fotos (HEIC): erkennen, Vorschau, Großansicht, Kameradaten/Ort, richtige Drehung, Tests.
 - [x] H2 Videos aufnehmen (MOV, MP4): Datum, Ort, Gerät, Länge, Drehung, Vorschaubild über Media Foundation,
       Doppelte, Live-Foto-Filme werden ausgelassen und gemeldet; Migration 12; Tests.
-- [ ] H3 Videos ansehen: ▶ und Länge im Raster, Abspielen in der Großansicht (Tastatur, Touch, Spulen).
+- [x] H3 Videos ansehen: ▶ und Länge im Raster, Abspielen in der Großansicht (große Knöpfe, Schieber, Leertaste,
+      Umschalt+Pfeil, Wischen), Stückweise-Laden zum Spulen, Hinweis + „Mit Windows abspielen“, Weitergeben
+      (unverändert, Ort nur auf Wunsch), Standbild für Diashow/Drucken; Tests.
 - [ ] H4 Feinschliff: Anleitung, README, Hinweise bei fehlenden Erweiterungen.
 - [ ] H5 (zuletzt) Mit einem eigenen normalen iPhone-Video des Nutzers testen (HEVC, kein Live-Foto) –
       sobald der Nutzer eines in `D:\Bilder\test_HEIC_datein` legt.

@@ -77,6 +77,9 @@ impl Bibliothek {
     fn eine_kopie(&self, id: i64, ordner: &Path, w: Weitergabe) -> Ergebnis<()> {
         let f = self.foto_datei(id)?;
         let zeit = self.foto_details(id)?.zeit;
+        if f.format.ist_video() {
+            return video_kopie(&f.datei, ordner, &zeit, f.format.endung(), w.mit_ort);
+        }
         let lage = if w.mit_ort { self.lage_von_foto(id)? } else { None };
         let b = self.bearbeitung(id)?;
         let bild = catch_unwind(AssertUnwindSafe(|| -> Result<DynamicImage, String> {
@@ -110,6 +113,28 @@ impl Bibliothek {
         }
         Ok(())
     }
+}
+
+/// Videos werden unverändert kopiert (nicht verkleinert); ohne `mit_ort` ohne Ortsangaben.
+fn video_kopie(quelle: &Path, ordner: &Path, zeit: &str, endung: &str, mit_ort: bool) -> Ergebnis<()> {
+    let name = zeit.replace('T', " ").replace(':', "-");
+    let ziel = frei(ordner, &name, &format!(".{endung}"));
+    let kopiert = (|| -> Ergebnis<()> {
+        let mut q = fs::File::open(quelle)?;
+        // Neu anlegen, nie überschreiben – erst danach wird (nur in der Kopie) der Ort entfernt
+        let mut d = fs::OpenOptions::new().write(true).create_new(true).open(&ziel)?;
+        std::io::copy(&mut q, &mut d)?;
+        d.sync_all()?;
+        drop(d);
+        if !mit_ort {
+            crate::video::ort_entfernen(&ziel).map_err(Fehler::Sonstiges)?;
+        }
+        Ok(())
+    })();
+    if kopiert.is_err() {
+        let _ = fs::remove_file(&ziel);
+    }
+    kopiert
 }
 
 /// Freier Name in `ordner`: „name.endung“, sonst „name (2).endung“ usw.
