@@ -11,6 +11,7 @@ import {
   type FehlerKennung,
   type Filter,
   type FotoKurz,
+  type FruehererTag,
   type HinzufuegenErgebnis,
   type KalenderTag,
   type KartenDaten,
@@ -133,6 +134,13 @@ export type Speicherort =
 
 /** Wie lange „Rückgängig“ angeboten wird */
 const RUECKGAENGIG_MS = 10000;
+const TAG_MS = 24 * 60 * 60 * 1000;
+
+/** Heutiges Datum „JJJJ-MM-TT“ (Ortszeit) */
+function heuteText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 function kennung(e: unknown): FehlerKennung {
   return typeof e === "string" ? (e as FehlerKennung) : "allgemein";
@@ -426,6 +434,7 @@ class Zustand {
       ]);
       await this.abfrageLaden(); // falls „Alle Fotos“ anders sortiert ist
       this.geladen = true;
+      setTimeout(() => this.sicherungErinnern(), 4000);
     } catch (e) {
       console.error(e);
       this.startFehler = true;
@@ -435,6 +444,7 @@ class Zustand {
   private async listeLaden() {
     const liste = await api.alleFotos();
     this.fotos = this.mitBekanntenVorschauen(liste);
+    this.rueckblickLaden();
   }
 
   private mitBekanntenVorschauen(liste: FotoKurz[]): FotoKurz[] {
@@ -975,6 +985,81 @@ class Zustand {
     if (this.grossansicht !== null) {
       const i = this.sichtbareFotos.findIndex((f) => f.id === letztes);
       if (i >= 0) this.grossansicht = i;
+    }
+  }
+
+  /** Diashow mit einer eigenen Liste (Rückblicke) */
+  diashowMit(fotos: FotoKurz[]) {
+    if (fotos.length === 0) return;
+    this.diashow = { fotos: fotos.map((f) => ({ id: f.id, zeit: f.zeit })), start: 0 };
+  }
+
+  // ---------------------------------------------------------------- Erinnerungen
+
+  /** „Heute vor X Jahren“ (leer, wenn es nichts gibt) */
+  rueckblick = $state<FruehererTag[]>([]);
+  /** Für heute ausgeblendet */
+  rueckblickAus = $state(localStorage.getItem("fotothek.rueckblickAus") === heuteText());
+  private rueckblickNr = 0;
+
+  async rueckblickLaden() {
+    const nr = ++this.rueckblickNr;
+    const heute = heuteText();
+    if (localStorage.getItem("fotothek.rueckblickAus") !== heute) this.rueckblickAus = false;
+    try {
+      const r = await api.heuteVorJahren(heute.slice(5), Number(heute.slice(0, 4)));
+      if (nr === this.rueckblickNr) this.rueckblick = r;
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  rueckblickAusblenden() {
+    localStorage.setItem("fotothek.rueckblickAus", heuteText());
+    this.rueckblickAus = true;
+  }
+
+  async jahresrueckblick(jahr: number) {
+    try {
+      const liste = await api.jahresrueckblick(jahr);
+      if (liste.length === 0) this.melden([T.erinnerungen.rueckblickLeer], "info", 5000);
+      else this.diashowMit(liste);
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+  }
+
+  /** Beim Start: freundlich ans Sichern erinnern (höchstens alle 14 Tage, erst ab 20 Fotos) */
+  private async sicherungErinnern() {
+    if (this.fotos.length < 20 || this.begruessung) return;
+    const gefragt = Number(localStorage.getItem("fotothek.sicherungGefragt") ?? 0);
+    if (Date.now() - gefragt < 14 * TAG_MS) return;
+    let info: EinstellungenInfo;
+    try {
+      info = await api.einstellungenInfo();
+    } catch {
+      return;
+    }
+    const zuletzt = info.sicherung_zuletzt ? Date.parse(info.sicherung_zuletzt) : NaN;
+    if (!Number.isNaN(zuletzt) && Date.now() - zuletzt < 90 * TAG_MS) return;
+    localStorage.setItem("fotothek.sicherungGefragt", String(Date.now()));
+    const S = T.sicherungErinnerung;
+    const text = Number.isNaN(zuletzt) ? S.nie : S.langeHer(Math.floor((Date.now() - zuletzt) / TAG_MS));
+    this.melden([text], "info", 0, { text: S.jetzt, ausfuehren: () => this.zeigen({ art: "einstellungen" }) });
+  }
+
+  /** Eigene Beschreibung speichern (leer = keine) – mit „Rückgängig“ */
+  async beschreibungSetzen(id: number, text: string): Promise<boolean> {
+    try {
+      const vorher = await api.beschreibungSetzen(id, text);
+      await this.nachVonHand();
+      this.rueckgaengigAngebot(text.trim() === "" ? T.beschreibung.entfernt : T.beschreibung.gespeichert, async () => {
+        await api.beschreibungSetzen(id, vorher ?? "");
+      });
+      return true;
+    } catch (e) {
+      this.fehlerMelden(e);
+      return false;
     }
   }
 

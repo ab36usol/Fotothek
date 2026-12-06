@@ -15,9 +15,11 @@
   import Contrast from "@lucide/svelte/icons/contrast";
   import Palette from "@lucide/svelte/icons/palette";
   import Thermometer from "@lucide/svelte/icons/thermometer";
+  import WandSparkles from "@lucide/svelte/icons/wand-sparkles";
+  import Ruler from "@lucide/svelte/icons/ruler";
   import { onMount } from "svelte";
   import { api, unbearbeitetAdresse } from "../lib/api";
-  import { ORIGINAL, gleich, kopie, linksDrehen, rechtsDrehen, svgMatrix, type Bearbeitung } from "../lib/bearbeitung";
+  import { ORIGINAL, gleich, kopie, linksDrehen, rechtsDrehen, svgMatrix, vergroesserung, type Bearbeitung } from "../lib/bearbeitung";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
@@ -69,7 +71,11 @@
   const rh = $derived(gedrehtQuer ? nw : nh);
   /** Gezeigter Bereich: beim Zuschneiden und Vergleichen das ganze Foto */
   const bereich = $derived<[number, number, number, number]>(zuschneiden || vergleichen ? [0, 0, 1, 1] : b.ausschnitt);
-  const drehungGezeigt = $derived(vergleichen ? 0 : b.drehung);
+  const drehungGezeigt = $derived(vergleichen ? 0 : b.drehung + b.winkel);
+  /** Beim Geraderichten vergrößert, damit keine leeren Ecken zu sehen sind */
+  const zoomGezeigt = $derived(vergleichen ? 1 : vergroesserung(b.winkel, rw, rh));
+  /** Hilfslinien beim Geraderichten */
+  let richten = $state(false);
   const anzeigeW = $derived(vergleichen ? nw : rw);
   const anzeigeH = $derived(vergleichen ? nh : rh);
   const massstab = $derived.by(() => {
@@ -202,6 +208,25 @@
     { name: "waerme", text: B.waerme, symbol: Thermometer },
   ] as const;
   const reglerVeraendert = $derived(b.helligkeit !== 0 || b.kontrast !== 0 || b.farbe !== 0 || b.waerme !== 0);
+  let verbessertGerade = $state(false);
+  async function automatisch() {
+    if (verbessertGerade) return;
+    verbessertGerade = true;
+    try {
+      const [h, k, f] = await api.autoVerbessern(id);
+      if (h === 0 && k === 0 && f === 0 && !reglerVeraendert) zustand.melden([B.schonGut], "info");
+      b.helligkeit = h;
+      b.kontrast = k;
+      b.farbe = f;
+      vergleichen = false;
+    } catch (e) {
+      console.error(e);
+      zustand.melden([B.ladeFehler], "warnung");
+    } finally {
+      verbessertGerade = false;
+    }
+  }
+
   function reglerZurueck() {
     b.helligkeit = 0;
     b.kontrast = 0;
@@ -306,9 +331,12 @@
               draggable="false"
               style:width="{nw * massstab}px"
               style:height="{nh * massstab}px"
-              style:transform="translate(-50%, -50%) rotate({drehungGezeigt}deg)"
+              style:transform="translate(-50%, -50%) rotate({drehungGezeigt}deg) scale({zoomGezeigt})"
             />
           </div>
+          {#if richten && !vergleichen}
+            <div class="linien" aria-hidden="true"></div>
+          {/if}
           {#if zuschneiden}
             {@const [x, y, w, h] = b.ausschnitt}
             <!-- Außerhalb des Ausschnitts abgedunkelt -->
@@ -369,6 +397,22 @@
           <button type="button" class="knopf" onclick={() => drehen(false)}><RotateCcw size={24} aria-hidden={true} /><span>{B.links}</span></button>
           <button type="button" class="knopf" onclick={() => drehen(true)}><RotateCw size={24} aria-hidden={true} /><span>{B.rechts}</span></button>
         </div>
+        <label class="regler">
+          <span class="regler-text"><Ruler size={22} aria-hidden={true} />{B.geradeRichten}<output>{B.grad(b.winkel)}</output></span>
+          <input
+            type="range"
+            min="-10"
+            max="10"
+            step="0.1"
+            bind:value={b.winkel}
+            ondblclick={() => (b.winkel = 0)}
+            onfocus={() => (richten = true)}
+            oninput={() => (richten = true)}
+            onblur={() => (richten = false)}
+            onpointerdown={() => ((richten = true), (vergleichen = false))}
+          />
+        </label>
+        {#if richten}<p class="klein">{B.geradeHinweis}</p>{/if}
       </section>
 
       <section>
@@ -394,6 +438,9 @@
 
       <section>
         <h3>{B.lichtFarbe}</h3>
+        <button type="button" class="knopf" onclick={automatisch} disabled={verbessertGerade} title={B.automatischHinweis}>
+          <WandSparkles size={24} aria-hidden={true} /><span>{verbessertGerade ? B.automatischLaeuft : B.automatisch}</span>
+        </button>
         {#each REGLER as r (r.name)}
           <label class="regler">
             <span class="regler-text"><r.symbol size={22} aria-hidden={true} />{r.text}<output>{B.wert(b[r.name])}</output></span>
@@ -522,6 +569,16 @@
     background:
       linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
       linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+  }
+  .linien {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(to right, transparent 0 calc(12.5% - 1px), rgba(255, 255, 255, 0.7) calc(12.5% - 1px) 12.5%),
+      repeating-linear-gradient(to bottom, transparent 0 calc(12.5% - 1px), rgba(255, 255, 255, 0.7) calc(12.5% - 1px) 12.5%);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+    mix-blend-mode: difference;
   }
   .griff {
     position: absolute;

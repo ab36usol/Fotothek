@@ -10,6 +10,7 @@
   import ImageOff from "@lucide/svelte/icons/image-off";
   import Camera from "@lucide/svelte/icons/camera";
   import Info from "@lucide/svelte/icons/info";
+  import NotebookPen from "@lucide/svelte/icons/notebook-pen";
   import BookImage from "@lucide/svelte/icons/book-image";
   import ListPlus from "@lucide/svelte/icons/list-plus";
   import ImageUp from "@lucide/svelte/icons/image-up";
@@ -596,6 +597,12 @@
             {/if}
           </span>
         </div>
+        {#if details.beschreibung}
+          <div class="zeile beschreibung">
+            <NotebookPen size={26} aria-hidden={true} />
+            <span>{details.beschreibung}</span>
+          </div>
+        {/if}
         {#if details.ort && ortName(details.ort)}
           <div class="zeile leise">
             <MapPin size={26} aria-hidden={true} />
@@ -821,6 +828,14 @@
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+  .zeile.beschreibung span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: pre-line;
   }
   .zeile span {
     overflow: hidden;

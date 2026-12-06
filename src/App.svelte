@@ -58,6 +58,7 @@
   import Meldungen from "./components/Meldungen.svelte";
   import Dialoge from "./components/Dialoge.svelte";
   import UnteralbenLeiste from "./components/UnteralbenLeiste.svelte";
+  import Rueckblick from "./components/Rueckblick.svelte";
   import SchlagwortUebersicht from "./components/SchlagwortUebersicht.svelte";
   import UnterSchlagwortLeiste from "./components/UnterSchlagwortLeiste.svelte";
   import SuchTreffer from "./components/SuchTreffer.svelte";
@@ -543,6 +544,10 @@
 
 {#snippet ortKopf()}
   {#if zustand.ansicht.art === "ort"}<OrtWeg weg={zustand.ansicht.weg} />{/if}
+{/snippet}
+
+{#snippet rueckblickKopf()}
+  <Rueckblick />
 {/snippet}
 
 {#snippet schlagwortKopf()}
@@ -1048,7 +1053,9 @@
                 ? ortKopf
                 : unterSchlagwoerter.length > 0
                 ? schlagwortKopf
-                : undefined}
+                : zustand.ansicht.art === "alle" && zustand.rueckblick.length > 0 && !zustand.rueckblickAus && !zustand.filterAktiv && !zustand.sortieren
+                  ? rueckblickKopf
+                  : undefined}
         />
       {/if}
       {#if zustand.ansicht.art === "karte" || zustand.ansicht.art === "ort"}

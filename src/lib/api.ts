@@ -74,6 +74,20 @@ export interface FotoDetails {
   ort_von_hand: boolean;
   /** Bearbeitet (das Original bleibt unverändert) */
   bearbeitet: boolean;
+  /** Eigene Beschreibung */
+  beschreibung: string | null;
+}
+
+/** „Heute vor X Jahren“: Fotos von diesem Kalendertag in einem früheren Jahr */
+export interface FruehererTag {
+  jahr: number;
+  /** „JJJJ-MM-TT“ */
+  tag: string;
+  anzahl: number;
+  /** Vorschau (Favoriten zuerst) */
+  fotos: FotoKurz[];
+  /** Alle Fotos des Tages, zeitlich (für die Diashow) */
+  alle: FotoKurz[];
 }
 
 /** Ort aus dem Verzeichnis (Ortssuche) oder von Fotos am selben Tag */
@@ -446,6 +460,13 @@ export const api = {
   bearbeitung: (id: number) => invoke<Bearbeitung | null>("bearbeitung", { id }),
   bearbeitungSpeichern: (id: number, bearbeitung: Bearbeitung | null) =>
     invoke<Bearbeitung | null>("bearbeitung_speichern", { id, bearbeitung }),
+  autoVerbessern: (id: number) => invoke<[number, number, number]>("auto_verbessern", { id }),
+  beschreibungSetzen: (id: number, text: string) => invoke<string | null>("beschreibung_setzen", { id, text }),
+  heuteVorJahren: (monatTag: string, jahr: number) => invoke<FruehererTag[]>("heute_vor_jahren", { monatTag, jahr }),
+  jahresrueckblick: (jahr: number) => invoke<FotoKurz[]>("jahresrueckblick", { jahr }),
+  /** Dateiname der gewählten Diashow-Musik (oder null) */
+  musik: () => invoke<string | null>("musik"),
+  musikSetzen: (pfad: string | null) => invoke<string | null>("musik_setzen", { pfad }),
   datumSetzen: (fotos: number[], datum: string, uhrzeit: string | null) =>
     invoke<DatumVorher[]>("datum_setzen", { fotos, datum, uhrzeit }),
   datumZuruecksetzen: (fotos: number[]) => invoke<DatumVorher[]>("datum_zuruecksetzen", { fotos }),
@@ -540,6 +561,11 @@ export function originalAdresse(id: number): string {
 /** Großes Bild ohne Bearbeitung (zum Bearbeiten selbst). */
 export function unbearbeitetAdresse(id: number): string {
   return convertFileSrc(`u-${id}`, "foto");
+}
+
+/** Adresse der Diashow-Musik; `nr` ändert sich, wenn andere Musik gewählt wird. */
+export function musikAdresse(nr: number): string {
+  return convertFileSrc(`m-${nr}`, "foto");
 }
 
 /** Adressvorlage für die Kacheln einer Detailkarte (MapLibre ersetzt {z}/{x}/{y}). */

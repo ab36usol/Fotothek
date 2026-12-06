@@ -68,6 +68,8 @@ pub struct FotoDetails {
     pub ort_von_hand: bool,
     /// Bearbeitet (gedreht, zugeschnitten, Farben) – das Original bleibt unverändert
     pub bearbeitet: bool,
+    /// Eigene Beschreibung
+    pub beschreibung: Option<String>,
 }
 
 /// Was man braucht, um eine Bilddatei zu finden.
@@ -406,7 +408,7 @@ impl Bibliothek {
             let db = self.db();
             db.query_row(
                 "SELECT id, aufnahme_zeit, zeit_aus_aufnahme, breite, hoehe, original_name, groesse, endung,
-                        hinzugefuegt_am, favorit
+                        hinzugefuegt_am, favorit, beschreibung
                  FROM fotos WHERE id = ?1",
                 [id],
                 |r| {
@@ -429,6 +431,7 @@ impl Bibliothek {
                         zeit_vorher: None,
                         ort_von_hand: false,
                         bearbeitet: false,
+                        beschreibung: r.get(10)?,
                     })
                 },
             )?

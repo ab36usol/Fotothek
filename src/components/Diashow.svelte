@@ -13,7 +13,10 @@
   import X from "@lucide/svelte/icons/x";
   import Calendar from "@lucide/svelte/icons/calendar";
   import MapPin from "@lucide/svelte/icons/map-pin";
-  import { api, originalAdresse } from "../lib/api";
+  import Music from "@lucide/svelte/icons/music";
+  import VolumeX from "@lucide/svelte/icons/volume-x";
+  import { open } from "@tauri-apps/plugin-dialog";
+  import { api, musikAdresse, originalAdresse } from "../lib/api";
   import { datumLang } from "../lib/datum";
   import { ortName } from "../lib/kamera";
   import { T } from "../lib/texte";
@@ -44,6 +47,16 @@
   let ebenenNr = 0;
   let fehler = $state(false);
   let ort = $state<string | null>(null);
+  let beschreibung = $state<string | null>(null);
+
+  // Musik: ein Lied vom eigenen Computer, läuft in Schleife (an/aus wird gemerkt)
+  const MUSIK_ENDUNGEN = ["mp3", "m4a", "aac", "wav", "ogg", "flac"];
+  let musikName = $state<string | null>(null);
+  let musikAn = $state(localStorage.getItem("fotothek.diashowMusik") !== "aus");
+  let musikNr = $state(Number(localStorage.getItem("fotothek.diashowMusikNr")) || 1);
+  let musikFehler = $state(false);
+  let audio: HTMLAudioElement | undefined = $state();
+  let steuerungHoehe = $state(0);
 
   let steuerung = $state(true);
   let steuerungTimer: ReturnType<typeof setTimeout> | undefined;
@@ -111,12 +124,57 @@
 
   function ortLaden(id: number) {
     ort = null;
+    beschreibung = null;
     api
       .fotoDetails(id)
       .then((d) => {
-        if (aktuell?.id === id) ort = d.ort ? ortName(d.ort) : null;
+        if (aktuell?.id !== id) return;
+        ort = d.ort ? ortName(d.ort) : null;
+        beschreibung = d.beschreibung;
       })
       .catch(() => {});
+  }
+
+  // Musik spielt, solange die Diashow läuft
+  $effect(() => {
+    const a = audio;
+    if (!a) return;
+    if (musikName && musikAn && !pause) {
+      a.volume = 0.8;
+      a.play().catch(() => {});
+    } else a.pause();
+  });
+
+  function musikUmschalten() {
+    musikAn = !musikAn;
+    localStorage.setItem("fotothek.diashowMusik", musikAn ? "an" : "aus");
+    steuerungZeigen();
+  }
+
+  async function musikWaehlen() {
+    clearTimeout(weiterTimer);
+    try {
+      const pfad = await open({
+        multiple: false,
+        directory: false,
+        filters: [{ name: T.diashow.musikDateien, extensions: MUSIK_ENDUNGEN }],
+      });
+      if (typeof pfad === "string") {
+        musikName = await api.musikSetzen(pfad);
+        musikNr = (musikNr % 1000000) + 1;
+        localStorage.setItem("fotothek.diashowMusikNr", String(musikNr));
+        musikAn = true;
+        localStorage.setItem("fotothek.diashowMusik", "an");
+        musikFehler = false;
+      }
+    } catch (e) {
+      console.error(e);
+      musikFehler = true;
+    } finally {
+      planen();
+      steuerungZeigen();
+      wurzel?.focus();
+    }
   }
 
   function planen(ms = tempo * 1000) {
@@ -202,6 +260,10 @@
   }
 
   onMount(() => {
+    api
+      .musik()
+      .then((n) => (musikName = n))
+      .catch(() => {});
     folgeBauen(Math.min(Math.max(start, 0), fotos.length - 1));
     zeigen(stelle);
     steuerungZeigen(3500);
@@ -248,6 +310,17 @@
     <p class="fehler">{T.grossansicht.nichtAnzeigbar}</p>
   {/if}
 
+  {#if musikName}
+    <audio bind:this={audio} src={musikAdresse(musikNr)} loop preload="auto" onerror={() => (musikFehler = true)}></audio>
+  {/if}
+  {#if musikFehler}
+    <p class="musik-fehler" role="alert">{T.diashow.musikFehler}</p>
+  {/if}
+
+  {#if aktuell && beschreibung}
+    <p class="unterschrift" style:bottom="{steuerung ? steuerungHoehe + 40 : 28}px">{beschreibung}</p>
+  {/if}
+
   {#if aktuell}
     <div class="text" class:sichtbar={steuerung}>
       <span><Calendar size={24} aria-hidden={true} />{datumLang(aktuell.zeit)}</span>
@@ -256,7 +329,7 @@
     </div>
   {/if}
 
-  <div class="steuerung" class:sichtbar={steuerung}>
+  <div class="steuerung" class:sichtbar={steuerung} bind:clientHeight={steuerungHoehe}>
     <button type="button" class="knopf" onclick={zurueck} disabled={fotos.length < 2}>
       <ChevronLeft size={28} aria-hidden={true} /><span>{T.diashow.zurueck}</span>
     </button>
@@ -276,6 +349,19 @@
     <button type="button" class="knopf" aria-pressed={zufall} onclick={zufallUmschalten} disabled={fotos.length < 3}>
       <Shuffle size={26} aria-hidden={true} /><span>{zufall ? T.diashow.zufallAn : T.diashow.zufallAus}</span>
     </button>
+    {#if musikName}
+      <button type="button" class="knopf" aria-pressed={musikAn} onclick={musikUmschalten} title={musikName}>
+        {#if musikAn}<Music size={26} aria-hidden={true} />{:else}<VolumeX size={26} aria-hidden={true} />{/if}
+        <span>{musikAn ? T.diashow.musikAn : T.diashow.musikAus}</span>
+      </button>
+      <button type="button" class="knopf" onclick={musikWaehlen} title={T.diashow.musikWaehlenHinweis}>
+        <Music size={26} aria-hidden={true} /><span>{T.diashow.musikWechseln}</span>
+      </button>
+    {:else}
+      <button type="button" class="knopf" onclick={musikWaehlen} title={T.diashow.musikWaehlenHinweis}>
+        <Music size={26} aria-hidden={true} /><span>{T.diashow.musikWaehlen}</span>
+      </button>
+    {/if}
     <button type="button" class="knopf" onclick={beenden}>
       <X size={28} aria-hidden={true} /><span>{T.diashow.beenden}</span>
     </button>
@@ -331,6 +417,32 @@
     inset: 40% 10% auto;
     text-align: center;
     font-size: var(--schrift-gross);
+  }
+  .unterschrift {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(900px, calc(100vw - 48px));
+    margin: 0;
+    padding: 10px 18px;
+    border-radius: var(--rundung);
+    background: rgba(0, 0, 0, 0.65);
+    font-size: var(--schrift-gross);
+    text-align: center;
+    white-space: pre-line;
+    pointer-events: none;
+    transition: bottom 0.3s;
+  }
+  .musik-fehler {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    max-width: min(520px, calc(100vw - 48px));
+    margin: 0;
+    padding: 10px 16px;
+    border-radius: var(--rundung);
+    background: rgba(120, 20, 20, 0.85);
+    pointer-events: none;
   }
   .text {
     position: absolute;

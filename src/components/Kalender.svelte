@@ -3,6 +3,7 @@
   // Die Fotos eines Tages (Stufe 3) zeigt das gewohnte Fotoraster in App.svelte.
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import ImageIcon from "@lucide/svelte/icons/image";
+  import Sparkles from "@lucide/svelte/icons/sparkles";
   import { tick } from "svelte";
   import { vorschauAdresse } from "../lib/api";
   import { MONATE, datumKurz } from "../lib/datum";
@@ -142,7 +143,12 @@
   <div class="rollen">
     {#each zustand.kalenderJahre as j (j.jahr)}
       <section class="jahr">
-        <h2>{j.jahr} <span class="leise">· {T.kalender.fotos(j.anzahl)}</span></h2>
+        <div class="jahr-kopf">
+          <h2>{j.jahr} <span class="leise">· {T.kalender.fotos(j.anzahl)}</span></h2>
+          <button type="button" class="rueckblick" title={T.erinnerungen.jahresrueckblickHinweis(j.jahr)} onclick={() => zustand.jahresrueckblick(j.jahr)}>
+            <Sparkles size={22} aria-hidden={true} /><span>{T.erinnerungen.jahresrueckblick} {j.jahr}</span>
+          </button>
+        </div>
         <ul class="monate" aria-label={T.kalender.monatsListe(j.jahr)}>
           {#each MONATE as name, i (name)}
             {@const m = j.monate.get(i + 1)}
@@ -248,9 +254,37 @@
   .jahr {
     margin-bottom: 28px;
   }
-  .jahr h2 {
+  .jahr-kopf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
     margin: 0 0 12px;
+  }
+  .jahr h2 {
+    margin: 0;
     font-size: var(--schrift-titel);
+  }
+  .rueckblick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 2px solid var(--linie);
+    border-radius: var(--rundung);
+    background: var(--hg);
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .rueckblick:hover {
+    border-color: var(--akzent);
+    background: var(--hg-flaeche);
+  }
+  .rueckblick :global(svg) {
+    color: var(--akzent);
   }
   .monate {
     list-style: none;

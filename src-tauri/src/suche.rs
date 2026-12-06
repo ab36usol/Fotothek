@@ -205,7 +205,7 @@ impl Bibliothek {
         let mut sql = String::from(
             "SELECT f.id, f.aufnahme_zeit, f.vorschau, f.favorit, f.original_name, f.hinzugefuegt_am,
                     k.hersteller, k.modell, k.objektiv, k.brennweite, k.blende, k.belichtungszeit, k.iso, k.bewertung,
-                    k.titel, k.beschreibung, k.brennweite_kb
+                    k.titel, TRIM(COALESCE(f.beschreibung, '') || ' ' || COALESCE(k.beschreibung, '')), k.brennweite_kb
              FROM fotos f LEFT JOIN foto_kameradaten k ON k.foto_id = f.id
              WHERE f.im_papierkorb_seit IS NULL",
         );

@@ -7,6 +7,8 @@
   import MapPinX from "@lucide/svelte/icons/map-pin-x";
   import Bookmark from "@lucide/svelte/icons/bookmark";
   import ClipboardPaste from "@lucide/svelte/icons/clipboard-paste";
+  import Check from "@lucide/svelte/icons/check";
+  import X from "@lucide/svelte/icons/x";
   import { zustand } from "../lib/zustand.svelte";
   import { api, type Feld, type FotoDetails, type Histogramm } from "../lib/api";
   import { datumLang, datumMittel } from "../lib/datum";
@@ -18,6 +20,37 @@
 
   const Z = T.details.zeilen;
   const A = T.details.abschnitte;
+
+  // Eigene Beschreibung: Feld folgt dem gespeicherten Stand, bis man tippt
+  let beschreibung = $state("");
+  let speichertGerade = $state(false);
+  // Nur bei anderem Foto oder anderem gespeichertem Text neu füllen (nicht, wenn z. B. ein Herz gesetzt wird)
+  const gespeichertId = $derived(details.id);
+  const gespeichertText = $derived(details.beschreibung ?? "");
+  $effect(() => {
+    void gespeichertId;
+    beschreibung = gespeichertText;
+  });
+  const beschreibungGeaendert = $derived(beschreibung.trim() !== (details.beschreibung ?? "").trim());
+
+  async function beschreibungSpeichern() {
+    if (!beschreibungGeaendert || speichertGerade) return;
+    speichertGerade = true;
+    await zustand.beschreibungSetzen(details.id, beschreibung);
+    speichertGerade = false;
+  }
+
+  function beschreibungTaste(e: KeyboardEvent) {
+    // Tasten der Großansicht (Pfeile, Entf, H …) gelten hier nicht
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      beschreibung = details.beschreibung ?? "";
+      (e.currentTarget as HTMLElement).blur();
+    } else if (e.key === "Enter" && e.ctrlKey) {
+      e.preventDefault();
+      beschreibungSpeichern();
+    }
+  }
 
   let histogramm = $state<Histogramm | null>(null);
   let alleOffen = $state(false);
@@ -146,6 +179,30 @@
 <aside class="details" aria-label={T.details.titel}>
   <h2>{T.details.titel}</h2>
 
+  <section>
+    <h3><label for="beschreibung-{details.id}">{T.beschreibung.titel}</label></h3>
+    <textarea
+      id="beschreibung-{details.id}"
+      bind:value={beschreibung}
+      rows="3"
+      maxlength="2000"
+      placeholder={T.beschreibung.platzhalter}
+      onkeydown={beschreibungTaste}
+    ></textarea>
+    {#if beschreibungGeaendert}
+      <div class="aktionen">
+        <button type="button" class="aktion" onclick={beschreibungSpeichern} disabled={speichertGerade}>
+          <Check size={24} aria-hidden={true} /><span>{T.beschreibung.speichern}</span>
+        </button>
+        <button type="button" class="aktion" onclick={() => (beschreibung = details.beschreibung ?? "")}>
+          <X size={24} aria-hidden={true} /><span>{T.beschreibung.verwerfen}</span>
+        </button>
+      </div>
+    {:else}
+      <p class="hinweis klein">{T.beschreibung.hinweis}</p>
+    {/if}
+  </section>
+
   {#if !k || !kameraAbschnitteVorhanden}
     <p class="hinweis">{T.details.keineKameradaten}</p>
   {/if}
@@ -264,6 +321,28 @@
   .hinweis {
     color: #c9ced6;
     margin: 8px 0;
+  }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 88px;
+    padding: 10px 12px;
+    border-radius: var(--rundung);
+    border: 2px solid #9ca3af;
+    background: #1f1f1f;
+    color: #fff;
+    font: inherit;
+    resize: vertical;
+  }
+  textarea::placeholder {
+    color: #b4b9c2;
+  }
+  textarea:focus-visible {
+    outline: 3px solid #8ab4f8;
+    outline-offset: 2px;
+  }
+  .klein {
+    font-size: var(--schrift-klein);
   }
   .aufklappen {
     display: inline-flex;

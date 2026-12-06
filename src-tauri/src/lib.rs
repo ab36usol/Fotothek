@@ -24,6 +24,7 @@ pub mod suche;
 pub mod umzug;
 pub mod vorschau;
 pub mod bearbeitung;
+pub mod erinnerungen;
 pub mod von_hand;
 pub mod wic;
 
@@ -184,6 +185,47 @@ async fn bearbeitung_speichern(
     tauri::async_runtime::spawn_blocking(move || bib.bearbeitung_speichern(id, bearbeitung))
         .await
         .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Werte für „Automatisch verbessern“ (aus dem unbearbeiteten Foto, verkleinert gelesen)
+#[tauri::command]
+async fn auto_verbessern(zustand: State<'_, Zustand>, id: i64) -> Result<(f64, f64, f64), Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let f = bib.foto_datei(id)?;
+        let bild = vorschau::dekodieren(&f.datei, f.format).map_err(Fehler::Sonstiges)?;
+        Ok(bearbeitung::automatische_werte(&bild.thumbnail(800, 800)))
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+#[tauri::command]
+fn heute_vor_jahren(zustand: State<'_, Zustand>, monat_tag: String, jahr: i32) -> Result<Vec<erinnerungen::FruehererTag>, Fehler> {
+    zustand.kern()?.bib.heute_vor_jahren(&monat_tag, jahr)
+}
+
+#[tauri::command]
+fn jahresrueckblick(zustand: State<'_, Zustand>, jahr: i32) -> Result<Vec<FotoKurz>, Fehler> {
+    zustand.kern()?.bib.jahresrueckblick(jahr)
+}
+
+/// Gewählte Diashow-Musik: nur der Dateiname zum Anzeigen
+#[tauri::command]
+fn musik(zustand: State<'_, Zustand>) -> Result<Option<String>, Fehler> {
+    Ok(zustand.kern()?.bib.musik()?.and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())))
+}
+
+#[tauri::command]
+fn musik_setzen(zustand: State<'_, Zustand>, pfad: Option<String>) -> Result<Option<String>, Fehler> {
+    let bib = &zustand.kern()?.bib;
+    bib.musik_setzen(pfad.as_deref().map(Path::new))?;
+    Ok(bib.musik()?.and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())))
+}
+
+#[tauri::command]
+fn beschreibung_setzen(zustand: State<'_, Zustand>, id: i64, text: String) -> Result<Option<String>, Fehler> {
+    zustand.kern()?.bib.beschreibung_setzen(id, &text)
 }
 
 #[tauri::command]
@@ -758,6 +800,21 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
     };
     let Some(zustand) = app.try_state::<Zustand>() else { return leer(503) };
     let Ok(kern) = zustand.kern() else { return leer(503) };
+    // Musik für die Diashow („m-<Zahl>“; die Zahl ändert sich, wenn andere Musik gewählt wird)
+    if art == "m" {
+        return match kern.bib.musik() {
+            Ok(Some(p)) => match std::fs::read(&p) {
+                Ok(daten) => tauri::http::Response::builder()
+                    .status(200)
+                    .header("Content-Type", erinnerungen::musik_art(&p).unwrap_or("application/octet-stream"))
+                    .header("Cache-Control", "no-store")
+                    .body(daten)
+                    .unwrap_or_else(|_| leer(500)),
+                Err(_) => leer(404),
+            },
+            _ => leer(404),
+        };
+    }
     let Ok(f) = kern.bib.foto_datei(id) else { return leer(404) };
 
     // Bearbeitete Fotos: Großansicht aus dem berechneten Bild („u“ = unbearbeitet, für das Bearbeiten selbst)
@@ -868,6 +925,12 @@ pub fn run() {
             alle_kameradaten,
             bearbeitung,
             bearbeitung_speichern,
+            auto_verbessern,
+            heute_vor_jahren,
+            jahresrueckblick,
+            beschreibung_setzen,
+            musik,
+            musik_setzen,
             datum_setzen,
             datum_zuruecksetzen,
             daten_wiederherstellen,

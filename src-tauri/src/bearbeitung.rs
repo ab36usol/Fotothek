@@ -28,6 +28,10 @@ const MIN_AUSSCHNITT: f64 = 0.02;
 pub struct Bearbeitung {
     /// Drehen im Uhrzeigersinn: 0, 90, 180 oder 270 Grad
     pub drehung: u16,
+    /// Gerade richten: feines Drehen im Uhrzeigersinn (−10 … 10 Grad); das Foto wird dabei so weit
+    /// vergrößert, dass keine leeren Ecken entstehen
+    #[serde(default)]
+    pub winkel: f64,
     /// Ausschnitt im gedrehten Foto als Anteile: links, oben, Breite, Höhe (0–1)
     pub ausschnitt: [f64; 4],
     /// Schieberegler −100 … 100 (0 = unverändert)
@@ -39,7 +43,7 @@ pub struct Bearbeitung {
 
 impl Default for Bearbeitung {
     fn default() -> Self {
-        Bearbeitung { drehung: 0, ausschnitt: [0.0, 0.0, 1.0, 1.0], helligkeit: 0.0, kontrast: 0.0, farbe: 0.0, waerme: 0.0 }
+        Bearbeitung { drehung: 0, winkel: 0.0, ausschnitt: [0.0, 0.0, 1.0, 1.0], helligkeit: 0.0, kontrast: 0.0, farbe: 0.0, waerme: 0.0 }
     }
 }
 
@@ -81,6 +85,7 @@ impl Bearbeitung {
             return Err(Fehler::Sonstiges(format!("Drehung {}", self.drehung)));
         }
         let regler = |v: f64| if v.is_finite() { v.clamp(-100.0, 100.0) } else { 0.0 };
+        self.winkel = if self.winkel.is_finite() { (self.winkel.clamp(-10.0, 10.0) * 10.0).round() / 10.0 } else { 0.0 };
         self.helligkeit = regler(self.helligkeit);
         self.kontrast = regler(self.kontrast);
         self.farbe = regler(self.farbe);
@@ -137,6 +142,7 @@ pub fn anwenden(bild: DynamicImage, b: &Bearbeitung) -> RgbImage {
         270 => bild.rotate270(),
         _ => bild,
     };
+    let bild = if b.winkel != 0.0 { gerade_richten(&crate::vorschau::auf_weiss(bild), b.winkel) } else { bild };
     let [x, y, w, h] = b.ausschnitt;
     let (bb, bh) = (bild.width() as f64, bild.height() as f64);
     let px = (x * bb).round().clamp(0.0, bb - 1.0) as u32;
@@ -149,6 +155,44 @@ pub fn anwenden(bild: DynamicImage, b: &Bearbeitung) -> RgbImage {
         farbe_anwenden(&mut rgb, &b.farbmatrix());
     }
     rgb
+}
+
+/// Vergrößerung beim Geraderichten, damit keine leeren Ecken entstehen (wie in `src/lib/bearbeitung.ts`)
+pub fn vergroesserung(winkel: f64, breite: f64, hoehe: f64) -> f64 {
+    let t = winkel.abs().to_radians();
+    let (c, s) = (t.cos(), t.sin());
+    (c + s * hoehe / breite).max(c + s * breite / hoehe)
+}
+
+/// Um einen kleinen Winkel drehen (im Uhrzeigersinn), gleiche Größe, ohne leere Ecken (bilinear).
+fn gerade_richten(bild: &RgbImage, winkel: f64) -> DynamicImage {
+    let (w, h) = bild.dimensions();
+    let s = vergroesserung(winkel, w as f64, h as f64);
+    let t = winkel.to_radians();
+    let (cos, sin) = (t.cos(), t.sin());
+    let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
+    let max_x = (w - 1) as f64;
+    let max_y = (h - 1) as f64;
+    let aus = RgbImage::from_fn(w, h, |x, y| {
+        let u = (x as f64 + 0.5 - cx) / s;
+        let v = (y as f64 + 0.5 - cy) / s;
+        // Rückwärts drehen: wo im Original liegt dieser Punkt?
+        let sx = (u * cos + v * sin + cx - 0.5).clamp(0.0, max_x);
+        let sy = (-u * sin + v * cos + cy - 0.5).clamp(0.0, max_y);
+        let (x0, y0) = (sx.floor() as u32, sy.floor() as u32);
+        let (x1, y1) = ((x0 + 1).min(w - 1), (y0 + 1).min(h - 1));
+        let (fx, fy) = (sx - x0 as f64, sy - y0 as f64);
+        let p = |xx: u32, yy: u32| bild.get_pixel(xx, yy).0;
+        let (a, b, c, d) = (p(x0, y0), p(x1, y0), p(x0, y1), p(x1, y1));
+        let mut px = [0u8; 3];
+        for i in 0..3 {
+            let oben = a[i] as f64 * (1.0 - fx) + b[i] as f64 * fx;
+            let unten = c[i] as f64 * (1.0 - fx) + d[i] as f64 * fx;
+            px[i] = (oben * (1.0 - fy) + unten * fy).round().clamp(0.0, 255.0) as u8;
+        }
+        image::Rgb(px)
+    });
+    DynamicImage::ImageRgb8(aus)
 }
 
 fn farbe_anwenden(rgb: &mut RgbImage, m: &Matrix) {
@@ -166,6 +210,55 @@ fn farbe_anwenden(rgb: &mut RgbImage, m: &Matrix) {
             p.0[i] = v.clamp(0, 255) as u8;
         }
     }
+}
+
+/// „Automatisch verbessern“: Helligkeit, Kontrast und Farbstärke so, dass das Foto den Tonwertbereich
+/// gut nutzt und im Mittel weder zu dunkel noch zu hell ist. Rückgabe: (helligkeit, kontrast, farbe).
+pub fn automatische_werte(bild: &DynamicImage) -> (f64, f64, f64) {
+    let rgb = bild.to_rgb8();
+    let mut zaehler = [0u64; 256];
+    let mut saettigung = 0.0;
+    let n = (rgb.width() as u64 * rgb.height() as u64).max(1);
+    for p in rgb.pixels() {
+        let [r, g, b] = p.0.map(f64::from);
+        let l = (0.2126 * r + 0.7152 * g + 0.0722 * b).round().clamp(0.0, 255.0) as usize;
+        zaehler[l] += 1;
+        let (hi, lo) = (r.max(g).max(b), r.min(g).min(b));
+        if hi > 0.0 {
+            saettigung += (hi - lo) / hi;
+        }
+    }
+    let anteil = |p: f64| {
+        let ziel = (n as f64 * p) as u64;
+        let mut summe = 0;
+        for (i, z) in zaehler.iter().enumerate() {
+            summe += z;
+            if summe > ziel {
+                return i as f64 / 255.0;
+            }
+        }
+        1.0
+    };
+    let (unten, oben) = (anteil(0.01), anteil(0.99));
+    let mittel = zaehler.iter().enumerate().map(|(i, &z)| i as f64 * z as f64).sum::<f64>() / n as f64 / 255.0;
+    // Kontrast: Tonwertbereich strecken (vorsichtig, höchstens +50)
+    let k = (0.96 / (oben - unten).max(0.05)).clamp(1.0, 1.5);
+    let kontrast = ((k - 1.0) * 100.0).round();
+    // Helligkeit: Mitte nach dem Kontrast Richtung 0,47 schieben
+    let m = k * (mittel - 0.5) + 0.5;
+    let ziel = 0.47;
+    let h = if m < ziel - 0.03 {
+        ((ziel - m) / (0.5 * (1.0 - m))).min(0.5)
+    } else if m > ziel + 0.08 {
+        ((ziel / m - 1.0) / 0.6).max(-0.4)
+    } else {
+        0.0
+    };
+    let helligkeit = (h * 100.0).round();
+    // Blasse Fotos etwas kräftiger
+    let s = saettigung / n as f64;
+    let farbe = if s < 0.15 { 15.0 } else if s < 0.3 { 8.0 } else { 0.0 };
+    (helligkeit, kontrast, farbe)
 }
 
 /// Foto in voller Größe, richtig herum (wie angezeigt), unbearbeitet.
@@ -242,7 +335,7 @@ impl Bibliothek {
         let db = self.db();
         Ok(db
             .query_row(
-                "SELECT drehung, ausschnitt_x, ausschnitt_y, ausschnitt_b, ausschnitt_h, helligkeit, kontrast, farbe, waerme
+                "SELECT drehung, ausschnitt_x, ausschnitt_y, ausschnitt_b, ausschnitt_h, helligkeit, kontrast, farbe, waerme, winkel
                  FROM foto_bearbeitung WHERE foto_id = ?1",
                 [id],
                 |r| {
@@ -253,6 +346,7 @@ impl Bibliothek {
                         kontrast: r.get(6)?,
                         farbe: r.get(7)?,
                         waerme: r.get(8)?,
+                        winkel: r.get(9)?,
                     })
                 },
             )
@@ -274,13 +368,13 @@ impl Bibliothek {
                 Some(b) => {
                     db.execute(
                         "INSERT INTO foto_bearbeitung (foto_id, drehung, ausschnitt_x, ausschnitt_y, ausschnitt_b, ausschnitt_h,
-                                                       helligkeit, kontrast, farbe, waerme, geaendert_am)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                                                       helligkeit, kontrast, farbe, waerme, geaendert_am, winkel)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
                          ON CONFLICT(foto_id) DO UPDATE SET drehung = excluded.drehung,
                              ausschnitt_x = excluded.ausschnitt_x, ausschnitt_y = excluded.ausschnitt_y,
                              ausschnitt_b = excluded.ausschnitt_b, ausschnitt_h = excluded.ausschnitt_h,
                              helligkeit = excluded.helligkeit, kontrast = excluded.kontrast, farbe = excluded.farbe,
-                             waerme = excluded.waerme, geaendert_am = excluded.geaendert_am",
+                             waerme = excluded.waerme, geaendert_am = excluded.geaendert_am, winkel = excluded.winkel",
                         params![
                             id,
                             b.drehung,
@@ -292,7 +386,8 @@ impl Bibliothek {
                             b.kontrast,
                             b.farbe,
                             b.waerme,
-                            chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
+                            chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
+                            b.winkel
                         ],
                     )?;
                 }
@@ -415,6 +510,37 @@ mod tests {
         let blass = anwenden(rot, &Bearbeitung { farbe: -100.0, ..Default::default() });
         let [r, g, b] = blass.get_pixel(0, 0).0;
         assert!(r.abs_diff(g) <= 1 && g.abs_diff(b) <= 1, "ganz ohne Farbe = grau");
+    }
+
+    #[test]
+    fn gerade_richten_ohne_leere_ecken() {
+        // 60×40, ganz grün: nach dem Geraderichten gleich groß und keine weißen Ecken
+        let bild = DynamicImage::ImageRgb8(RgbImage::from_pixel(60, 40, image::Rgb([0, 160, 0])));
+        let r = anwenden(bild, &Bearbeitung { winkel: 7.5, ..Default::default() });
+        assert_eq!(r.dimensions(), (60, 40));
+        assert!(r.pixels().all(|p| p.0[0] < 10 && p.0[1] > 150), "Ecke weiß");
+        // Senkrechte Kante wird schräg
+        let bild = DynamicImage::ImageRgb8(RgbImage::from_fn(100, 100, |x, _| if x < 50 { image::Rgb([0, 0, 0]) } else { image::Rgb([255, 255, 255]) }));
+        let r = anwenden(bild, &Bearbeitung { winkel: 5.0, ..Default::default() });
+        let kante = |y: u32| (0..100).find(|&x| r.get_pixel(x, y).0[0] > 128).unwrap();
+        assert!(kante(10).abs_diff(kante(90)) >= 4, "{} {}", kante(10), kante(90));
+        assert!(vergroesserung(0.0, 3.0, 2.0) == 1.0 && vergroesserung(10.0, 3.0, 2.0) > 1.2);
+        assert_eq!(Bearbeitung { winkel: 33.0, ..Default::default() }.geprueft().unwrap().winkel, 10.0);
+    }
+
+    #[test]
+    fn automatisch_verbessern() {
+        // Dunkles, flaues, blasses Bild → heller, mehr Kontrast, etwas mehr Farbe
+        let dunkel = DynamicImage::ImageRgb8(RgbImage::from_fn(50, 50, |x, _| {
+            let v = 30 + (x as u8);
+            image::Rgb([v + 4, v, v])
+        }));
+        let (h, k, f) = automatische_werte(&dunkel);
+        assert!(h > 10.0 && k > 10.0 && f > 0.0, "{h} {k} {f}");
+        // Ein gutes Bild bleibt (fast) wie es ist
+        let gut = DynamicImage::ImageRgb8(RgbImage::from_fn(256, 4, |x, _| image::Rgb([x as u8, x as u8, (x / 2) as u8])));
+        let (h, k, f) = automatische_werte(&gut);
+        assert!(h.abs() <= 5.0 && k <= 5.0 && f == 0.0, "{h} {k} {f}");
     }
 
     #[test]

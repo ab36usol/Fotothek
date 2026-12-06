@@ -11,9 +11,11 @@ export interface Bearbeitung {
   kontrast: number;
   farbe: number;
   waerme: number;
+  /** Gerade richten: kleine Drehung in Grad (−10 bis 10, im Uhrzeigersinn positiv) */
+  winkel: number;
 }
 
-export const ORIGINAL: Bearbeitung = { drehung: 0, ausschnitt: [0, 0, 1, 1], helligkeit: 0, kontrast: 0, farbe: 0, waerme: 0 };
+export const ORIGINAL: Bearbeitung = { drehung: 0, ausschnitt: [0, 0, 1, 1], helligkeit: 0, kontrast: 0, farbe: 0, waerme: 0, winkel: 0 };
 
 export function kopie(b: Bearbeitung): Bearbeitung {
   return { ...b, ausschnitt: [...b.ausschnitt] as Bearbeitung["ausschnitt"] };
@@ -26,8 +28,17 @@ export function gleich(a: Bearbeitung, b: Bearbeitung): boolean {
     a.helligkeit === b.helligkeit &&
     a.kontrast === b.kontrast &&
     a.farbe === b.farbe &&
-    a.waerme === b.waerme
+    a.waerme === b.waerme &&
+    a.winkel === b.winkel
   );
+}
+
+/** Vergrößerung beim Geraderichten, damit keine leeren Ecken entstehen – wie `vergroesserung` im Programmkern */
+export function vergroesserung(winkel: number, breite: number, hoehe: number): number {
+  if (winkel === 0 || !breite || !hoehe) return 1;
+  const t = (Math.abs(winkel) * Math.PI) / 180;
+  const [c, s] = [Math.cos(t), Math.sin(t)];
+  return Math.max(c + (s * hoehe) / breite, c + (s * breite) / hoehe);
 }
 
 type Matrix = number[][]; // 3 × 4

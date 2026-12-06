@@ -201,6 +201,22 @@ Testdateien des Nutzers: `D:\Bilder	est_HEIC_datein`.
 - [x] E2 Bearbeiten: Drehen und Zuschneiden ohne Originalverlust (nur Angaben in der Datenbank, Anzeige und Vorschau daraus berechnet), Original jederzeit wiederherstellbar.
 - [x] E3 Helligkeit, Kontrast, Farbstärke und Wärme (ebenfalls ohne Originalverlust).
 
+## Etappe F – Erinnern und Verschönern (Wunsch des Nutzers, 6.12.2026)
+Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren unscharfer oder ähnlicher Fotos.
+- [x] F1 Beschreibung zu jedem Foto (Details, Großansicht, Diashow), durchsuchbar, mit Rückgängig (Migration 11).
+- [x] F2 „Heute vor X Jahren“ oben in „Alle Fotos“: je Jahr Bilder, Klick zeigt den Tag, Diashow, „Heute ausblenden“.
+- [x] F3 Jahresrückblick im Kalender: Diashow mit allen Herz-Fotos und je Tag einem Foto (höchstens 80).
+- [x] F4 Sicherungs-Erinnerung beim Start (nie gesichert oder älter als 90 Tage, ab 20 Fotos, höchstens alle 14 Tage).
+- [x] F5 Bearbeiten: „Automatisch verbessern“ (Helligkeit, Kontrast, Farbstärke aus der Helligkeitsverteilung) und „Gerade richten“ (±10°, ohne leere Ecken, Hilfslinien).
+- [x] F6 Diashow mit Musik: eigenes Lied vom Computer (MP3, M4A, WAV …), läuft in Schleife, an/aus.
+
+## Etappe G – Weitergeben und Unterwegs (geplant)
+- [ ] G1 Fotos weitergeben: verkleinerte Kopien in einen Ordner (mit Bearbeitung, wahlweise ohne Ort).
+- [ ] G2 Drucken.
+- [ ] G3 Reisen erkennen und als Album vorschlagen.
+- [ ] G4 Reiseweg auf der Karte.
+- [ ] G5 Speicherkarte/Handy erkennen und Fotos übernehmen anbieten.
+
 ## Später (nur vorbereitet)
-„Heute vor X Jahren“, ähnliche Fotos.
+Ähnliche Fotos.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

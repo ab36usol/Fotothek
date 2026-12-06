@@ -95,11 +95,27 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 - Bewegen Sie die Maus oder tippen Sie auf den Bildschirm, dann erscheinen die Knöpfe: **Zurück**, **Anhalten**/**Fortsetzen**, **Weiter**, das **Tempo** (alle 3, 5, 8, 12 oder 20 Sekunden), **Zufällige Reihenfolge** und **Diashow beenden**.
 - Tasten: **Leertaste** hält an, **Pfeiltasten** blättern, **Esc** beendet. Auf dem Touch-Bildschirm blättern Sie durch Wischen.
 - Am Ende beginnt die Diashow von vorne.
+- **Musik:** Klicken Sie während der Diashow auf **Musik wählen** und wählen Sie ein Lied von Ihrem Computer (zum Beispiel eine MP3-Datei). Es läuft dann bei jeder Diashow, immer wieder von vorne. Mit **Musik an** / **Musik aus** schalten Sie es ein und aus, mit **Andere Musik** wählen Sie ein anderes Lied. Das Lied bleibt, wo es ist – die Fotothek spielt es nur ab.
+- Hat ein Foto eine **Beschreibung**, steht sie unten im Bild.
+
+### Heute vor … Jahren
+Gibt es Fotos, die genau heute vor einem oder mehreren Jahren aufgenommen wurden, zeigt **Alle Fotos** sie oben an – zum Beispiel „5 Jahre · 2021“ mit ein paar Bildern.
+- Ein Klick auf die Bilder zeigt alle Fotos dieses Tages.
+- **Diashow** spielt die Fotos dieses Tages ab.
+- **Heute ausblenden** blendet die Erinnerung bis morgen aus.
+
+### Beschreibung zu einem Foto
+Schreiben Sie dazu, was auf dem Foto zu sehen ist, zum Beispiel „Omas 80. Geburtstag im Garten“.
+- Öffnen Sie das Foto groß und klicken Sie auf **Details**. Ganz oben steht das Feld **Beschreibung**.
+- Schreiben Sie den Text und klicken Sie auf **Beschreibung speichern**. Gleich danach gibt es **Rückgängig**.
+- Die Beschreibung steht danach unter dem Foto in der großen Ansicht und in der Diashow. Und die **Suche** findet das Foto über jedes Wort darin.
 
 ### Foto bearbeiten: drehen, zuschneiden, Licht und Farbe
 Das **Original bleibt dabei immer erhalten**. Die Fotothek merkt sich nur, was Sie geändert haben, und zeigt das Foto so an – in der Übersicht, groß und in der Diashow.
 - Öffnen Sie das Foto groß und klicken Sie oben auf **Bearbeiten**.
 - **Drehen:** **Nach links drehen** oder **Nach rechts drehen** (jeweils um eine Vierteldrehung).
+- **Gerade richten:** Ist der Horizont schief, schieben Sie den Regler **Gerade richten**, bis er gerade ist. Dabei erscheinen Hilfslinien. Das Foto wird dabei ein wenig vergrößert, damit keine leeren Ecken entstehen.
+- **Automatisch verbessern:** Ein Klick stellt Helligkeit, Kontrast und Farbstärke passend ein. Danach können Sie mit den Reglern nachbessern.
 - **Zuschneiden:** Klicken Sie auf **Zuschneiden**. Ziehen Sie an den weißen Ecken oder verschieben Sie den Rahmen. Unter **Seitenverhältnis** wählen Sie zum Beispiel **Quadrat** oder **4 : 3**. Mit **Zuschneiden fertig** sehen Sie das Ergebnis, **Ganzes Foto** nimmt den Ausschnitt wieder weg.
 - **Licht und Farbe:** Mit den Schiebereglern **Helligkeit**, **Kontrast**, **Farbstärke** und **Wärme** (mehr Gelb/Rot oder mehr Blau). Ein Doppelklick auf einen Regler stellt ihn zurück auf 0.
 - **Original ansehen** zeigt zum Vergleich kurz das unveränderte Foto.
@@ -135,6 +151,8 @@ Links unter **Kalender** finden Sie Ihre Fotos nach Datum – wie in einem Wandk
    Mit den Knöpfen oben blättern Sie zum vorigen oder nächsten Monat mit Fotos (leere Monate werden übersprungen). Mit dem Finger: nach links oder rechts wischen.
 3. Ein Klick auf einen **Tag** zeigt alle Fotos dieses Tages, vom Morgen bis zum Abend. Mit den Knöpfen oben springen Sie zum vorigen oder nächsten Tag mit Fotos.
    Auch in der großen Ansicht geht es nahtlos weiter: Beim letzten Foto eines Tages führt **Nächstes** direkt zum ersten Foto des nächsten Tages mit Fotos (beim ersten Foto führt **Vorheriges** zum vorigen Tag). Das neue Datum wird kurz eingeblendet.
+
+**Jahresrückblick:** Neben jedem Jahr steht der Knopf **Jahresrückblick**. Er zeigt die schönsten Fotos des Jahres als Diashow: alle mit Herz und von jedem Tag eines.
 
 **Zurück** geht es mit dem Knopf links oben oder mit der Taste **Esc**. Auf dem Kalenderblatt wandern Sie mit den **Pfeiltasten** von Tag zu Tag, **Enter** öffnet den Tag, **Bild ↑ / Bild ↓** blättert den Monat.
 
@@ -278,7 +296,7 @@ Auf dem USB-Stick liegt danach der Ordner **Fotothek-Sicherung** mit allen Fotos
 
 In der Sicherung wird nie etwas gelöscht. Auch Fotos, die Sie in der Fotothek gelöscht haben, bleiben dort erhalten.
 
-**Tipp:** Sichern Sie regelmäßig, zum Beispiel einmal im Monat oder nach jedem Urlaub.
+**Tipp:** Sichern Sie regelmäßig, zum Beispiel einmal im Monat oder nach jedem Urlaub. Haben Sie noch nie oder seit über drei Monaten nicht gesichert, erinnert die Fotothek Sie beim Start freundlich daran (höchstens alle zwei Wochen). **Jetzt sichern** führt direkt zu den Einstellungen.
 
 ## 12. Speicherort ändern und Sicherung zurückholen
 

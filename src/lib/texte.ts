@@ -763,6 +763,13 @@ export const T = {
     waerme: "Wärme",
     wert: (v: number) => (v > 0 ? `+${v}` : `${v}`),
     reglerZurueck: "Licht und Farbe zurücksetzen",
+    automatisch: "Automatisch verbessern",
+    automatischLaeuft: "Wird verbessert …",
+    automatischHinweis: "Stellt Helligkeit, Kontrast und Farbstärke passend ein. Danach können Sie mit den Reglern nachbessern.",
+    schonGut: "Dieses Foto sieht schon gut aus – es wurde nichts verändert.",
+    geradeRichten: "Gerade richten",
+    geradeHinweis: "Schieben, bis der Horizont gerade ist. Die Linien helfen dabei.",
+    grad: (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}°`,
     verwerfenFrage: "Änderungen verwerfen?",
     verwerfenText: "Sie haben das Foto bearbeitet, aber noch nicht gespeichert. Wenn Sie jetzt schließen, gehen diese Änderungen verloren.",
     verwerfen: "Verwerfen",
@@ -787,6 +794,43 @@ export const T = {
     zufallAus: "Der Reihe nach",
     beenden: "Diashow beenden",
     position: (nr: number, gesamt: number) => `${nr.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+    musikWaehlen: "Musik wählen",
+    musikWaehlenHinweis: "Ein Lied von Ihrem Computer (MP3, M4A, WAV …) spielt während der Diashow",
+    musikAn: "Musik an",
+    musikAus: "Musik aus",
+    musikWechseln: "Andere Musik",
+    musikDateien: "Musik",
+    musikFehler: "Diese Musik konnte nicht abgespielt werden. Vielleicht ist die Datei beschädigt oder in einem anderen Format.",
+  },
+
+  beschreibung: {
+    titel: "Beschreibung",
+    platzhalter: "Was ist auf dem Foto? Zum Beispiel: Omas 80. Geburtstag im Garten",
+    hinweis: "Ihre Beschreibung wird auch bei der Suche gefunden.",
+    speichern: "Beschreibung speichern",
+    verwerfen: "Verwerfen",
+    gespeichert: "Die Beschreibung wurde gespeichert.",
+    entfernt: "Die Beschreibung wurde entfernt.",
+  },
+
+  erinnerungen: {
+    titel: "Heute vor … Jahren",
+    vorJahren: (n: number) => (n === 1 ? "Heute vor 1 Jahr" : `Heute vor ${n} Jahren`),
+    tagBeschriftung: (n: number, jahr: number, fotos: number) =>
+      `${n === 1 ? "Vor 1 Jahr" : `Vor ${n} Jahren`} (${jahr}): ${fotoAnzahl(fotos)} – ansehen`,
+    alleAnsehen: "Diashow",
+    alleAnsehenHinweis: "Alle Fotos von diesem Tag als Diashow zeigen",
+    ausblenden: "Heute ausblenden",
+    mehr: (n: number) => `+${n.toLocaleString("de-DE")}`,
+    jahresrueckblick: "Jahresrückblick",
+    jahresrueckblickHinweis: (jahr: number) => `Die schönsten Fotos aus ${jahr} als Diashow: alle mit Herz und von jedem Tag eines`,
+    rueckblickLeer: "In diesem Jahr gibt es keine Fotos.",
+  },
+
+  sicherungErinnerung: {
+    nie: "Ihre Fotos wurden noch nie gesichert. Eine Sicherung auf einer USB-Festplatte schützt sie, falls der Computer kaputtgeht.",
+    langeHer: (tage: number) => `Ihre letzte Sicherung ist ${tage.toLocaleString("de-DE")} Tage her. Sichern Sie Ihre Fotos am besten wieder einmal.`,
+    jetzt: "Jetzt sichern",
   },
 
   vonHand: {
