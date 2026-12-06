@@ -12,13 +12,14 @@ Die Fotothek ordnet Ihre Fotos in Alben. Sie ist einfach zu bedienen, arbeitet g
 6. [Lieblingsfotos mit Herz](#6-lieblingsfotos-mit-herz)
 7. [Schlagwörter](#7-schlagwörter)
 8. [Suchen, Filtern, Sortieren](#8-suchen-filtern-sortieren)
-9. [Löschen und Papierkorb](#9-löschen-und-papierkorb)
-10. [Einstellungen: Schrift und Farben](#10-einstellungen-schrift-und-farben)
-11. [Sicherung auf USB-Stick oder Festplatte](#11-sicherung-auf-usb-stick-oder-festplatte)
-12. [Speicherort ändern und Sicherung zurückholen](#12-speicherort-ändern-und-sicherung-zurückholen)
-13. [Die Fotothek entfernen](#13-die-fotothek-entfernen)
-14. [Tastatur](#14-tastatur)
-15. [Wenn etwas nicht klappt](#15-wenn-etwas-nicht-klappt)
+9. [Fotos weitergeben und drucken](#9-fotos-weitergeben-und-drucken)
+10. [Löschen und Papierkorb](#10-löschen-und-papierkorb)
+11. [Einstellungen: Schrift und Farben](#11-einstellungen-schrift-und-farben)
+12. [Sicherung auf USB-Stick oder Festplatte](#12-sicherung-auf-usb-stick-oder-festplatte)
+13. [Speicherort ändern und Sicherung zurückholen](#13-speicherort-ändern-und-sicherung-zurückholen)
+14. [Die Fotothek entfernen](#14-die-fotothek-entfernen)
+15. [Tastatur](#15-tastatur)
+16. [Wenn etwas nicht klappt](#16-wenn-etwas-nicht-klappt)
 
 ---
 
@@ -65,6 +66,10 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 - Fotos, die schon in der Fotothek sind, werden nicht doppelt aufgenommen. Sie sehen dann zum Beispiel: „3 Fotos waren schon vorhanden.“
 - Die Fotothek öffnet Fotos im Format JPG, PNG, WebP und GIF, außerdem Fotos vom iPhone (HEIC). Für iPhone-Fotos braucht Windows zwei kostenlose Erweiterungen aus dem Microsoft Store: „HEIF-Bilderweiterungen“ und „HEVC-Videoerweiterungen“. Fehlen sie, weist die Fotothek darauf hin.
 - Liegen die Fotos auf derselben Festplatte, braucht die Fotothek dafür keinen zusätzlichen Platz.
+
+**Speicherkarte oder Kamera einstecken**
+
+Stecken Sie die Speicherkarte Ihrer Kamera (oder einen USB-Stick mit einem Ordner „DCIM“) in den Computer, während die Fotothek offen ist. Nach ein paar Sekunden erscheint der Hinweis „Speicherkarte … wurde erkannt: 230 Fotos“. Ein Klick auf **Fotos übernehmen** holt sie in die Fotothek. Fotos, die schon da sind, werden nicht doppelt gespeichert. Auf der Karte wird nichts verändert oder gelöscht. Handys, die am Kabel nicht als Laufwerk erscheinen, erkennt die Fotothek nicht; ziehen Sie deren Fotos wie gewohnt ins Fenster.
 
 ## 4. Fotos ansehen
 
@@ -205,6 +210,16 @@ Ein Foto kann in beliebig vielen Alben sein, ohne doppelt Platz zu brauchen.
 - **Aus dem Album entfernen** nimmt ein Foto nur aus dem Album. Es bleibt unter **Alle Fotos** erhalten.
 - **Album löschen** löscht nur das Album, nie die Fotos darin.
 
+### Reisen als Album vorschlagen
+Oben unter **Alben** stehen manchmal **Vorschläge: Ihre Reisen**. Die Fotothek findet dafür Tage, an denen Sie weit weg von zu Hause fotografiert haben (das geht nur mit Fotos, die einen Aufnahmeort haben), zum Beispiel „Toskana, Juli 2024 – 230 Fotos“.
+- **Als Album anlegen:** Der Name ist schon eingetragen, Sie können ihn ändern. Alle Fotos dieser Tage kommen in das neue Album.
+- **Reiseweg:** zeigt den Weg der Reise auf der Karte.
+- **Nicht vorschlagen:** Der Vorschlag verschwindet für immer.
+- Die Fotothek legt nie von selbst ein Album an. Gibt es schon ein Album mit diesen Fotos, wird die Reise nicht mehr vorgeschlagen.
+
+### Reiseweg auf der Karte
+In einem Album und bei den Fotos eines Kalendertags gibt es oben den Knopf **Reiseweg**. Die Karte zeigt dann eine Linie von Ort zu Ort, in der Reihenfolge, in der die Fotos aufgenommen wurden, mit den Schildern **Anfang** und **Ende**. **Weg ausblenden** nimmt die Linie wieder weg.
+
 ## 6. Lieblingsfotos mit Herz
 
 Klicken Sie auf das **Herz** an einem Foto, in der Übersicht oder in der großen Ansicht. Alle Herz-Fotos finden Sie links unter **Favoriten**. Ein zweiter Klick nimmt das Herz wieder weg.
@@ -254,7 +269,21 @@ Jedes Schlagwort gibt es nur einmal. Wenn Sie ein Ober-Schlagwort löschen, blei
 
 ![Suche nach „Meer“: passende Schlagwörter und Fotos](docs/bilder/07-suche.png)
 
-## 9. Löschen und Papierkorb
+## 9. Fotos weitergeben und drucken
+
+### Fotos weitergeben (z. B. per E-Mail)
+- Wählen Sie Fotos aus (**Auswählen**, Fotos anklicken) und klicken Sie auf **Weitergeben**. Bei einem groß geöffneten Foto steht der Knopf unten.
+- Wählen Sie die Größe: **Klein** (gut für E-Mail), **Mittel** oder **Volle Größe**.
+- **Aufnahmeort mitgeben:** Ohne Haken kann niemand sehen, wo die Fotos aufgenommen wurden. Das Aufnahmedatum ist immer dabei.
+- Klicken Sie auf **Ordner wählen und speichern** und wählen Sie zum Beispiel den Desktop. Dort entsteht ein neuer Ordner „Fotos zum Weitergeben“ mit dem heutigen Datum. **Ordner öffnen** zeigt ihn.
+- Ihre Bearbeitungen (gedreht, zugeschnitten, heller …) sind in den Kopien enthalten. Die Fotos in der Fotothek bleiben unverändert.
+
+### Fotos drucken
+- Fotos auswählen und auf **Drucken** klicken (bei einem groß geöffneten Foto unten).
+- Wählen Sie, wie viele Fotos auf eine Seite sollen: **1**, **2**, **4** oder eine **Übersicht** mit 12 kleinen Fotos. Auf Wunsch stehen Datum und Beschreibung darunter.
+- Mit **Drucken** öffnet sich das Drucken-Fenster von Windows. Dort wählen Sie den Drucker. Mit „Microsoft Print to PDF“ entsteht stattdessen eine PDF-Datei.
+
+## 10. Löschen und Papierkorb
 
 1. Öffnen Sie ein Foto und klicken Sie auf **In den Papierkorb**. Für mehrere Fotos: **Auswählen**, Fotos anklicken, **In den Papierkorb**.
 2. Die Fotothek fragt noch einmal nach. Nach dem Löschen können Sie es einige Sekunden lang mit **Rückgängig** ungeschehen machen.
@@ -267,7 +296,7 @@ Im **Papierkorb** (links unten) können Sie:
 
 Ihre Originale, zum Beispiel auf dem USB-Stick oder im Bilder-Ordner, werden dabei **nie** gelöscht.
 
-## 10. Einstellungen: Schrift und Farben
+## 11. Einstellungen: Schrift und Farben
 
 Klicken Sie links unten auf **Einstellungen**.
 
@@ -279,7 +308,7 @@ Klicken Sie links unten auf **Einstellungen**.
 
 ![Einstellungen: Schriftgröße und Farben](docs/bilder/09-einstellungen.png)
 
-## 11. Sicherung auf USB-Stick oder Festplatte
+## 12. Sicherung auf USB-Stick oder Festplatte
 
 Eine Sicherung schützt Ihre Fotos, falls der Computer einmal kaputtgeht.
 
@@ -298,7 +327,7 @@ In der Sicherung wird nie etwas gelöscht. Auch Fotos, die Sie in der Fotothek g
 
 **Tipp:** Sichern Sie regelmäßig, zum Beispiel einmal im Monat oder nach jedem Urlaub. Haben Sie noch nie oder seit über drei Monaten nicht gesichert, erinnert die Fotothek Sie beim Start freundlich daran (höchstens alle zwei Wochen). **Jetzt sichern** führt direkt zu den Einstellungen.
 
-## 12. Speicherort ändern und Sicherung zurückholen
+## 13. Speicherort ändern und Sicherung zurückholen
 
 Unter **Einstellungen → Speicherort der Fotos** sehen Sie, wo Ihre Fotothek liegt.
 
@@ -319,7 +348,7 @@ Der bisherige Ordner bleibt zur Sicherheit unverändert erhalten.
 
 Jetzt sehen Sie Ihre Fotos wieder. Damit sie nicht auf dem USB-Stick bleiben, holen Sie sie danach auf den Computer: **Anderen Ort wählen**, einen leeren Ordner auf dem Computer wählen, **Umziehen**.
 
-## 13. Die Fotothek entfernen
+## 14. Die Fotothek entfernen
 
 1. Öffnen Sie die Windows-Einstellungen (Windows-Taste, dann **Einstellungen**) und dort **Apps** (Windows 11: **Apps → Installierte Apps**, Windows 10: **Apps → Apps & Features**).
 2. Suchen Sie **Fotothek** und klicken Sie auf **Deinstallieren**.
@@ -327,7 +356,7 @@ Jetzt sehen Sie Ihre Fotos wieder. Damit sie nicht auf dem USB-Stick bleiben, ho
 
 **Ihre Fotos bleiben in jedem Fall erhalten**, ebenso der Ordner **Bilder\Fotothek**. Wenn Sie die Fotothek später wieder installieren, ist alles noch da.
 
-## 14. Tastatur
+## 15. Tastatur
 
 Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 
@@ -347,7 +376,7 @@ Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 | **Strg + F** | Suchen |
 | **Strg + A** | alle auswählen (beim Auswählen) |
 
-## 15. Wenn etwas nicht klappt
+## 16. Wenn etwas nicht klappt
 
 - **„Dieses Bild konnte nicht geöffnet werden.“**: Die Datei ist vermutlich beschädigt. Versuchen Sie, das Foto noch einmal vom Original hinzuzufügen.
 - **Fotos vom iPhone werden übersprungen:** Windows fehlen die Erweiterungen für dieses Format. Öffnen Sie den **Microsoft Store**, suchen Sie nach **HEIF-Bilderweiterungen** und **HEVC-Videoerweiterungen** und installieren Sie beide. Danach fügen Sie die Fotos noch einmal hinzu. Alternativ können Sie am iPhone unter **Einstellungen → Kamera → Formate** die Einstellung **Maximale Kompatibilität** wählen. Dann speichert es Fotos als JPG.

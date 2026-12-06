@@ -20,6 +20,7 @@ pub mod protokoll;
 pub mod schlagwoerter;
 pub mod sicherung;
 pub mod sortierung;
+pub mod speicherkarte;
 pub mod suche;
 pub mod umzug;
 pub mod vorschau;
@@ -679,6 +680,15 @@ fn reiseweg(zustand: State<'_, Zustand>, fotos: Vec<i64>) -> Result<Vec<reisen::
     zustand.kern()?.bib.reiseweg(&fotos)
 }
 
+/// Auf Speicherkarten achten (ruft die Oberfläche auf, sobald sie auf die Meldungen hört)
+#[tauri::command]
+fn speicherkarten_beobachten(app: AppHandle) {
+    speicherkarte::beobachten(move |k| {
+        protokoll::schreiben(&format!("Speicherkarte {} mit {} Fotos erkannt", k.laufwerk, k.fotos));
+        let _ = app.emit("speicherkarte", k);
+    });
+}
+
 /// Einen Ordner im Windows-Explorer zeigen (nur vorhandene Ordner)
 #[tauri::command]
 fn ordner_zeigen(pfad: String) -> Result<(), Fehler> {
@@ -996,6 +1006,7 @@ pub fn run() {
             reisen,
             reise_ablehnen,
             reiseweg,
+            speicherkarten_beobachten,
             datum_setzen,
             datum_zuruecksetzen,
             daten_wiederherstellen,

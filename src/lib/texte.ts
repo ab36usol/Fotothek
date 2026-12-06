@@ -852,6 +852,12 @@ export const T = {
     wegAusblenden: "Weg ausblenden",
   },
 
+  speicherkarte: {
+    gefunden: (name: string | null, laufwerk: string, n: number) =>
+      `${name ? `Speicherkarte „${name}“` : "Eine Speicherkarte"} (Laufwerk ${laufwerk}) wurde erkannt: ${n === 1 ? "1 Foto" : `${n.toLocaleString("de-DE")} Fotos`}. Fotos, die schon in der Fotothek sind, werden nicht doppelt gespeichert. Auf der Karte wird nichts verändert.`,
+    uebernehmen: "Fotos übernehmen",
+  },
+
   drucken: {
     knopf: "Drucken",
     titel: (n: number) => (n === 1 ? "Foto drucken" : `${n.toLocaleString("de-DE")} Fotos drucken`),

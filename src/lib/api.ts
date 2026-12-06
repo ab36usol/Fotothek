@@ -460,6 +460,13 @@ export interface WegPunkt {
   zeit: string;
 }
 
+export interface Speicherkarte {
+  laufwerk: string;
+  name: string | null;
+  ordner: string;
+  fotos: number;
+}
+
 export interface UmzugErgebnis {
   ordner: string;
   fotos: number;
@@ -499,6 +506,7 @@ export const api = {
   ordnerZeigen: (pfad: string) => invoke<void>("ordner_zeigen", { pfad }),
   reisen: () => invoke<Reise[]>("reisen"),
   reiseAblehnen: (schluessel: string) => invoke<void>("reise_ablehnen", { schluessel }),
+  speicherkartenBeobachten: () => invoke<void>("speicherkarten_beobachten"),
   reiseweg: (fotos: number[]) => invoke<WegPunkt[]>("reiseweg", { fotos }),
   musikSetzen: (pfad: string | null) => invoke<string | null>("musik_setzen", { pfad }),
   datumSetzen: (fotos: number[], datum: string, uhrzeit: string | null) =>
@@ -574,6 +582,8 @@ export const ereignisse = {
     listen<SicherungFortschritt>("sicherung-fortschritt", (e) => f(e.payload)),
   umzugFortschritt: (f: (p: SicherungFortschritt) => void): Promise<UnlistenFn> =>
     listen<SicherungFortschritt>("umzug-fortschritt", (e) => f(e.payload)),
+  speicherkarte: (f: (k: Speicherkarte) => void): Promise<UnlistenFn> =>
+    listen<Speicherkarte>("speicherkarte", (e) => f(e.payload)),
   weitergabeFortschritt: (f: (p: SicherungFortschritt) => void): Promise<UnlistenFn> =>
     listen<SicherungFortschritt>("weitergabe-fortschritt", (e) => f(e.payload)),
 };

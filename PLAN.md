@@ -210,12 +210,12 @@ Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren
 - [x] F5 Bearbeiten: „Automatisch verbessern“ (Helligkeit, Kontrast, Farbstärke aus der Helligkeitsverteilung) und „Gerade richten“ (±10°, ohne leere Ecken, Hilfslinien).
 - [x] F6 Diashow mit Musik: eigenes Lied vom Computer (MP3, M4A, WAV …), läuft in Schleife, an/aus.
 
-## Etappe G – Weitergeben und Unterwegs (geplant)
+## Etappe G – Weitergeben und Unterwegs (Wunsch des Nutzers, 6.12.2026)
 - [x] G1 Fotos weitergeben: Kopien in einen neuen Ordner (mit Bearbeitung, klein/mittel/volle Größe, Ort nur auf Wunsch, nur Datum als Kameradaten), „Ordner öffnen“.
 - [x] G2 Drucken: 1, 2 oder 4 Fotos je Seite oder Übersicht (12), wahlweise mit Datum und Beschreibung, über das Drucken-Fenster von Windows.
 - [x] G3 Reisen erkennen (Tage weit weg von zu Hause, Name aus Ort/Region/Land und Monat) und oben in „Alben“ vorschlagen: als Album anlegen, Reiseweg, nicht vorschlagen. Nichts wird von selbst angelegt.
 - [x] G4 Reiseweg auf der Karte (aus einer Reise, einem Album oder einem Tag): Linie in zeitlicher Folge, Anfang und Ende.
-- [ ] G5 Speicherkarte/Handy erkennen und Fotos übernehmen anbieten.
+- [x] G5 Speicherkarte erkennen (Laufwerk mit „DCIM“, beim Start und beim Einstecken) und „Fotos übernehmen“ anbieten; nur lesen.
 
 ## Später (nur vorbereitet)
 Ähnliche Fotos.

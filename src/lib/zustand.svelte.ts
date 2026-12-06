@@ -423,6 +423,12 @@ class Zustand {
       await ereignisse.sicherungFortschritt((p) => {
         if (this.sicherung !== null) this.sicherung = p;
       });
+      await ereignisse.speicherkarte((k) =>
+        this.melden([T.speicherkarte.gefunden(k.name, k.laufwerk, k.fotos)], "info", 0, {
+          text: T.speicherkarte.uebernehmen,
+          ausfuehren: () => this.fotosHinzufuegen([k.ordner], true),
+        }),
+      );
       await ereignisse.umzugFortschritt((p) => {
         if (this.speicherort?.art === "laeuft") this.speicherort = { art: "laeuft", ...p };
       });
@@ -439,6 +445,7 @@ class Zustand {
       ]);
       await this.abfrageLaden(); // falls „Alle Fotos“ anders sortiert ist
       this.geladen = true;
+      api.speicherkartenBeobachten().catch((e) => console.error(e));
       setTimeout(() => this.sicherungErinnern(), 4000);
     } catch (e) {
       console.error(e);
@@ -1839,8 +1846,10 @@ class Zustand {
 
   // ---------------------------------------------------------------- Hinzufügen
 
-  async fotosHinzufuegen(pfade: string[]) {
+  /** `ohneOrdnerFrage`: z. B. Speicherkarte – ihre Ordner („100CANON“) sollen keine Alben werden */
+  async fotosHinzufuegen(pfade: string[], ohneOrdnerFrage = false) {
     if (pfade.length === 0 || this.speicherort !== null) return;
+    if (ohneOrdnerFrage && this.hinzufuegen !== null) return; // läuft schon
     if (this.sicherung !== null) {
       this.melden([T.sicherung.bitteWarten], "info", 5000);
       return;
@@ -1850,7 +1859,7 @@ class Zustand {
     // Ganze Ordner (außerhalb eines Albums): fragen, ob sie gleich in ein Album sollen
     let plan: OrdnerAlben | null = null;
     let ordnerAnzahl = 0;
-    if (album === null) {
+    if (album === null && !ohneOrdnerFrage) {
       if (this.hinzufuegen !== null) return; // läuft schon
       this.hinzufuegen = { phase: "suchen", erledigt: 0, gesamt: 0 };
       let ordner: OrdnerInfo[] = [];
