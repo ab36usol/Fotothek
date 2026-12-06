@@ -125,6 +125,32 @@ export interface Filter {
   alben_ohne: number[];
 }
 
+/** Ein Foto auf der Karte */
+export interface KartenFoto {
+  id: number;
+  /** Breite, Länge */
+  b: number;
+  l: number;
+  /** Nummer des Ortes im Ortsverzeichnis */
+  ort: number | null;
+  /** z. B. „IT.16“ */
+  region: string | null;
+  /** z. B. „IT“ */
+  land: string | null;
+  zeit: string;
+  v: 0 | 1 | 2;
+  fav: boolean;
+}
+
+export interface KartenDaten {
+  fotos: KartenFoto[];
+  orte: Record<string, { name: string; b: number; l: number }>;
+  regionen: Record<string, string>;
+  laender: Record<string, string>;
+  /** Fotos ohne Ortsangabe */
+  ohne_ort: number;
+}
+
 /** Ein Tag mit Fotos (Kalender) */
 export interface KalenderTag {
   /** „JJJJ-MM-TT“ */
@@ -150,6 +176,8 @@ export interface Abfrage extends Filter {
   schlagwort: number | null;
   /** Nur Fotos von diesem Aufnahmetag („JJJJ-MM-TT“) */
   tag: string | null;
+  /** Nur diese Fotos (Fotos an einem Ort der Karte) */
+  nur?: number[] | null;
   sortiert_nach: Sortierung;
   umgekehrt: boolean;
 }
@@ -391,6 +419,7 @@ export const api = {
   favoritSetzen: (fotos: number[], an: boolean) => invoke<number>("favorit_setzen", { fotos, an }),
   fotosAbfragen: (abfrage: Abfrage) => invoke<FotoKurz[]>("fotos_abfragen", { abfrage }),
   kalender: () => invoke<KalenderTag[]>("kalender"),
+  karte: () => invoke<KartenDaten>("karte"),
   filterAuswahl: () => invoke<FilterAuswahl>("filter_auswahl"),
   alleSortierung: () => invoke<AlleSortierung>("alle_sortierung"),
   alleSortierungSetzen: (sortierung: AlleSortierung) => invoke<void>("alle_sortierung_setzen", { sortierung }),

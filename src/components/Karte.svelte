@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Weltkarte: Übersichtskarte ganz ohne Internet (Daten liegen im Programm).
+  // Weltkarte: Übersichtskarte ganz ohne Internet (Daten liegen im Programm), darauf die Fotos als Bündel:
+  // weit weg je Land, näher je Region, dann je Ort, ganz nah einzeln. Klick auf ein Bündel zeigt seine Fotos.
   // Vergrößern mit Mausrad, zwei Fingern, Doppelklick, Tasten + / − oder den Knöpfen; verschieben durch Ziehen oder Pfeiltasten.
   import { onDestroy, onMount } from "svelte";
   import * as maplibregl from "maplibre-gl";
@@ -9,12 +10,16 @@
   import ZoomOut from "@lucide/svelte/icons/zoom-out";
   import Earth from "@lucide/svelte/icons/earth";
   import MapOff from "@lucide/svelte/icons/map-minus";
+  import MapPinOff from "@lucide/svelte/icons/map-pin-off";
   import { kartenstil, dunkelAktiv } from "../lib/kartenstil";
+  import { buendeln, ebeneFuerZoom, teile, wegVon, type Buendel, type Ebene, type OrtStufe } from "../lib/kartengruppen";
+  import { vorschauAdresse, type KartenDaten } from "../lib/api";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
   maplibregl.setWorkerUrl(new URL(arbeiterAdresse, location.href).href);
 
+  let bereich: HTMLDivElement | undefined = $state();
   let behaelter: HTMLDivElement | undefined = $state();
   let karte: maplibregl.Map | null = null;
   let bereit = $state(false);
@@ -22,8 +27,10 @@
   let zoom = $state(1);
 
   const START = { mitte: [12, 48] as [number, number], zoom: 3 };
-  const MAX_ZOOM = 12;
+  const MAX_ZOOM = 14;
   const MIN_ZOOM = 0.6;
+  /** Bündel, die näher als so viele Pixel beieinander liegen, werden eins */
+  const ABSTAND = 76;
 
   onMount(() => {
     if (!behaelter) return;
@@ -54,19 +61,193 @@
     karte.keyboard.disableRotation();
     karte.getCanvas().setAttribute("aria-label", T.karte.beschriftung);
     zoom = karte.getZoom();
-    karte.on("load", () => (bereit = true));
+    karte.on("load", () => {
+      bereit = true;
+      neuBuendeln();
+    });
     karte.on("zoom", () => (zoom = karte?.getZoom() ?? zoom));
+    karte.on("movestart", () => (vorschau = null));
     karte.on("moveend", () => {
       if (!karte) return;
       const m = karte.getCenter();
       zustand.karteKamera = { mitte: [m.lng, m.lat], zoom: karte.getZoom() };
+      neuBuendeln();
     });
+    karte.on("resize", () => neuBuendeln());
     karte.on("error", (e: { error?: unknown }) => console.error(e.error));
+    // Wird die Karte wieder sichtbar (zurück von den Fotos eines Ortes) oder ändert sich die Größe: neu einpassen
+    beobachter = new ResizeObserver(() => {
+      if (behaelter && behaelter.clientWidth > 0) karte?.resize();
+    });
+    beobachter.observe(behaelter);
   });
+  let beobachter: ResizeObserver | null = null;
 
   onDestroy(() => {
+    beobachter?.disconnect();
+    for (const m of marker.values()) m.marker.remove();
+    marker.clear();
     karte?.remove();
     karte = null;
+  });
+
+  // ---- Bündel ----
+
+  /** Gruppen je Ebene (ändern sich nur mit den Daten) */
+  let teileJeEbene = new Map<Ebene, ReturnType<typeof teile>>();
+  let datenStand: KartenDaten | null = null;
+  /** Sichtbare Bündel mit ihrer Markierung auf der Karte */
+  const marker = new Map<string, { marker: maplibregl.Marker; buendel: Buendel }>();
+  /** Beim ersten Öffnen (ohne gemerkten Ausschnitt) auf die eigenen Fotos schauen */
+  let ersterBlick = zustand.karteKamera === null;
+
+  $effect(() => {
+    const d = zustand.kartenDaten;
+    if (d && bereit) neuBuendeln();
+  });
+
+  function neuBuendeln() {
+    const d = zustand.kartenDaten;
+    if (!karte || !bereit || !d || !behaelter) return;
+    if (d !== datenStand) {
+      datenStand = d;
+      teileJeEbene = new Map();
+    }
+    if (ersterBlick) {
+      ersterBlick = false;
+      if (d.fotos.length > 0) {
+        const r = new maplibregl.LngLatBounds();
+        for (const f of d.fotos) r.extend([f.l, f.b]);
+        karte.fitBounds(r, { padding: 90, maxZoom: 9, duration: 0 });
+        return; // „moveend“ ruft gleich noch einmal
+      }
+    }
+    const ebene = ebeneFuerZoom(karte.getZoom());
+    let liste = teileJeEbene.get(ebene);
+    if (!liste) teileJeEbene.set(ebene, (liste = teile(d.fotos, ebene)));
+    const breite = behaelter.clientWidth;
+    const hoehe = behaelter.clientHeight;
+    const k = karte;
+    const neu = buendeln(
+      liste,
+      ebene,
+      d,
+      (l, b) => {
+        const p = k.project([l, b]);
+        return p.x > -ABSTAND && p.x < breite + ABSTAND && p.y > -ABSTAND && p.y < hoehe + ABSTAND ? p : null;
+      },
+      ABSTAND,
+    );
+
+    // Nur ändern, was sich geändert hat (kein Flackern)
+    const bleiben = new Set<string>();
+    for (const bu of neu) {
+      const id = `${ebene}|${bu.schluessel}|${bu.fotos.length}|${bu.weitere}|${bu.titel.id}|${bu.titel.v}`;
+      bleiben.add(id);
+      const alt = marker.get(id);
+      if (alt) {
+        alt.marker.setLngLat([bu.l, bu.b]);
+        alt.buendel = bu;
+        continue;
+      }
+      const eintrag = { marker: null as unknown as maplibregl.Marker, buendel: bu };
+      const el = element(() => eintrag.buendel);
+      eintrag.marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([bu.l, bu.b]).addTo(karte);
+      el.setAttribute("aria-label", T.karte.buendel(bu.name, bu.fotos.length, bu.weitere));
+      marker.set(id, eintrag);
+    }
+    for (const [id, m] of marker) {
+      if (!bleiben.has(id)) {
+        m.marker.remove();
+        marker.delete(id);
+      }
+    }
+  }
+
+  /** Knopf für ein Bündel: rundes Vorschaubild, Anzahl, Name */
+  function element(holen: () => Buendel): HTMLButtonElement {
+    const bu = holen();
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = bu.ebene === "stelle" ? "kb kb-klein" : "kb";
+    const bild = document.createElement("span");
+    bild.className = "kb-bild";
+    if (bu.titel.v === 1) {
+      const img = document.createElement("img");
+      img.src = vorschauAdresse(bu.titel.id);
+      img.alt = "";
+      img.draggable = false;
+      bild.append(img);
+    }
+    el.append(bild);
+    if (bu.fotos.length > 1) {
+      const zahl = document.createElement("span");
+      zahl.className = "kb-zahl";
+      zahl.textContent = bu.fotos.length.toLocaleString("de-DE");
+      el.append(zahl);
+    }
+    if (bu.ebene !== "stelle") {
+      const name = document.createElement("span");
+      name.className = "kb-name";
+      name.textContent = bu.weitere > 0 ? T.karte.undWeitere(bu.name, bu.weitere) : bu.name;
+      el.append(name);
+    }
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      oeffnen(holen());
+    });
+    el.addEventListener("dblclick", (e) => e.stopPropagation());
+    el.addEventListener("mouseenter", () => vorschauZeigen(holen(), el));
+    el.addEventListener("focus", () => vorschauZeigen(holen(), el));
+    el.addEventListener("mouseleave", () => (vorschau = null));
+    el.addEventListener("blur", () => (vorschau = null));
+    return el;
+  }
+
+  /** Klick auf ein Bündel: Fotos zeigen – oder bei zusammengefassten Bündeln erst hineinzoomen */
+  function oeffnen(bu: Buendel) {
+    const d = zustand.kartenDaten;
+    if (!karte || !d) return;
+    vorschau = null;
+    const r = new maplibregl.LngLatBounds();
+    for (const f of bu.fotos) r.extend([f.l, f.b]);
+    const ausgedehnt = Math.abs(r.getEast() - r.getWest()) > 0.0005 || Math.abs(r.getNorth() - r.getSouth()) > 0.0005;
+    const gemischt = bu.weitere > 0 || (bu.ebene === "stelle" && bu.fotos.length > 1);
+    if (gemischt && ausgedehnt && karte.getZoom() < MAX_ZOOM - 0.5) {
+      karte.fitBounds(r, { padding: 110, maxZoom: Math.min(MAX_ZOOM, karte.getZoom() + 4), duration: 700 });
+      return;
+    }
+    const erstes = bu.fotos[0];
+    if (bu.ebene === "stelle" || gemischt) {
+      const stelle: OrtStufe = { ebene: "stelle", schluessel: "S", name: T.karte.stelle, ids: bu.fotos.map((f) => f.id) };
+      zustand.ortZeigen([...wegVon(erstes, "ort", d), stelle], bu.fotos.length === 1);
+      return;
+    }
+    zustand.ortZeigen(wegVon(erstes, bu.ebene, d));
+  }
+
+  // ---- Vorschaukärtchen (beim Darüberfahren oder mit der Tastatur) ----
+
+  let vorschau = $state<{ bu: Buendel; x: number; y: number; oben: boolean } | null>(null);
+
+  function vorschauZeigen(bu: Buendel, el: HTMLElement) {
+    if (!bereich || !zustand.kartenDaten) return;
+    const a = bereich.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    const x = Math.min(Math.max(e.left + e.width / 2 - a.left, 170), a.width - 170);
+    const oben = e.top - a.top > 260;
+    vorschau = { bu, x, y: oben ? e.top - a.top - 12 : e.bottom - a.top + 34, oben };
+  }
+
+  const vorschauWeg = $derived.by(() => {
+    const v = vorschau;
+    const d = zustand.kartenDaten;
+    if (!v || !d || v.bu.ebene === "land") return "";
+    const weg = wegVon(v.bu.fotos[0], v.bu.ebene === "stelle" ? "ort" : v.bu.ebene, d);
+    return weg
+      .slice(0, v.bu.ebene === "stelle" ? weg.length : -1)
+      .map((s) => s.name)
+      .join(" › ");
   });
 
   function zoomen(stufen: number) {
@@ -78,7 +259,7 @@
   }
 </script>
 
-<div class="bereich">
+<div class="bereich" bind:this={bereich}>
   <div class="karte" bind:this={behaelter}></div>
 
   {#if fehler}
@@ -103,6 +284,30 @@
         <Earth size={24} aria-hidden={true} /><span>{T.karte.ganzeWelt}</span>
       </button>
     </div>
+
+    {#if vorschau}
+      {@const v = vorschau}
+      <div class="vorschau" class:oben={v.oben} style:left="{v.x}px" style:top="{v.y}px" aria-hidden="true">
+        {#if vorschauWeg}<div class="v-weg">{vorschauWeg}</div>{/if}
+        <div class="v-name">{v.bu.weitere > 0 ? T.karte.undWeitere(v.bu.name, v.bu.weitere) : v.bu.name}</div>
+        <div class="v-zahl">{T.kalender.fotos(v.bu.fotos.length)}</div>
+        <div class="v-bilder">
+          {#each v.bu.fotos.filter((f) => f.v === 1).slice(0, 4) as f (f.id)}
+            <img src={vorschauAdresse(f.id)} alt="" draggable="false" />
+          {/each}
+        </div>
+      </div>
+    {/if}
+
+    {#if zustand.kartenDaten && zustand.kartenDaten.fotos.length === 0}
+      <div class="leer-hinweis" role="status">
+        <MapPinOff size={40} aria-hidden={true} />
+        <div>
+          <strong>{T.karte.leerTitel}</strong>
+          <p>{T.karte.leerText}</p>
+        </div>
+      </div>
+    {/if}
 
     <div class="quelle">{T.karte.quelle}</div>
   {/if}
@@ -167,6 +372,146 @@
     background: var(--hg);
     border: 2px solid var(--linie);
     font-weight: 700;
+  }
+  /* ---- Bündel (Markierungen liegen außerhalb dieser Komponente → global) ---- */
+  /* Keine eigene „position“: MapLibre legt die Markierung selbst (absolut) an ihre Stelle */
+  .karte :global(.kb) {
+    width: 70px;
+    height: 70px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+  .karte :global(.kb-klein) {
+    width: 56px;
+    height: 56px;
+  }
+  .karte :global(.kb-bild) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    background: var(--platzhalter);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    transition: transform 0.12s;
+  }
+  .karte :global(.kb-bild img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .karte :global(.kb:hover .kb-bild) {
+    transform: scale(1.08);
+  }
+  .karte :global(.kb:focus-visible) {
+    outline: none;
+  }
+  .karte :global(.kb:focus-visible .kb-bild) {
+    outline: 4px solid var(--fokus);
+    outline-offset: 2px;
+  }
+  .karte :global(.kb-zahl) {
+    position: absolute;
+    top: -6px;
+    right: -12px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 15px;
+    border: 2px solid #ffffff;
+    background: var(--akzent);
+    color: var(--akzent-text);
+    font: inherit;
+    font-size: var(--schrift-klein);
+    font-weight: 700;
+    line-height: 26px;
+    text-align: center;
+  }
+  .karte :global(.kb-name) {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 200px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: var(--hg);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--schrift-klein);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  }
+  .vorschau {
+    position: absolute;
+    z-index: 2;
+    width: 320px;
+    transform: translate(-50%, 0);
+    padding: 12px 14px;
+    border-radius: var(--rundung);
+    border: 2px solid var(--linie);
+    background: var(--hg);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+  }
+  .vorschau.oben {
+    transform: translate(-50%, -100%);
+  }
+  .v-weg {
+    color: var(--text-leise);
+    font-size: var(--schrift-klein);
+  }
+  .v-name {
+    font-size: var(--schrift-gross);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .v-zahl {
+    color: var(--text-leise);
+  }
+  .v-bilder {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .v-bilder:empty {
+    display: none;
+  }
+  .v-bilder img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--platzhalter);
+  }
+  .leer-hinweis {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    max-width: 520px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 18px;
+    border-radius: var(--rundung);
+    border: 2px solid var(--linie);
+    background: var(--hg);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  }
+  .leer-hinweis :global(svg) {
+    flex: none;
+    color: var(--akzent);
+  }
+  .leer-hinweis p {
+    margin: 4px 0 0;
   }
   .quelle {
     position: absolute;

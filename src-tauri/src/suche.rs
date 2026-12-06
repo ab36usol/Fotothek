@@ -66,6 +66,8 @@ pub struct Abfrage {
     pub alben_ohne: Vec<i64>,
     /// Nur Fotos von diesem Aufnahmetag („JJJJ-MM-TT“, Kalender)
     pub tag: Option<String>,
+    /// Nur diese Fotos (z. B. alle Fotos eines Ortes auf der Karte)
+    pub nur: Option<Vec<i64>>,
     pub kamera: Option<String>,
     pub objektiv: Option<String>,
     /// Mindestens so viele Sterne (1–5)
@@ -256,6 +258,11 @@ impl Bibliothek {
         })?;
         let mut zeilen: Vec<Zeile> = z.collect::<Result<_, _>>()?;
         drop(st);
+
+        if let Some(nur) = &a.nur {
+            let nur: HashSet<i64> = nur.iter().copied().collect();
+            zeilen.retain(|z| nur.contains(&z.s.kurz.id));
+        }
 
         // Filter nach Kameradaten
         zeilen.retain(|z| {

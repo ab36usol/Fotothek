@@ -274,7 +274,7 @@ R	AF.08	Ghazni
 R	AF.09	Ghor
 R	AF.10	Helmand
 R	AF.11	Herat
-R	AF.13	Provinz Kabul
+R	AF.13	Kabul
 R	AF.14	Kapisa
 R	AF.17	Lugar
 R	AF.18	Nangarhar
@@ -282,7 +282,7 @@ R	AF.19	Nimroz
 R	AF.23	Kandahar
 R	AF.24	Kunduz
 R	AF.26	Tachar
-R	AF.27	Provinz Maidan Wardak
+R	AF.27	Maidan Wardak
 R	AF.28	Zabul
 R	AF.29	Paktika
 R	AF.30	Balch
@@ -320,46 +320,46 @@ R	AI.11205441	Island Harbour
 R	AI.11205442	George Hill
 R	AI.11205443	Stoney Ground
 R	AI.11205444	The Farrington
-R	AL.40	Bezirk Berat
-R	AL.41	Bezirk Dibër
-R	AL.42	Bezirk Durrës
-R	AL.43	Bezirk Elbasan
-R	AL.44	Bezirk Fier
-R	AL.45	Bezirk Gjirokastër
-R	AL.46	Bezirk Korçë
-R	AL.47	Bezirk Kukës
-R	AL.48	Bezirk Lezhë
-R	AL.49	Bezirk Shkodër
+R	AL.40	Berat
+R	AL.41	Dibër
+R	AL.42	Durrës
+R	AL.43	Elbasan
+R	AL.44	Fier
+R	AL.45	Gjirokastër
+R	AL.46	Korçë
+R	AL.47	Kukës
+R	AL.48	Lezhë
+R	AL.49	Shkodër
 R	AL.50	Tirana
-R	AL.51	Bezirk Vlorë
+R	AL.51	Vlorë
 R	AM.01	Aragazotn
-R	AM.02	Region Ararat
+R	AM.02	Ararat
 R	AM.03	Armawir
 R	AM.04	Gegharkunik
-R	AM.05	Region Kotajk
+R	AM.05	Kotajk
 R	AM.06	Lori
 R	AM.07	Schirak
 R	AM.08	Sjunik
 R	AM.09	Tawusch
 R	AM.10	Wajoz Dsor
 R	AM.11	Jerewan
-R	AO.01	Provinz Benguela
+R	AO.01	Benguela
 R	AO.02	Bie
-R	AO.03	Provinz Cabinda
-R	AO.05	Provinz Cuanza Norte
-R	AO.06	Provinz Cuanza Sul
-R	AO.07	Provinz Cunene
-R	AO.08	Provinz Huambo
-R	AO.09	Provinz Huíla
-R	AO.12	Provinz Malanje
-R	AO.13	Provinz Namibe
-R	AO.14	Provinz Moxico
-R	AO.15	Provinz Uíge
-R	AO.16	Provinz Zaire
-R	AO.17	Provinz Lunda Norte
-R	AO.18	Provinz Lunda Sul
-R	AO.19	Provinz Bengo
-R	AO.20	Provinz Luanda
+R	AO.03	Cabinda
+R	AO.05	Cuanza Norte
+R	AO.06	Cuanza Sul
+R	AO.07	Cunene
+R	AO.08	Huambo
+R	AO.09	Huíla
+R	AO.12	Malanje
+R	AO.13	Namibe
+R	AO.14	Moxico
+R	AO.15	Uíge
+R	AO.16	Zaire
+R	AO.17	Lunda Norte
+R	AO.18	Lunda Sul
+R	AO.19	Bengo
+R	AO.20	Luanda
 R	AO.CBG	Cubango
 R	AO.CUB	Cuando Province
 R	AO.ICB	Icolo e Bengo Province
@@ -368,7 +368,7 @@ R	AR.01	Buenos Aires
 R	AR.02	Catamarca
 R	AR.03	Chaco
 R	AR.04	Chubut
-R	AR.05	Provinz Córdoba
+R	AR.05	Córdoba
 R	AR.06	Corrientes
 R	AR.07	Buenos Aires F.D.
 R	AR.08	Entre Ríos
@@ -386,7 +386,7 @@ R	AR.19	San Luis
 R	AR.20	Santa Cruz
 R	AR.21	Santa Fe
 R	AR.22	Santiago del Estero
-R	AR.23	Provinz Tierra del Fuego
+R	AR.23	Tierra del Fuego
 R	AR.24	Tucumán
 R	AS.010	Eastern District
 R	AS.020	Manu'a
@@ -506,7 +506,7 @@ R	BD.85	Barishal
 R	BD.86	Sylhet
 R	BD.87	Rangpur
 R	BD.H	Mymensingh Division
-R	BE.BRU	Region Brüssel-Hauptstadt
+R	BE.BRU	Brüssel-Hauptstadt
 R	BE.VLG	Flandern
 R	BE.WAL	Wallonische Region
 R	BF.01	Boucle du Mouhoun
@@ -525,7 +525,7 @@ R	BF.13	Sud-Ouest
 R	BG.38	Blagoevgrad
 R	BG.39	Burgas
 R	BG.40	Dobrich
-R	BG.41	Oblast Gabrowo
+R	BG.41	Gabrowo
 R	BG.42	Sofia-Capital
 R	BG.43	Haskovo
 R	BG.44	Kardzhali
@@ -542,7 +542,7 @@ R	BG.54	Shumen
 R	BG.55	Silistra
 R	BG.56	Sliven
 R	BG.57	Smolyan
-R	BG.58	Oblast Sofia
+R	BG.58	Sofia
 R	BG.59	Stara Zagora
 R	BG.60	Targovishte
 R	BG.61	Varna
@@ -578,7 +578,7 @@ R	BJ.11	Collines
 R	BJ.12	Couffo
 R	BJ.13	Donga
 R	BJ.14	Littoral
-R	BJ.15	Département Mono
+R	BJ.15	Mono
 R	BJ.16	Ouémé
 R	BJ.17	Plateau
 R	BJ.18	Zou
@@ -788,32 +788,32 @@ R	CG.12	Brazzaville
 R	CG.13	Cuvette
 R	CG.14	Cuvette-Ouest
 R	CG.15	Pointe-Noire
-R	CH.AG	Kanton Aargau
-R	CH.AI	Kanton Appenzell Innerrhoden
-R	CH.AR	Kanton Appenzell Ausserrhoden
-R	CH.BE	Kanton Bern
-R	CH.BL	Kanton Basel-Landschaft
-R	CH.BS	Kanton Basel-Stadt
-R	CH.FR	Kanton Freiburg
-R	CH.GE	Kanton Genf
-R	CH.GL	Kanton Glarus
-R	CH.GR	Kanton Graubünden
-R	CH.JU	Kanton Jura
-R	CH.LU	Kanton Luzern
-R	CH.NE	Kanton Neuenburg
-R	CH.NW	Kanton Nidwalden
-R	CH.OW	Kanton Obwalden
-R	CH.SG	Kanton St. Gallen
-R	CH.SH	Kanton Schaffhausen
-R	CH.SO	Kanton Solothurn
-R	CH.SZ	Kanton Schwyz
-R	CH.TG	Kanton Thurgau
-R	CH.TI	Kanton Tessin
-R	CH.UR	Kanton Uri
-R	CH.VD	Kanton Waadt
-R	CH.VS	Kanton Wallis
-R	CH.ZG	Kanton Zug
-R	CH.ZH	Kanton Zürich
+R	CH.AG	Aargau
+R	CH.AI	Appenzell Innerrhoden
+R	CH.AR	Appenzell Ausserrhoden
+R	CH.BE	Bern
+R	CH.BL	Basel-Landschaft
+R	CH.BS	Basel-Stadt
+R	CH.FR	Freiburg
+R	CH.GE	Genf
+R	CH.GL	Glarus
+R	CH.GR	Graubünden
+R	CH.JU	Jura
+R	CH.LU	Luzern
+R	CH.NE	Neuenburg
+R	CH.NW	Nidwalden
+R	CH.OW	Obwalden
+R	CH.SG	St. Gallen
+R	CH.SH	Schaffhausen
+R	CH.SO	Solothurn
+R	CH.SZ	Schwyz
+R	CH.TG	Thurgau
+R	CH.TI	Tessin
+R	CH.UR	Uri
+R	CH.VD	Waadt
+R	CH.VS	Wallis
+R	CH.ZG	Zug
+R	CH.ZH	Zürich
 R	CI.76	Bas-Sassandra
 R	CI.77	Denguélé
 R	CI.78	Berge
@@ -847,7 +847,7 @@ R	CL.05	Atacama
 R	CL.06	Biobio
 R	CL.07	Región de Coquimbo
 R	CL.08	Región del Libertador General Bernardo O’Higgins
-R	CL.10	Region Magallanes
+R	CL.10	Magallanes
 R	CL.11	Maule-Region
 R	CL.12	Metropolregion Santiago
 R	CL.14	Región de Los Lagos
@@ -929,29 +929,29 @@ R	CO.35	Bolívar
 R	CO.36	Boyacá
 R	CO.37	Departamento de Caldas
 R	CO.38	Departamento del Magdalena
-R	CR.01	Provinz Alajuela
-R	CR.02	Provinz Cartago
-R	CR.03	Provinz Guanacaste
-R	CR.04	Provinz Heredia
-R	CR.06	Provinz Limón
-R	CR.07	Provinz Puntarenas
+R	CR.01	Alajuela
+R	CR.02	Cartago
+R	CR.03	Guanacaste
+R	CR.04	Heredia
+R	CR.06	Limón
+R	CR.07	Puntarenas
 R	CR.08	San José
 R	CU.01	Pinar del Río
 R	CU.02	Havanna
-R	CU.03	Provinz Matanzas
+R	CU.03	Matanzas
 R	CU.04	Isla de la Juventud
 R	CU.05	Camagüey
-R	CU.07	Provinz Ciego de Ávila
-R	CU.08	Provinz Cienfuegos
-R	CU.09	Provinz Granma
-R	CU.10	Provinz Guantánamo
-R	CU.12	Provinz Holguín
-R	CU.13	Provinz Las Tunas
-R	CU.14	Provinz Sancti Spíritus
-R	CU.15	Provinz Santiago de Cuba
-R	CU.16	Provinz Villa Clara
-R	CU.AR	Provinz Artemisa
-R	CU.MA	Provinz Mayabeque
+R	CU.07	Ciego de Ávila
+R	CU.08	Cienfuegos
+R	CU.09	Granma
+R	CU.10	Guantánamo
+R	CU.12	Holguín
+R	CU.13	Las Tunas
+R	CU.14	Sancti Spíritus
+R	CU.15	Santiago de Cuba
+R	CU.16	Villa Clara
+R	CU.AR	Artemisa
+R	CU.MA	Mayabeque
 R	CV.01	Boa Vista
 R	CV.02	Brava
 R	CV.04	Maio
@@ -974,16 +974,16 @@ R	CV.24	Santa Catarina do Fogo
 R	CV.25	São Lourenço dos Órgãos
 R	CV.26	São Salvador do Mundo
 R	CV.27	Tarrafal de São Nicolau
-R	CY.01	Bezirk Famagusta
-R	CY.02	Bezirk Kyrenia
-R	CY.03	Bezirk Larnaka
-R	CY.04	Bezirk Nikosia
-R	CY.05	Bezirk Limassol
-R	CY.06	Bezirk Paphos
+R	CY.01	Famagusta
+R	CY.02	Kyrenia
+R	CY.03	Larnaka
+R	CY.04	Nikosia
+R	CY.05	Limassol
+R	CY.06	Paphos
 R	CZ.52	Prag
 R	CZ.78	Südmährische Region
 R	CZ.79	Südböhmische Region
-R	CZ.80	Region Hochland
+R	CZ.80	Hochland
 R	CZ.81	Karlsbader Region
 R	CZ.82	Königgrätzer Region
 R	CZ.83	Reichenberger Region
@@ -1017,10 +1017,10 @@ R	DJ.06	Dikhil
 R	DJ.07	Djibouti
 R	DJ.08	Arta
 R	DK.17	Hauptstadtregion
-R	DK.18	Region Mitteljütland
-R	DK.19	Region Nordjütland
-R	DK.20	Region Seeland
-R	DK.21	Region Süddänemark
+R	DK.18	Mitteljütland
+R	DK.19	Nordjütland
+R	DK.20	Seeland
+R	DK.21	Süddänemark
 R	DM.02	Saint Andrew
 R	DM.03	Saint David
 R	DM.04	Saint George
@@ -1068,7 +1068,7 @@ R	DZ.03	Batna
 R	DZ.04	Constantine
 R	DZ.06	Medea
 R	DZ.07	Mostaganem
-R	DZ.09	Provinz Oran
+R	DZ.09	Oran
 R	DZ.10	Saida
 R	DZ.12	Sétif
 R	DZ.13	Tiaret
@@ -1111,7 +1111,7 @@ R	DZ.53	Tamanrasset
 R	DZ.54	Tindouf
 R	DZ.55	Tipasa
 R	DZ.56	Tissemsilt
-R	DZ.BA	Provinz Béni Abbès
+R	DZ.BA	Béni Abbès
 R	DZ.BB	Bordj Badji Mokhtar
 R	DZ.DJ	Djanet
 R	DZ.EM	El Menia
@@ -1122,29 +1122,29 @@ R	DZ.OD	Ouled Djellal
 R	DZ.TG	Touggourt
 R	DZ.TM	Timimoun
 R	EC.01	Galapagos
-R	EC.02	Provinz Azuay
+R	EC.02	Azuay
 R	EC.03	Bolivar
 R	EC.04	Canar
-R	EC.05	Provinz Carchi
-R	EC.06	Provinz Chimborazo
+R	EC.05	Carchi
+R	EC.06	Chimborazo
 R	EC.07	Cotopaxi
-R	EC.08	Provinz El Oro
-R	EC.09	Provinz Esmeraldas
-R	EC.10	Provinz Guayas
-R	EC.11	Provinz Imbabura
-R	EC.12	Provinz Loja
+R	EC.08	El Oro
+R	EC.09	Esmeraldas
+R	EC.10	Guayas
+R	EC.11	Imbabura
+R	EC.12	Loja
 R	EC.13	Los Rios
 R	EC.14	Manabi
-R	EC.15	Provinz Morona Santiago
-R	EC.17	Provinz Pastaza
-R	EC.18	Provinz Pichincha
-R	EC.19	Provinz Tungurahua
-R	EC.20	Provinz Zamora Chinchipe
+R	EC.15	Morona Santiago
+R	EC.17	Pastaza
+R	EC.18	Pichincha
+R	EC.19	Tungurahua
+R	EC.20	Zamora Chinchipe
 R	EC.22	Sucumbios
-R	EC.23	Provinz Napo
-R	EC.24	Provinz Orellana
-R	EC.25	Provinz Santa Elena
-R	EC.26	Provinz Santo Domingo de los Tsáchilas
+R	EC.23	Napo
+R	EC.24	Orellana
+R	EC.25	Santa Elena
+R	EC.26	Santo Domingo de los Tsáchilas
 R	EE.01	Kreis Harju
 R	EE.02	Kreis Hiiu
 R	EE.03	Kreis Ida-Viru
@@ -1196,7 +1196,7 @@ R	ER.06	Semienawi Kayih Bahri
 R	ES.07	Balearische Inseln
 R	ES.27	La Rioja
 R	ES.29	Madrid
-R	ES.31	Region Murcia
+R	ES.31	Murcia
 R	ES.32	Autonome Region Navarra
 R	ES.34	Asturien
 R	ES.39	Kantabrien
@@ -1344,13 +1344,13 @@ R	GM.04	Upper River Region
 R	GM.05	Western
 R	GM.07	North Bank Region
 R	GN.04	Conakry
-R	GN.B	Region Boké
-R	GN.D	Region Kindia
-R	GN.F	Region Faranah
-R	GN.K	Region Kankan
-R	GN.L	Region Labé
-R	GN.M	Region Mamou
-R	GN.N	Region Nzérékoré
+R	GN.B	Boké
+R	GN.D	Kindia
+R	GN.F	Faranah
+R	GN.K	Kankan
+R	GN.L	Labé
+R	GN.M	Mamou
+R	GN.N	Nzérékoré
 R	GP.GP	Guadeloupe
 R	GQ.03	Annobon
 R	GQ.04	Bioko Nord
@@ -1418,7 +1418,7 @@ R	GU.YN	Yona
 R	GW.01	Bafatá
 R	GW.02	Quinara
 R	GW.04	Oio
-R	GW.05	Region Bolama
+R	GW.05	Bolama
 R	GW.06	Cacheu
 R	GW.07	Tombali
 R	GW.10	Gabú
@@ -1470,37 +1470,37 @@ R	HN.15	Departamento Olancho
 R	HN.16	Santa Barbara
 R	HN.17	Departamento Valle
 R	HN.18	Departamento Yoro
-R	HR.01	Gespanschaft Bjelovar-Bilogora
-R	HR.02	Gespanschaft Brod-Posavina
-R	HR.03	Gespanschaft Dubrovnik-Neretva
-R	HR.04	Gespanschaft Istrien
-R	HR.05	Gespanschaft Karlovac
-R	HR.06	Gespanschaft Koprivnica-Križevci
-R	HR.07	Gespanschaft Krapina-Zagorje
-R	HR.08	Gespanschaft Lika-Senj
-R	HR.09	Gespanschaft Međimurje
-R	HR.10	Gespanschaft Osijek-Baranja
-R	HR.11	Gespanschaft Požega-Slawonien
-R	HR.12	Gespanschaft Primorje-Gorski kotar
-R	HR.13	Gespanschaft Šibenik-Knin
-R	HR.14	Gespanschaft Sisak-Moslavina
-R	HR.15	Gespanschaft Split-Dalmatien
-R	HR.16	Gespanschaft Varaždin
-R	HR.17	Gespanschaft Virovitica-Podravina
-R	HR.18	Gespanschaft Vukovar-Syrmien
-R	HR.19	Gespanschaft Zadar
-R	HR.20	Gespanschaft Zagreb
+R	HR.01	Bjelovar-Bilogora
+R	HR.02	Brod-Posavina
+R	HR.03	Dubrovnik-Neretva
+R	HR.04	Istrien
+R	HR.05	Karlovac
+R	HR.06	Koprivnica-Križevci
+R	HR.07	Krapina-Zagorje
+R	HR.08	Lika-Senj
+R	HR.09	Međimurje
+R	HR.10	Osijek-Baranja
+R	HR.11	Požega-Slawonien
+R	HR.12	Primorje-Gorski kotar
+R	HR.13	Šibenik-Knin
+R	HR.14	Sisak-Moslavina
+R	HR.15	Split-Dalmatien
+R	HR.16	Varaždin
+R	HR.17	Virovitica-Podravina
+R	HR.18	Vukovar-Syrmien
+R	HR.19	Zadar
+R	HR.20	Zagreb
 R	HR.21	Stadt Zagreb
-R	HT.03	Département Nord-Ouest
-R	HT.06	Département Artibonite
-R	HT.07	Département Centre
+R	HT.03	Nord-Ouest
+R	HT.06	Artibonite
+R	HT.07	Centre
 R	HT.09	Nord
 R	HT.10	Nord-Est
-R	HT.11	Département Ouest
+R	HT.11	Ouest
 R	HT.12	Haiti-Sud
-R	HT.13	Département Sud-Est
-R	HT.14	Département Grand’Anse
-R	HT.15	Département Nippes
+R	HT.13	Sud-Est
+R	HT.14	Grand’Anse
+R	HT.15	Nippes
 R	HU.01	Komitat Bács-Kiskun
 R	HU.02	Branau
 R	HU.03	Bekes County
@@ -1562,13 +1562,13 @@ R	ID.PT	Zentralpapua
 R	IE.C	Connacht
 R	IE.L	Leinster
 R	IE.M	Munster
-R	IE.U	Provinz Ulster
+R	IE.U	Ulster
 R	IL.01	Südbezirk
 R	IL.02	Zentralbezirk
 R	IL.03	Nordbezirk
-R	IL.04	Bezirk Haifa
-R	IL.05	Bezirk Tel Aviv
-R	IL.06	Bezirk Jerusalem
+R	IL.04	Haifa
+R	IL.05	Tel Aviv
+R	IL.06	Jerusalem
 R	IL.WE	Judäa und Samaria
 R	IM.9782164	Andreas
 R	IM.9782165	Arbory
@@ -1958,18 +1958,18 @@ R	KZ.1537272	Shymkent
 R	KZ.16	Nordkasachstan
 R	KZ.17	Zhambyl
 R	LA.01	Attapu
-R	LA.02	Provinz Champasak
+R	LA.02	Champasak
 R	LA.03	Houaphan
 R	LA.07	Oudômxai
 R	LA.13	Xiagnabouli
 R	LA.14	Xiangkhoang
-R	LA.15	Provinz Khammuan
+R	LA.15	Khammuan
 R	LA.16	Loungnamtha
-R	LA.17	Provinz Luang Prabang
+R	LA.17	Luang Prabang
 R	LA.18	Phôngsali
-R	LA.19	Provinz Salavan
-R	LA.20	Provinz Savannakhet
-R	LA.22	Provinz Bokeo
+R	LA.19	Salavan
+R	LA.20	Savannakhet
+R	LA.22	Bokeo
 R	LA.23	Bolikhamsai
 R	LA.24	Präfektur Vientiane
 R	LA.26	Xékong
@@ -2038,37 +2038,37 @@ R	LS.16	Mokhotlong
 R	LS.17	Qacha’s Nek
 R	LS.18	Quthing
 R	LS.19	Thaba-Tseka
-R	LT.56	Bezirk Alytus
-R	LT.57	Bezirk Kaunas
-R	LT.58	Bezirk Klaipėda
-R	LT.59	Bezirk Marijampolė
-R	LT.60	Bezirk Panevėžys
-R	LT.61	Bezirk Schaulen
-R	LT.62	Bezirk Tauragė
-R	LT.63	Bezirk Telschen
-R	LT.64	Bezirk Utena
-R	LT.65	Bezirk Vilnius
-R	LU.CA	Kanton Capellen
+R	LT.56	Alytus
+R	LT.57	Kaunas
+R	LT.58	Klaipėda
+R	LT.59	Marijampolė
+R	LT.60	Panevėžys
+R	LT.61	Schaulen
+R	LT.62	Tauragė
+R	LT.63	Telschen
+R	LT.64	Utena
+R	LT.65	Vilnius
+R	LU.CA	Capellen
 R	LU.CL	Clerf
-R	LU.DI	Kanton Diekirch
-R	LU.EC	Kanton Echternach
+R	LU.DI	Diekirch
+R	LU.EC	Echternach
 R	LU.ES	Esch-sur-Alzette
-R	LU.GR	Kanton Grevenmacher
+R	LU.GR	Grevenmacher
 R	LU.LU	Luxemburg
-R	LU.ME	Kanton Mersch
+R	LU.ME	Mersch
 R	LU.RD	Redingen
-R	LU.RM	Kanton Remich
-R	LU.VD	Kanton Vianden
-R	LU.WI	Kanton Wiltz
+R	LU.RM	Remich
+R	LU.VD	Vianden
+R	LU.WI	Wiltz
 R	LV.01	Aizkraukle Municipality
-R	LV.02	Bezirk Alūksne
+R	LV.02	Alūksne
 R	LV.03	Balvi Municipality
 R	LV.04	Bauska Municipality
-R	LV.05	Bezirk Cēsis
+R	LV.05	Cēsis
 R	LV.06	Dünaburg
 R	LV.08	Dobele Municipality
-R	LV.09	Bezirk Gulbene
-R	LV.10	Bezirk Jakobstadt
+R	LV.09	Gulbene
+R	LV.10	Jakobstadt
 R	LV.11	Jelgava
 R	LV.12	Jelgava Municipality
 R	LV.13	Jūrmala
@@ -2078,31 +2078,31 @@ R	LV.16	Libau
 R	LV.18	Limbazi Municipality
 R	LV.19	Ludza Municipality
 R	LV.20	Madonas novads
-R	LV.21	Bezirk Ogre
+R	LV.21	Ogre
 R	LV.22	Preiļu novads
 R	LV.23	Rēzekne
 R	LV.24	Rezekne Municipality
 R	LV.25	Riga
 R	LV.27	Saldus Rajons
 R	LV.28	Talsu novads
-R	LV.29	Bezirk Tukums
-R	LV.30	Bezirk Valka
+R	LV.29	Tukums
+R	LV.30	Valka
 R	LV.31	Valmiera
 R	LV.32	Ventspils
-R	LV.33	Bezirk Ventspils
+R	LV.33	Ventspils
 R	LV.34	Adazi
-R	LV.80	Bezirk Ķekava
-R	LV.90	Bezirk Līvāni
+R	LV.80	Ķekava
+R	LV.90	Līvāni
 R	LV.95	Marupe
-R	LV.A2	Bezirk Olaine
-R	LV.AN	Bezirk Augšdaugava
-R	LV.B5	Bezirk Ropaži
-R	LV.C3	Bezirk Salaspils
+R	LV.A2	Olaine
+R	LV.AN	Augšdaugava
+R	LV.B5	Ropaži
+R	LV.C3	Salaspils
 R	LV.C5	Saulkrasti Gemeinde
 R	LV.C7	Sigulda Gemeinde
 R	LV.D1	Smiltene Gemeinde
-R	LV.DN	Bezirk Dienvidkurzeme
-R	LV.E1	Bezirk Varakļāni
+R	LV.DN	Dienvidkurzeme
+R	LV.E1	Varakļāni
 R	LY.63	Al Jabal al Akhdar
 R	LY.64	Munizip al-Dschufra
 R	LY.65	Munizip al-Kufra
@@ -2328,14 +2328,14 @@ R	MK.F1	Veles
 R	MK.F5	Opština Debarca
 R	MK.F6	Grad Skopje
 R	ML.01	Bamako
-R	ML.03	Region Kayes
-R	ML.04	Region Mopti
-R	ML.05	Region Ségou
+R	ML.03	Kayes
+R	ML.04	Mopti
+R	ML.05	Ségou
 R	ML.06	Wassoulou
-R	ML.07	Region Koulikoro
+R	ML.07	Koulikoro
 R	ML.08	Timbuktu
-R	ML.09	Region Gao
-R	ML.10	Region Kidal
+R	ML.09	Gao
+R	ML.10	Kidal
 R	ML.12070575	Taoudenit
 R	ML.12070577	Menaka
 R	MM.01	Rakhine
@@ -2363,7 +2363,7 @@ R	MN.09	Dzabkhan
 R	MN.10	Gobi-Altai-Aimag
 R	MN.11	Hentiy
 R	MN.12	Hovd
-R	MN.13	Provinz Khövsgöl
+R	MN.13	Khövsgöl
 R	MN.14	Ömnö-Gobi-Aimag
 R	MN.15	Aymag Övorkhangay
 R	MN.16	Selenge-Aimag
@@ -2558,15 +2558,15 @@ R	MY.14	Kuala Lumpur
 R	MY.15	Labuan
 R	MY.16	Sabah
 R	MY.17	Putrajaya
-R	MZ.01	Provinz Cabo Delgado
-R	MZ.02	Provinz Gaza
-R	MZ.03	Provinz Inhambane
-R	MZ.04	Provinz Maputo
-R	MZ.05	Provinz Sofala
-R	MZ.06	Provinz Nampula
-R	MZ.07	Provinz Niassa
-R	MZ.08	Provinz Tete
-R	MZ.09	Provinz Zambézia
+R	MZ.01	Cabo Delgado
+R	MZ.02	Gaza
+R	MZ.03	Inhambane
+R	MZ.04	Maputo
+R	MZ.05	Sofala
+R	MZ.06	Nampula
+R	MZ.07	Niassa
+R	MZ.08	Tete
+R	MZ.09	Zambézia
 R	MZ.10	Manica
 R	MZ.11	Maputo City
 R	NA.21	Khomas
@@ -2697,7 +2697,7 @@ R	NR.12	Nibok
 R	NR.13	Uaboe
 R	NR.14	Yaren
 R	NZ.10	Chatham-Inseln
-R	NZ.E7	Region Auckland
+R	NZ.E7	Auckland
 R	NZ.E8	Bay of Plenty
 R	NZ.E9	Canterbury Region
 R	NZ.F1	Gisborne District
@@ -2724,19 +2724,19 @@ R	OM.09	Az-Zahirah
 R	OM.10	Buraimi
 R	OM.11	Schamal al-Batina
 R	OM.12	Schamal asch-Scharqiyya
-R	PA.01	Provinz Bocas del Toro
-R	PA.02	Provinz Chiriquí
+R	PA.01	Bocas del Toro
+R	PA.02	Chiriquí
 R	PA.03	Coclé
 R	PA.04	Colón
 R	PA.05	Darién
-R	PA.06	Provinz Herrera
-R	PA.07	Provinz Los Santos
+R	PA.06	Herrera
+R	PA.07	Los Santos
 R	PA.08	Panamá
 R	PA.09	Guna Yala
-R	PA.10	Provinz Veraguas
+R	PA.10	Veraguas
 R	PA.11	Embera
 R	PA.12	Ngöbe-Buglé
-R	PA.13	Provinz Panama Oeste
+R	PA.13	Panama Oeste
 R	PA.NT	Naso Tjër Di
 R	PE.01	Amazonas
 R	PE.02	Ancash
@@ -2752,18 +2752,18 @@ R	PE.11	Ica
 R	PE.12	Junín
 R	PE.13	La Libertad
 R	PE.14	Lambayeque
-R	PE.15	Region Lima
+R	PE.15	Lima
 R	PE.16	Loreto
 R	PE.17	Madre de Dios
 R	PE.18	Moquegua
 R	PE.19	Pasco
 R	PE.20	Piura
 R	PE.21	Puno
-R	PE.22	Region San Martín
+R	PE.22	San Martín
 R	PE.23	Tacna
 R	PE.24	Tumbes
 R	PE.25	Ucayali
-R	PE.LMA	Provinz Lima
+R	PE.LMA	Lima
 R	PF.01	Îles du Vent
 R	PF.02	Leeward-Inseln
 R	PF.03	Tuamotu-Gambier-Inseln
@@ -2816,21 +2816,21 @@ R	PK.06	Asad Kaschmir
 R	PK.07	Gilgit-Baltistan
 R	PK.08	Hauptstadtterritorium Islamabad
 R	PL.72	Niederschlesien
-R	PL.73	Woiwodschaft Kujawien-Pommern
-R	PL.74	Woiwodschaft Łódź
-R	PL.75	Woiwodschaft Lublin
-R	PL.76	Woiwodschaft Lebus
-R	PL.77	Woiwodschaft Kleinpolen
-R	PL.78	Woiwodschaft Masowien
-R	PL.79	Woiwodschaft Oppeln
-R	PL.80	Woiwodschaft Karpatenvorland
-R	PL.81	Woiwodschaft Podlachien
-R	PL.82	Woiwodschaft Pommern
-R	PL.83	Woiwodschaft Schlesien
-R	PL.84	Woiwodschaft Heiligkreuz
-R	PL.85	Woiwodschaft Ermland-Masuren
-R	PL.86	Woiwodschaft Großpolen
-R	PL.87	Woiwodschaft Westpommern
+R	PL.73	Kujawien-Pommern
+R	PL.74	Łódź
+R	PL.75	Lublin
+R	PL.76	Lebus
+R	PL.77	Kleinpolen
+R	PL.78	Masowien
+R	PL.79	Oppeln
+R	PL.80	Karpatenvorland
+R	PL.81	Podlachien
+R	PL.82	Pommern
+R	PL.83	Schlesien
+R	PL.84	Heiligkreuz
+R	PL.85	Ermland-Masuren
+R	PL.86	Großpolen
+R	PL.87	Westpommern
 R	PM.97501	Miquelon-Langlade
 R	PM.97502	Saint-Pierre
 R	PR.001	Adjuntas
@@ -3022,87 +3022,87 @@ R	RS.SE	Zentralserbien
 R	RS.VO	Vojvodina
 R	RU.01	Adygeja
 R	RU.03	Republik Altai
-R	RU.04	Region Altai
-R	RU.05	Oblast Amur
-R	RU.06	Oblast Archangelsk
-R	RU.07	Oblast Astrachan
+R	RU.04	Altai
+R	RU.05	Amur
+R	RU.06	Archangelsk
+R	RU.07	Astrachan
 R	RU.08	Baschkortostan
-R	RU.09	Oblast Belgorod
-R	RU.10	Oblast Brjansk
+R	RU.09	Belgorod
+R	RU.10	Brjansk
 R	RU.11	Burjatien
 R	RU.12	Tschetschenien
-R	RU.13	Oblast Tscheljabinsk
+R	RU.13	Tscheljabinsk
 R	RU.15	Tschukotka
 R	RU.16	Tschuwaschien
 R	RU.17	Dagestan
 R	RU.19	Inguschetien
-R	RU.20	Oblast Irkutsk
-R	RU.21	Oblast Iwanowo
+R	RU.20	Irkutsk
+R	RU.21	Iwanowo
 R	RU.22	Kabardino-Balkarien
-R	RU.23	Oblast Kaliningrad
+R	RU.23	Kaliningrad
 R	RU.24	Kalmückien
-R	RU.25	Oblast Kaluga
+R	RU.25	Kaluga
 R	RU.27	Karatschai-Tscherkessien
 R	RU.28	Republik Karelien
-R	RU.29	Oblast Kemerowo
-R	RU.30	Region Chabarowsk
+R	RU.29	Kemerowo
+R	RU.30	Chabarowsk
 R	RU.31	Chakassien
 R	RU.32	Autonome Kreis der Chanten und Mansen
-R	RU.33	Oblast Kirow
+R	RU.33	Kirow
 R	RU.34	Republik Komi
-R	RU.37	Oblast Kostroma
-R	RU.38	Region Krasnodar
-R	RU.40	Oblast Kurgan
-R	RU.41	Oblast Kursk
-R	RU.42	Oblast Leningrad
-R	RU.43	Oblast Lipezk
-R	RU.44	Oblast Magadan
+R	RU.37	Kostroma
+R	RU.38	Krasnodar
+R	RU.40	Kurgan
+R	RU.41	Kursk
+R	RU.42	Leningrad
+R	RU.43	Lipezk
+R	RU.44	Magadan
 R	RU.45	Mari El
 R	RU.46	Mordwinien
-R	RU.47	Oblast Moskau
+R	RU.47	Moskau
 R	RU.48	Moskau
-R	RU.49	Oblast Murmansk
+R	RU.49	Murmansk
 R	RU.50	Autonomer Kreis der Nenzen
-R	RU.51	Oblast Nischni Nowgorod
-R	RU.52	Oblast Nowgorod
-R	RU.53	Oblast Nowosibirsk
-R	RU.54	Oblast Omsk
-R	RU.55	Oblast Orenburg
-R	RU.56	Oblast Orjol
-R	RU.57	Oblast Pensa
-R	RU.59	Region Primorje
-R	RU.60	Oblast Pskow
-R	RU.61	Oblast Rostow
-R	RU.62	Oblast Rjasan
+R	RU.51	Nischni Nowgorod
+R	RU.52	Nowgorod
+R	RU.53	Nowosibirsk
+R	RU.54	Omsk
+R	RU.55	Orenburg
+R	RU.56	Orjol
+R	RU.57	Pensa
+R	RU.59	Primorje
+R	RU.60	Pskow
+R	RU.61	Rostow
+R	RU.62	Rjasan
 R	RU.63	Sacha
-R	RU.64	Oblast Sachalin
-R	RU.65	Oblast Samara
+R	RU.64	Sachalin
+R	RU.65	Samara
 R	RU.66	Sankt Petersburg
-R	RU.67	Oblast Saratow
+R	RU.67	Saratow
 R	RU.68	Nordossetien-Alanien
-R	RU.69	Oblast Smolensk
-R	RU.70	Region Stawropol
-R	RU.71	Oblast Swerdlowsk
-R	RU.72	Oblast Tambow
+R	RU.69	Smolensk
+R	RU.70	Stawropol
+R	RU.71	Swerdlowsk
+R	RU.72	Tambow
 R	RU.73	Tatarstan
-R	RU.75	Oblast Tomsk
-R	RU.76	Oblast Tula
-R	RU.77	Oblast Twer
-R	RU.78	Oblast Tjumen
+R	RU.75	Tomsk
+R	RU.76	Tula
+R	RU.77	Twer
+R	RU.78	Tjumen
 R	RU.79	Tuwa
 R	RU.80	Udmurtien
-R	RU.81	Oblast Uljanowsk
-R	RU.83	Oblast Wladimir
-R	RU.84	Oblast Wolgograd
-R	RU.85	Oblast Wologda
-R	RU.86	Oblast Woronesch
+R	RU.81	Uljanowsk
+R	RU.83	Wladimir
+R	RU.84	Wolgograd
+R	RU.85	Wologda
+R	RU.86	Woronesch
 R	RU.87	Autonomer Kreis der Jamal-Nenzen
-R	RU.88	Oblast Jaroslawl
+R	RU.88	Jaroslawl
 R	RU.89	Jüdische Autonome Oblast
-R	RU.90	Region Perm
-R	RU.91	Region Krasnojarsk
-R	RU.92	Region Kamtschatka
-R	RU.93	Region Transbaikalien
+R	RU.90	Perm
+R	RU.91	Krasnojarsk
+R	RU.92	Kamtschatka
+R	RU.93	Transbaikalien
 R	RW.11	Ostprovinz
 R	RW.12	Kigali
 R	RW.13	Nordprovinz
@@ -3110,16 +3110,16 @@ R	RW.14	Westprovinz
 R	RW.15	Südprovinz
 R	SA.02	Al-Bahah-Region
 R	SA.05	Medina-Region
-R	SA.06	Provinz asch-Scharqiyya
+R	SA.06	asch-Scharqiyya
 R	SA.08	Al-Qassim-Region
-R	SA.10	Provinz Riad
-R	SA.11	Provinz Asir
+R	SA.10	Riad
+R	SA.11	Asir
 R	SA.13	Hail-Region
 R	SA.14	Mekka-Region
-R	SA.15	Region Nordgrenzen
-R	SA.16	Provinz Nadschran
+R	SA.15	Nordgrenzen
+R	SA.16	Nadschran
 R	SA.17	Jizan-Region
-R	SA.19	Provinz Tabuk
+R	SA.19	Tabuk
 R	SA.20	Al-Jawf-Region
 R	SB.03	Malaita
 R	SB.06	Guadalcanal
@@ -3420,7 +3420,7 @@ R	SK.02	Bratislavský kraj
 R	SK.03	Košický kraj
 R	SK.04	Nitriansky kraj
 R	SK.05	Prešovský kraj
-R	SK.06	Region Trenčín
+R	SK.06	Trenčín
 R	SK.07	Tyrnauer Landschaftsverband
 R	SK.08	Žilinský kraj
 R	SL.01	Eastern
@@ -3437,20 +3437,20 @@ R	SM.06	Borgo Maggiore
 R	SM.07	San Marino
 R	SM.08	Montegiardino
 R	SM.09	Serravalle
-R	SN.01	Region Dakar
-R	SN.03	Region Diourbel
-R	SN.05	Region Tambacounda
+R	SN.01	Dakar
+R	SN.03	Diourbel
+R	SN.05	Tambacounda
 R	SN.07	Thies
-R	SN.09	Region Fatick
-R	SN.10	Region Kaolack
-R	SN.11	Region Kolda
-R	SN.12	Region Ziguinchor
-R	SN.13	Region Louga
-R	SN.14	Region Saint-Louis
-R	SN.15	Region Matam
-R	SN.16	Region Kaffrine
+R	SN.09	Fatick
+R	SN.10	Kaolack
+R	SN.11	Kolda
+R	SN.12	Ziguinchor
+R	SN.13	Louga
+R	SN.14	Saint-Louis
+R	SN.15	Matam
+R	SN.16	Kaffrine
 R	SN.17	Kedougou
-R	SN.18	Region Sédhiou
+R	SN.18	Sédhiou
 R	SO.01	Bakool
 R	SO.02	Banaadir
 R	SO.03	Bari
@@ -3551,11 +3551,11 @@ R	TF.02	Crozet
 R	TF.03	Kerguelen
 R	TF.04	Terre-Adélie
 R	TF.05	Îles Éparses
-R	TG.22	Region Centrale
-R	TG.23	Region Kara
-R	TG.24	Region Maritime
-R	TG.25	Region Plateaux
-R	TG.26	Region Savanes
+R	TG.22	Centrale
+R	TG.23	Kara
+R	TG.24	Maritime
+R	TG.25	Plateaux
+R	TG.26	Savanes
 R	TH.01	Mae Hong Son
 R	TH.02	Chiang Mai
 R	TH.03	Chiang Rai
@@ -3616,7 +3616,7 @@ R	TH.60	Surat Thani
 R	TH.61	Phangnga
 R	TH.62	Phuket
 R	TH.63	Krabi
-R	TH.64	Provinz Nakhon Si Thammarat
+R	TH.64	Nakhon Si Thammarat
 R	TH.65	Trang
 R	TH.66	Phatthalung
 R	TH.67	Satun
@@ -3760,7 +3760,7 @@ R	TR.80	Şırnak
 R	TR.81	Adana
 R	TR.82	Çankırı
 R	TR.83	Gaziantep
-R	TR.84	Provinz Kars
+R	TR.84	Kars
 R	TR.85	Zonguldak
 R	TR.86	Ardahan
 R	TR.87	Bartın
@@ -3818,43 +3818,43 @@ R	TZ.19	Kagera
 R	TZ.20	Pemba Süd
 R	TZ.21	Sansibar Zentral/Süd Region
 R	TZ.22	Zanzibar Nord
-R	TZ.23	Region Daressalam
+R	TZ.23	Daressalam
 R	TZ.24	Rukwa
 R	TZ.25	Zanzibar Stadt/West
 R	TZ.26	Arusha
 R	TZ.27	Manyara
-R	TZ.28	Region Geita
-R	TZ.29	Region Katavi
-R	TZ.30	Region Njombe
-R	TZ.31	Region Simiyu
+R	TZ.28	Geita
+R	TZ.29	Katavi
+R	TZ.30	Njombe
+R	TZ.31	Simiyu
 R	TZ.32	Songwe
-R	UA.01	Oblast Tscherkassy
-R	UA.02	Oblast Tschernihiw
-R	UA.03	Oblast Tscherniwzi
-R	UA.04	Oblast Dnipropetrowsk
-R	UA.05	Oblast Donezk
-R	UA.06	Oblast Iwano-Frankiwsk
-R	UA.07	Oblast Charkiw
-R	UA.08	Oblast Cherson
-R	UA.09	Oblast Chmelnyzkyj
-R	UA.10	Oblast Kirowohrad
+R	UA.01	Tscherkassy
+R	UA.02	Tschernihiw
+R	UA.03	Tscherniwzi
+R	UA.04	Dnipropetrowsk
+R	UA.05	Donezk
+R	UA.06	Iwano-Frankiwsk
+R	UA.07	Charkiw
+R	UA.08	Cherson
+R	UA.09	Chmelnyzkyj
+R	UA.10	Kirowohrad
 R	UA.11	Autonome Republik Krim
 R	UA.12	Stadt Kiew
-R	UA.13	Oblast Kiew
-R	UA.14	Oblast Luhansk
-R	UA.15	Oblast Lwiw
-R	UA.16	Oblast Mykolajiw
-R	UA.17	Oblast Odessa
-R	UA.18	Oblast Poltawa
-R	UA.19	Oblast Riwne
+R	UA.13	Kiew
+R	UA.14	Luhansk
+R	UA.15	Lwiw
+R	UA.16	Mykolajiw
+R	UA.17	Odessa
+R	UA.18	Poltawa
+R	UA.19	Riwne
 R	UA.20	Stadt Sewastopol
-R	UA.21	Oblast Sumy
-R	UA.22	Oblast Ternopil
-R	UA.23	Oblast Winnyzja
-R	UA.24	Oblast Wolyn
-R	UA.25	Oblast Transkarpatien
-R	UA.26	Oblast Saporischschja
-R	UA.27	Oblast Schytomyr
+R	UA.21	Sumy
+R	UA.22	Ternopil
+R	UA.23	Winnyzja
+R	UA.24	Wolyn
+R	UA.25	Transkarpatien
+R	UA.26	Saporischschja
+R	UA.27	Schytomyr
 R	UG.C	Zentraluganda
 R	UG.E	Ostuganda
 R	UG.N	Norduganda
@@ -3924,7 +3924,7 @@ R	UY.02	Departamento Canelones
 R	UY.03	Departamento Cerro Largo
 R	UY.04	Departamento Colonia
 R	UY.05	Departamento Durazno
-R	UY.06	Departement Flores
+R	UY.06	Flores
 R	UY.07	Departamento Florida
 R	UY.08	Departamento Lavalleja
 R	UY.09	Departamento Maldonado
@@ -3938,20 +3938,20 @@ R	UY.16	Departamento San José
 R	UY.17	Departamento Soriano
 R	UY.18	Departamento Tacuarembó
 R	UY.19	Departamento Treinta y Tres
-R	UZ.01	Provinz Andijon
+R	UZ.01	Andijon
 R	UZ.02	Buchara
-R	UZ.03	Provinz Fargʻona
-R	UZ.05	Provinz Xorazm
-R	UZ.06	Provinz Namangan
-R	UZ.07	Provinz Navoiy
-R	UZ.08	Provinz Qashqadaryo
+R	UZ.03	Fargʻona
+R	UZ.05	Xorazm
+R	UZ.06	Namangan
+R	UZ.07	Navoiy
+R	UZ.08	Qashqadaryo
 R	UZ.09	Karakalpakistan
-R	UZ.10	Provinz Samarqand
-R	UZ.12	Provinz Surxondaryo
+R	UZ.10	Samarqand
+R	UZ.12	Surxondaryo
 R	UZ.13	Taschkent
-R	UZ.14	Provinz Taschkent
-R	UZ.15	Provinz Jizzax
-R	UZ.16	Provinz Sirdaryo
+R	UZ.14	Taschkent
+R	UZ.15	Jizzax
+R	UZ.16	Sirdaryo
 R	VC.01	Charlotte
 R	VC.02	Saint Andrew
 R	VC.03	Saint David Parish
@@ -3989,7 +3989,7 @@ R	VI.030	Saint-Thomas-Insel
 R	VN.01	Hanoi
 R	VN.04	Cao Bằng
 R	VN.08	Tuyen Quang
-R	VN.11	Provinz GJien Bien
+R	VN.11	GJien Bien
 R	VN.12	Lai Châu
 R	VN.14	Sơn La
 R	VN.15	Lao Cai
@@ -4002,10 +4002,10 @@ R	VN.31	Hai Phong
 R	VN.33	Hưng Yên Province
 R	VN.37	Ninh Binh
 R	VN.38	Thanh Hóa
-R	VN.40	Provinz Nghe An
+R	VN.40	Nghe An
 R	VN.42	Hà Tĩnh
 R	VN.44	Quang Tri
-R	VN.46	Provinz Thua Thien Hue
+R	VN.46	Thua Thien Hue
 R	VN.48	Da Nang City
 R	VN.51	Quang Ngai
 R	VN.52	Gia Lai
@@ -4044,7 +4044,7 @@ R	XK.10096138	Ferizaj
 R	XK.10096859	Gjakova
 R	XK.10097357	Gjilan
 R	XK.10097358	Mitrovica
-R	XK.10097359	Bezirk Peja
+R	XK.10097359	Peja
 R	XK.10097360	Pristina
 R	XK.10097361	Prizren
 R	YE.01	Gouvernement Abyan
@@ -4093,7 +4093,7 @@ R	ZA.06	Gauteng
 R	ZA.07	Mpumalanga
 R	ZA.08	Nordkap
 R	ZA.09	Limpopo Provinz
-R	ZA.10	Provinz Nordwest
+R	ZA.10	Nordwest
 R	ZA.11	Westkap
 R	ZM.01	Westprovinz
 R	ZM.02	Zentralprovinz
@@ -4104,17 +4104,17 @@ R	ZM.06	North-Western
 R	ZM.07	Südprovinz
 R	ZM.08	Copperbelt
 R	ZM.09	Lusaka
-R	ZM.10	Provinz Muchinga
-R	ZW.01	Provinz Manicaland
-R	ZW.02	Provinz Midlands
-R	ZW.03	Provinz Mashonaland Central
-R	ZW.04	Provinz Mashonaland East
-R	ZW.05	Provinz Mashonaland West
-R	ZW.06	Provinz Matabeleland North
-R	ZW.07	Provinz Matabeleland South
-R	ZW.08	Provinz Masvingo
+R	ZM.10	Muchinga
+R	ZW.01	Manicaland
+R	ZW.02	Midlands
+R	ZW.03	Mashonaland Central
+R	ZW.04	Mashonaland East
+R	ZW.05	Mashonaland West
+R	ZW.06	Matabeleland North
+R	ZW.07	Matabeleland South
+R	ZW.08	Masvingo
 R	ZW.09	Bulawayo
-R	ZW.10	Provinz Harare
+R	ZW.10	Harare
 O	3038832	Vila	42.5318	1.5665	AD	03	1418
 O	3039154	El Tarter	42.5795	1.6536	AD	02	1003
 O	3039163	Sant Julià de Lòria	42.4637	1.4913	AD	06	8022

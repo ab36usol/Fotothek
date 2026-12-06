@@ -451,7 +451,25 @@ export const T = {
     ganzeWelt: "Ganze Welt",
     laedt: "Die Karte wird vorbereitet …",
     quelle: "Kartendaten: Natural Earth · Ortsnamen: GeoNames",
-    hinweis: "Vergrößern: Mausrad, zwei Finger, Doppelklick oder die Knöpfe rechts. Verschieben: mit gedrückter Maustaste ziehen oder Pfeiltasten.",
+    hinweis:
+      "Klicken Sie auf ein Bündel, um seine Fotos zu sehen. Vergrößern: Mausrad, zwei Finger, Doppelklick oder die Knöpfe rechts. Verschieben: ziehen oder Pfeiltasten.",
+    untertitel: (mitOrt: number, ohne: number) =>
+      `${fotoAnzahl(mitOrt)} auf der Karte` + (ohne > 0 ? ` · ${fotoAnzahl(ohne)} ohne Ortsangabe` : ""),
+    leerTitel: "Noch keine Fotos mit Ortsangabe",
+    leerText:
+      "Fotos vom Handy wissen meist, wo sie aufgenommen wurden. Solche Fotos erscheinen hier von selbst. Fotos ohne Ortsangabe werden auf der Karte weggelassen.",
+    unterwegs: "Unterwegs",
+    unterwegsIn: (land: string) => `Unterwegs in ${land}`,
+    undWeitere: (name: string, n: number) => `${name} +${n}`,
+    buendel: (name: string, n: number, weitere: number) =>
+      `${weitere > 0 ? `${name} und ${weitere === 1 ? "1 weiterer Ort" : `${weitere} weitere Orte`}` : name}: ${fotoAnzahl(n)}`,
+    stelle: "Fotos an dieser Stelle",
+    zurKarte: "Zur Karte",
+    welt: "Weltkarte",
+    wegBeschriftung: "Weg zu diesem Ort",
+    ortLeerTitel: "Hier gibt es keine Fotos mehr",
+    ortLeerText: "Vielleicht wurden sie gerade in den Papierkorb gelegt.",
+    hinweisOrt: "Mit „Zur Karte“ oder der Esc-Taste kommen Sie zurück zur Karte – an dieselbe Stelle.",
     fehlerTitel: "Die Karte kann hier nicht angezeigt werden",
     fehlerText: "Ihr Computer kann die Karte leider nicht zeichnen. Vielleicht hilft es, den Computer neu zu starten oder die Grafikkarte zu aktualisieren.",
   },

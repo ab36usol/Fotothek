@@ -121,3 +121,40 @@ fn geloeschte_fotos_verlieren_ihren_ort() {
     let n: i64 = u.bib.db().query_row("SELECT COUNT(*) FROM foto_orte", [], |r| r.get(0)).unwrap();
     assert_eq!(n, 0);
 }
+
+#[test]
+fn karte_zeigt_fotos_mit_ort_ohne_papierkorb_und_zaehlt_den_rest() {
+    let u = umgebung();
+    let lucca = foto(&u, "a.jpg", 1);
+    let florenz = foto(&u, "b.jpg", 2);
+    let ohne = foto(&u, "c.jpg", 3);
+    let weg = foto(&u, "d.jpg", 4);
+    gps(&u, lucca, Some(43.8457), Some(10.5068));
+    gps(&u, florenz, Some(43.7731), Some(11.2560));
+    gps(&u, weg, Some(48.1374), Some(11.5755));
+    u.bib.in_papierkorb(&[weg]).unwrap();
+
+    let k = u.bib.karte().unwrap();
+    let mut ids: Vec<i64> = k.fotos.iter().map(|f| f.id).collect();
+    ids.sort();
+    assert_eq!(ids, vec![lucca, florenz]);
+    assert_eq!(k.ohne_ort, 1, "nur {ohne} hat keinen Ort (das Foto im Papierkorb zählt nicht)");
+    let f = k.fotos.iter().find(|f| f.id == lucca).unwrap();
+    assert_eq!(f.land.as_deref(), Some("IT"));
+    assert_eq!(f.region.as_deref(), Some("IT.16"));
+    assert_eq!(k.laender.get("IT").map(String::as_str), Some("Italien"));
+    assert_eq!(k.regionen.get("IT.16").map(String::as_str), Some("Toskana"));
+    assert_eq!(k.orte.get(&f.ort.unwrap()).map(|o| o.name.as_str()), Some("Lucca"));
+}
+
+#[test]
+fn abfrage_nur_bestimmte_fotos() {
+    let u = umgebung();
+    let a = foto(&u, "a.jpg", 1);
+    let _b = foto(&u, "b.jpg", 2);
+    let c = foto(&u, "c.jpg", 3);
+    let mut ids: Vec<i64> =
+        u.bib.fotos_abfragen(&Abfrage { nur: Some(vec![a, c]), ..Default::default() }).unwrap().into_iter().map(|f| f.id).collect();
+    ids.sort();
+    assert_eq!(ids, vec![a, c]);
+}

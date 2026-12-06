@@ -11,6 +11,7 @@ import {
   type FotoKurz,
   type HinzufuegenErgebnis,
   type KalenderTag,
+  type KartenDaten,
   type OrdnerAlben,
   type OrdnerInfo,
   type Schlagwort,
@@ -19,6 +20,7 @@ import {
   type Sortierung,
 } from "./api";
 import { Baum } from "./baum";
+import { passt, type OrtStufe } from "./kartengruppen";
 import { T } from "./texte";
 
 export interface Meldung {
@@ -44,7 +46,9 @@ export type Ansicht =
   | { art: "kalender" }
   | { art: "kalender_monat"; monat: string }
   | { art: "kalender_tag"; tag: string }
-  | { art: "karte" };
+  | { art: "karte" }
+  /** Fotos an einem Ort der Karte; `weg` = [Italien, Toskana, Lucca] */
+  | { art: "ort"; weg: OrtStufe[] };
 
 /** Ein Monat im Kalender („JJJJ-MM“) mit seinen Fotos */
 export interface KalenderMonat {
@@ -203,6 +207,10 @@ class Zustand {
   kalenderZuletzt = $state<string | null>(null);
   /** Zuletzt gezeigter Kartenausschnitt (beim Zurückkehren zur Karte wieder derselbe) */
   karteKamera = $state<{ mitte: [number, number]; zoom: number } | null>(null);
+  /** Fotos mit Ort und die Namen dazu (für Karte und Orts-Ansicht) */
+  kartenDaten = $state<KartenDaten | null>(null);
+  /** Nach dem Laden der Orts-Ansicht gleich das erste Foto groß zeigen (Klick auf ein einzelnes Foto der Karte) */
+  private grossNachLaden = false;
   /** Aufgeklappte Schlagwörter in der Übersicht */
   schlagwoerterOffen = $state(new Set<number>());
 
@@ -232,6 +240,7 @@ class Zustand {
     this.ansicht.art === "favoriten" ||
       this.ansicht.art === "schlagwort" ||
       this.ansicht.art === "kalender_tag" ||
+      this.ansicht.art === "ort" ||
       this.ansicht.art === "suche" ||
       (this.ansicht.art === "alle" && (this.filterAktiv || !this.standardSortierung)),
   );
@@ -449,6 +458,7 @@ class Zustand {
     }
     if (ansicht.art === "schlagwoerter" || ansicht.art === "schlagwort") this.schlagwoerterLaden().catch((e) => this.fehlerMelden(e));
     if (imKalender(ansicht)) this.kalenderLaden();
+    if (ansicht.art === "karte") this.kartenLaden();
     if (ansicht.art === "papierkorb") {
       this.papierkorbGeladen = false;
       this.papierkorbFotos = [];
@@ -651,12 +661,20 @@ class Zustand {
     if (!this.brauchtAbfrage) return;
     const nr = ++this.abfrageNr;
     const a = this.ansicht;
+    let nur: number[] | null = null;
+    if (a.art === "ort") {
+      if (!this.kartenDaten) await this.kartenLaden();
+      if (nr !== this.abfrageNr) return;
+      const stufe = a.weg[a.weg.length - 1];
+      nur = stufe.ids ?? (this.kartenDaten?.fotos ?? []).filter((f) => passt(f, stufe)).map((f) => f.id);
+    }
     const abfrage: Abfrage = {
       ...this.filter,
       text: a.art === "suche" ? this.suchtext : "",
       nur_favoriten: a.art === "favoriten",
       schlagwort: a.art === "schlagwort" ? a.id : null,
       tag: a.art === "kalender_tag" ? a.tag : null,
+      nur,
       // Ein Tag im Kalender: vom Morgen zum Abend
       sortiert_nach: a.art === "kalender_tag" ? "datum" : this.alleSortierung.nach,
       umgekehrt: a.art === "kalender_tag" ? false : this.alleSortierung.umgekehrt,
@@ -666,6 +684,10 @@ class Zustand {
       if (nr !== this.abfrageNr) return; // inzwischen neu gefragt
       this.abfrageFotos = this.mitBekanntenVorschauen(liste);
       this.abfrageGeladen = true;
+      if (this.grossNachLaden) {
+        this.grossNachLaden = false;
+        if (this.abfrageFotos.length > 0) this.grossansicht = 0;
+      }
       if (this.grossansicht !== null && this.ansicht.art !== "album") {
         if (this.abfrageFotos.length === 0) this.grossansicht = null;
         else if (this.grossansicht >= this.abfrageFotos.length) this.grossansicht = this.abfrageFotos.length - 1;
@@ -795,6 +817,22 @@ class Zustand {
         }
       },
     });
+  }
+
+  // ---------------------------------------------------------------- Karte
+
+  async kartenLaden() {
+    try {
+      this.kartenDaten = await api.karte();
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+  }
+
+  /** Fotos eines Ortes zeigen; `gross` = gleich das erste Foto groß öffnen */
+  ortZeigen(weg: OrtStufe[], gross = false) {
+    this.zeigen({ art: "ort", weg });
+    this.grossNachLaden = gross;
   }
 
   // ---------------------------------------------------------------- Kalender
@@ -1427,6 +1465,7 @@ class Zustand {
     // Neue Fotos können Schlagwörter aus der Datei mitbringen
     await this.schlagwoerterLaden().catch((e) => console.error(e));
     if (imKalender(this.ansicht)) await this.kalenderLaden();
+    if (this.ansicht.art === "karte") await this.kartenLaden();
     if (ergebnis.aus_papierkorb > 0) {
       this.albenStand++;
       await this.albenLaden().catch((e) => console.error(e));

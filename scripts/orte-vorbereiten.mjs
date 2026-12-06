@@ -74,7 +74,10 @@ const de = (id, sonst) => {
 const raus = [];
 const sauber = (s) => s.replace(/[\t\r\n]/g, " ").trim();
 for (const [k, l] of [...laender].sort()) raus.push(`L\t${k}\t${sauber(de(l.id, l.name))}`);
-for (const [k, r] of [...regionen].sort()) raus.push(`R\t${k}\t${sauber(de(r.id, r.name))}`);
+// „Gespanschaft Split-Dalmatien“ → „Split-Dalmatien“ (kürzer, passt auf die Karte)
+const VORSILBE = /^(Gespanschaft|Woiwodschaft|Kanton|Region|Bezirk|Provinz|Departement|Département|Verwaltungsbezirk|Oblast) (?=\S)/;
+const kurz = (name) => name.replace(VORSILBE, "");
+for (const [k, r] of [...regionen].sort()) raus.push(`R\t${k}\t${sauber(kurz(de(r.id, r.name)))}`);
 for (const o of orte) {
   raus.push(
     `O\t${o.id}\t${sauber(de(o.id, o.name))}\t${o.breite.toFixed(4)}\t${o.laenge.toFixed(4)}\t${o.land}\t${o.region}\t${o.einwohner}`,

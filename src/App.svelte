@@ -30,6 +30,8 @@
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import Kalender from "./components/Kalender.svelte";
   import MapIcon from "@lucide/svelte/icons/map";
+  import MapPin from "@lucide/svelte/icons/map-pin";
+  import OrtWeg from "./components/OrtWeg.svelte";
   import { zerlegen as datumZerlegen, datumKurz, monatsTitel, tagLang } from "./lib/datum";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import Heart from "@lucide/svelte/icons/heart";
@@ -287,6 +289,10 @@
         zustand.zeigen({ art: "kalender_monat", monat: zustand.ansicht.tag.slice(0, 7) });
         e.preventDefault();
         return;
+      } else if (zustand.ansicht.art === "ort") {
+        zustand.zeigen({ art: "karte" });
+        e.preventDefault();
+        return;
       } else if (zustand.ansicht.art === "kalender_monat") {
         zustand.kalenderZuletzt = zustand.ansicht.monat;
         zustand.zeigen({ art: "kalender" });
@@ -333,6 +339,7 @@
     if (zustand.ansicht.art === "einstellungen") return T.navigation.einstellungen;
     if (zustand.ansicht.art === "kalender") return T.kalender.titel;
     if (zustand.ansicht.art === "karte") return T.karte.titel;
+    if (zustand.ansicht.art === "ort") return zustand.ansicht.weg[zustand.ansicht.weg.length - 1]?.name ?? T.karte.titel;
     if (zustand.ansicht.art === "kalender_monat") return monatsTitel(datumZerlegen(zustand.ansicht.monat));
     if (zustand.ansicht.art === "kalender_tag") return tagTitel(zustand.ansicht.tag);
     return T.navigation.alleFotos;
@@ -367,6 +374,14 @@
     if (zustand.ansicht.art === "kalender_monat") {
       const m = zustand.kalenderMonate.find((x) => x.monat === (zustand.ansicht as { monat: string }).monat);
       return m ? T.kalender.monatInfo(m.anzahl, m.tage) : null;
+    }
+    if (zustand.ansicht.art === "karte" && zustand.kartenDaten)
+      return T.karte.untertitel(zustand.kartenDaten.fotos.length, zustand.kartenDaten.ohne_ort);
+    if (zustand.ansicht.art === "ort") {
+      const teile = zustand.ansicht.weg.slice(0, -1).map((s) => s.name);
+      const weg = teile.length ? teile.join(" › ") : null;
+      const zahl = zustand.abfrageGeladen && zustand.abfrageFotos.length > 0 ? mehrzahl(zustand.abfrageFotos.length, "Foto", "Fotos") : null;
+      return [weg, zahl].filter(Boolean).join(" · ") || null;
     }
     if (zustand.ansicht.art === "kalender_tag")
       return zustand.abfrageGeladen && zustand.abfrageFotos.length > 0 ? mehrzahl(zustand.abfrageFotos.length, "Foto", "Fotos") : null;
@@ -453,7 +468,9 @@
               ? T.kalender.hinweisMonat
               : zustand.ansicht.art === "karte"
                 ? T.karte.hinweis
-                : null,
+                : zustand.ansicht.art === "ort" && zustand.sichtbareFotos.length > 0
+                  ? T.karte.hinweisOrt
+                  : null,
   );
 </script>
 
@@ -506,6 +523,10 @@
 
 {#snippet suchKopf()}
   <SuchTreffer />
+{/snippet}
+
+{#snippet ortKopf()}
+  {#if zustand.ansicht.art === "ort"}<OrtWeg weg={zustand.ansicht.weg} />{/if}
 {/snippet}
 
 {#snippet schlagwortKopf()}
@@ -573,8 +594,8 @@
     <button
       type="button"
       class="bereich"
-      class:aktiv={zustand.ansicht.art === "karte" && zielAlbum === null}
-      aria-current={zustand.ansicht.art === "karte" ? "page" : undefined}
+      class:aktiv={(zustand.ansicht.art === "karte" || zustand.ansicht.art === "ort") && zielAlbum === null}
+      aria-current={zustand.ansicht.art === "karte" || zustand.ansicht.art === "ort" ? "page" : undefined}
       onclick={() => zustand.zeigen({ art: "karte" })}
     >
       <MapIcon size={26} aria-hidden={true} />
@@ -664,6 +685,9 @@
             }}
           />
         {/if}
+        {#if zustand.ansicht.art === "ort" && !auswahlModus}
+          <Knopf symbol={ArrowLeft} text={T.karte.zurKarte} art="leise" onclick={() => zustand.zeigen({ art: "karte" })} />
+        {/if}
         {#if zustand.ansicht.art === "kalender_tag" && !auswahlModus}
           {@const m = zustand.ansicht.tag.slice(0, 7)}
           <Knopf symbol={ArrowLeft} text={monatsTitel(datumZerlegen(m))} art="leise" onclick={() => zustand.zeigen({ art: "kalender_monat", monat: m })} />
@@ -735,6 +759,10 @@
             deaktiviert={kalMonatNach === null}
             onclick={() => kalMonatNach && kalenderMonatZeigen(kalMonatNach)}
           />
+        {:else if zustand.ansicht.art === "ort"}
+          {#if hatFotos}
+            <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
+          {/if}
         {:else if zustand.ansicht.art === "kalender_tag"}
           {#if hatFotos}
             <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
@@ -884,10 +912,7 @@
       {:else if zustand.ansicht.art === "kalender" || zustand.ansicht.art === "kalender_monat"}
         <Kalender />
       {:else if zustand.ansicht.art === "karte"}
-        <!-- Die Kartenbibliothek ist groß: erst laden, wenn die Karte gebraucht wird (Start bleibt schnell) -->
-        {#await import("./components/Karte.svelte") then modul}
-          <modul.default />
-        {/await}
+        <!-- Die Karte liegt unten (bleibt beim Wechsel zu den Fotos eines Ortes erhalten) -->
       {:else if zustand.ansicht.art === "einstellungen"}
         <Einstellungen />
       {:else if imPapierkorb}
@@ -944,6 +969,15 @@
               <Knopf symbol={FunnelX} text={T.knoepfe.filterEntfernen} art="haupt" gross onclick={() => zustand.filterEntfernen()} />
             </div>
           </div>
+        {:else if zustand.ansicht.art === "ort"}
+          <div class="nur-unteralben">
+            <OrtWeg weg={zustand.ansicht.weg} />
+            <div class="leer klein">
+              <MapPin size={72} aria-hidden={true} strokeWidth={1.5} />
+              <h2>{T.karte.ortLeerTitel}</h2>
+              <p>{T.karte.ortLeerText}</p>
+            </div>
+          </div>
         {:else if zustand.ansicht.art === "kalender_tag"}
           <div class="leer">
             <CalendarDays size={96} aria-hidden={true} strokeWidth={1.5} />
@@ -988,10 +1022,21 @@
             ? undefined
             : zustand.ansicht.art === "suche"
               ? suchKopf
-              : unterSchlagwoerter.length > 0
+              : zustand.ansicht.art === "ort"
+                ? ortKopf
+                : unterSchlagwoerter.length > 0
                 ? schlagwortKopf
                 : undefined}
         />
+      {/if}
+      {#if zustand.ansicht.art === "karte" || zustand.ansicht.art === "ort"}
+        <!-- Die Kartenbibliothek ist groß: erst laden, wenn die Karte gebraucht wird (Start bleibt schnell).
+             Bei den Fotos eines Ortes bleibt sie unsichtbar erhalten – zurück zur Karte geht dann sofort. -->
+        <div class="karte-halter" class:versteckt={zustand.ansicht.art !== "karte"}>
+          {#await import("./components/Karte.svelte") then modul}
+            <modul.default />
+          {/await}
+        </div>
       {/if}
     </div>
   </main>
@@ -1333,6 +1378,12 @@
   .raster {
     flex: 1;
     min-height: 0;
+  }
+  .karte-halter {
+    height: 100%;
+  }
+  .karte-halter.versteckt {
+    display: none;
   }
   .leer {
     height: 100%;

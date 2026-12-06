@@ -589,6 +589,14 @@ fn schlagwort_umbenennen(zustand: State<'_, Zustand>, schlagwort: i64, name: Str
 }
 
 #[tauri::command]
+async fn karte(zustand: State<'_, Zustand>) -> Result<orte::KartenDaten, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || bib.karte())
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+#[tauri::command]
 fn kalender(zustand: State<'_, Zustand>) -> Result<Vec<kalender::KalenderTag>, Fehler> {
     zustand.kern()?.bib.kalender()
 }
@@ -716,6 +724,7 @@ pub fn run() {
             schlagwort_eintraege_zurueck,
             schlagwort_umbenennen,
             favorit_setzen,
+            karte,
             kalender,
             fotos_abfragen,
             filter_auswahl,

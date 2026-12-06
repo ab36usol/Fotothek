@@ -205,7 +205,94 @@ impl Verzeichnis {
     }
 }
 
+/// Ein Foto auf der Karte.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct KartenFoto {
+    pub id: i64,
+    /// Breite und Länge
+    pub b: f64,
+    pub l: f64,
+    pub ort: Option<i64>,
+    pub region: Option<String>,
+    pub land: Option<String>,
+    pub zeit: String,
+    pub v: u8,
+    pub fav: bool,
+}
+
+/// Ein Ort aus dem Verzeichnis, an dem es Fotos gibt.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct KartenOrt {
+    pub name: String,
+    pub b: f64,
+    pub l: f64,
+}
+
+/// Alles, was die Karte braucht: Fotos mit Ort und die Namen dazu.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct KartenDaten {
+    pub fotos: Vec<KartenFoto>,
+    pub orte: HashMap<i64, KartenOrt>,
+    pub regionen: HashMap<String, String>,
+    pub laender: HashMap<String, String>,
+    /// Fotos ohne Ortsangabe (erscheinen nicht auf der Karte)
+    pub ohne_ort: i64,
+}
+
 impl Bibliothek {
+    /// Alle Fotos mit Ort (ohne Papierkorb), neueste zuerst – samt Namen von Orten, Regionen und Ländern.
+    pub fn karte(&self) -> Ergebnis<KartenDaten> {
+        self.orte_nachtragen()?;
+        let (fotos, gesamt) = {
+            let db = self.db();
+            let mut st = db.prepare_cached(
+                "SELECT f.id, o.breite, o.laenge, o.ort, o.region, o.land, f.aufnahme_zeit, f.vorschau, f.favorit
+                 FROM foto_orte o JOIN fotos f ON f.id = o.foto_id
+                 WHERE f.im_papierkorb_seit IS NULL
+                 ORDER BY f.aufnahme_zeit DESC, f.id DESC",
+            )?;
+            let z = st.query_map([], |r| {
+                Ok(KartenFoto {
+                    id: r.get(0)?,
+                    b: r.get(1)?,
+                    l: r.get(2)?,
+                    ort: r.get(3)?,
+                    region: r.get(4)?,
+                    land: r.get(5)?,
+                    zeit: r.get(6)?,
+                    v: r.get(7)?,
+                    fav: r.get(8)?,
+                })
+            })?;
+            let fotos: Vec<KartenFoto> = z.collect::<Result<_, _>>()?;
+            let gesamt: i64 = db.query_row("SELECT COUNT(*) FROM fotos WHERE im_papierkorb_seit IS NULL", [], |r| r.get(0))?;
+            (fotos, gesamt)
+        };
+        let v = Verzeichnis::global();
+        let mut orte = HashMap::new();
+        let mut regionen = HashMap::new();
+        let mut laender = HashMap::new();
+        for f in &fotos {
+            if let Some(o) = f.ort {
+                if let (Some(name), Some((b, l))) = (v.ort_name(o), v.ort_lage(o)) {
+                    orte.entry(o).or_insert_with(|| KartenOrt { name: name.to_string(), b, l });
+                }
+            }
+            if let Some(r) = &f.region {
+                if let Some(n) = v.region_name(r) {
+                    regionen.entry(r.clone()).or_insert_with(|| n.to_string());
+                }
+            }
+            if let Some(l) = &f.land {
+                if let Some(n) = v.land_name(l) {
+                    laender.entry(l.clone()).or_insert_with(|| n.to_string());
+                }
+            }
+        }
+        let ohne_ort = gesamt - fotos.len() as i64;
+        Ok(KartenDaten { fotos, orte, regionen, laender, ohne_ort })
+    }
+
     /// Ordnet allen Fotos mit Koordinaten ihren Ort zu, die noch keinen (aktuellen) haben.
     /// Schnell, wenn nichts zu tun ist – darf daher oft aufgerufen werden. Gibt die Anzahl zurück.
     pub fn orte_nachtragen(&self) -> Ergebnis<usize> {
