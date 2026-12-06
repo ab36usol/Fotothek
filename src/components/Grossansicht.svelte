@@ -21,7 +21,8 @@
   import Undo2 from "@lucide/svelte/icons/undo-2";
   import { zustand } from "../lib/zustand.svelte";
   import FotoDetailsBereich from "./FotoDetailsBereich.svelte";
-  import { kurzzeile } from "../lib/kamera";
+  import { kurzzeile, ortName } from "../lib/kamera";
+  import MapPin from "@lucide/svelte/icons/map-pin";
   import Maximize from "@lucide/svelte/icons/maximize";
   import Minimize from "@lucide/svelte/icons/minimize";
   import ZoomIn from "@lucide/svelte/icons/zoom-in";
@@ -582,6 +583,12 @@
             {/if}
           </span>
         </div>
+        {#if details.ort && ortName(details.ort)}
+          <div class="zeile leise">
+            <MapPin size={26} aria-hidden={true} />
+            <span>{ortName(details.ort)}</span>
+          </div>
+        {/if}
         {#if kurzzeile(details.kamera)}
           <div class="zeile leise">
             <Camera size={26} aria-hidden={true} />
