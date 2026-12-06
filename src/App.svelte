@@ -30,6 +30,7 @@
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import Share2 from "@lucide/svelte/icons/share-2";
   import Printer from "@lucide/svelte/icons/printer";
+  import Route from "@lucide/svelte/icons/route";
   import Kalender from "./components/Kalender.svelte";
   import MapIcon from "@lucide/svelte/icons/map";
   import MapPin from "@lucide/svelte/icons/map-pin";
@@ -857,6 +858,9 @@
         {/if}
         {#if hatFotos && zielAlbum === null && !auswahlModus && !zustand.sortieren && MIT_DIASHOW.includes(zustand.ansicht.art)}
           <Knopf symbol={Presentation} text={T.diashow.starten} onclick={() => zustand.diashowStarten(0)} />
+          {#if zustand.ansicht.art === "album" || zustand.ansicht.art === "kalender_tag"}
+            <Knopf symbol={Route} text={T.reisen.reisewegKnopf} onclick={() => zustand.reisewegZeigen(titel, zustand.sichtbareFotos.map((f) => f.id))} />
+          {/if}
         {/if}
         {#if zustand.ansicht.art === "alle" && zielAlbum === null && !auswahlModus}
           <Knopf symbol={ImagePlus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={fotosWaehlen} deaktiviert={beschaeftigt} />

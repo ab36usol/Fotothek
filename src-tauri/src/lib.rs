@@ -25,6 +25,7 @@ pub mod umzug;
 pub mod vorschau;
 pub mod bearbeitung;
 pub mod erinnerungen;
+pub mod reisen;
 pub mod von_hand;
 pub mod weitergeben;
 pub mod wic;
@@ -660,6 +661,24 @@ async fn weitergeben(
     .map_err(|e| Fehler::Sonstiges(e.to_string()))?
 }
 
+/// Vorschläge: erkannte Reisen (neueste zuerst)
+#[tauri::command]
+async fn reisen(zustand: State<'_, Zustand>) -> Result<Vec<reisen::Reise>, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || bib.reisen()).await.map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+#[tauri::command]
+fn reise_ablehnen(zustand: State<'_, Zustand>, schluessel: String) -> Result<(), Fehler> {
+    zustand.kern()?.bib.reise_ablehnen(&schluessel)
+}
+
+/// Reiseweg der Fotos (mit Ort, zeitlich)
+#[tauri::command]
+fn reiseweg(zustand: State<'_, Zustand>, fotos: Vec<i64>) -> Result<Vec<reisen::WegPunkt>, Fehler> {
+    zustand.kern()?.bib.reiseweg(&fotos)
+}
+
 /// Einen Ordner im Windows-Explorer zeigen (nur vorhandene Ordner)
 #[tauri::command]
 fn ordner_zeigen(pfad: String) -> Result<(), Fehler> {
@@ -974,6 +993,9 @@ pub fn run() {
             musik_setzen,
             weitergeben,
             ordner_zeigen,
+            reisen,
+            reise_ablehnen,
+            reiseweg,
             datum_setzen,
             datum_zuruecksetzen,
             daten_wiederherstellen,

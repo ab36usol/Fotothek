@@ -213,8 +213,8 @@ Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren
 ## Etappe G – Weitergeben und Unterwegs (geplant)
 - [x] G1 Fotos weitergeben: Kopien in einen neuen Ordner (mit Bearbeitung, klein/mittel/volle Größe, Ort nur auf Wunsch, nur Datum als Kameradaten), „Ordner öffnen“.
 - [x] G2 Drucken: 1, 2 oder 4 Fotos je Seite oder Übersicht (12), wahlweise mit Datum und Beschreibung, über das Drucken-Fenster von Windows.
-- [ ] G3 Reisen erkennen und als Album vorschlagen.
-- [ ] G4 Reiseweg auf der Karte.
+- [x] G3 Reisen erkennen (Tage weit weg von zu Hause, Name aus Ort/Region/Land und Monat) und oben in „Alben“ vorschlagen: als Album anlegen, Reiseweg, nicht vorschlagen. Nichts wird von selbst angelegt.
+- [x] G4 Reiseweg auf der Karte (aus einer Reise, einem Album oder einem Tag): Linie in zeitlicher Folge, Anfang und Ende.
 - [ ] G5 Speicherkarte/Handy erkennen und Fotos übernehmen anbieten.
 
 ## Später (nur vorbereitet)

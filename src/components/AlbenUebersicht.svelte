@@ -5,6 +5,7 @@
   import BookPlus from "@lucide/svelte/icons/book-plus";
   import Knopf from "./Knopf.svelte";
   import AlbumKachel from "./AlbumKachel.svelte";
+  import ReiseVorschlaege from "./ReiseVorschlaege.svelte";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
@@ -33,6 +34,8 @@
   }
 </script>
 
+<div class="seite">
+<ReiseVorschlaege />
 {#if zustand.alben.length === 0}
   <div class="leer">
     <BookImage size={96} aria-hidden={true} strokeWidth={1.5} />
@@ -50,17 +53,22 @@
     {/each}
   </ul>
 {/if}
+</div>
 
 <style>
+  .seite {
+    height: 100%;
+    overflow-y: auto;
+    padding: 20px var(--rand) 120px;
+    box-sizing: border-box;
+  }
   .kacheln {
     list-style: none;
     margin: 0;
-    padding: 20px var(--rand) 120px;
+    padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(240px * var(--schrift-faktor)), 1fr));
     gap: 24px 20px;
-    height: 100%;
-    overflow-y: auto;
     align-content: start;
   }
   .leer {

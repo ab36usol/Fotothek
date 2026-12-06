@@ -12,6 +12,8 @@
   import MapOff from "@lucide/svelte/icons/map-minus";
   import MapPinOff from "@lucide/svelte/icons/map-pin-off";
   import ListTree from "@lucide/svelte/icons/list-tree";
+  import Route from "@lucide/svelte/icons/route";
+  import X from "@lucide/svelte/icons/x";
   import OrtListe from "./OrtListe.svelte";
   import { kartenstil, dunkelAktiv } from "../lib/kartenstil";
   import { buendeln, ebeneFuerZoom, teile, wegVon, type Buendel, type Ebene, type OrtStufe } from "../lib/kartengruppen";
@@ -93,6 +95,10 @@
       neuBuendeln();
     });
     karte.on("resize", () => neuBuendeln());
+    // Nach einem Wechsel des Kartenstils (Detailkarten) den Reiseweg neu zeichnen
+    karte.on("style.load", () => {
+      if (bereit) wegZeichnen();
+    });
     karte.on("error", (e: { error?: unknown }) => console.error(e.error));
     // Wird die Karte wieder sichtbar (zurück von den Fotos eines Ortes) oder ändert sich die Größe: neu einpassen
     beobachter = new ResizeObserver(() => {
@@ -121,10 +127,93 @@
       .catch((e) => console.error(e));
   });
 
+  // ---- Reiseweg ----
+
+  const WEG_EBENEN = ["reiseweg-punkte", "reiseweg-linie", "reiseweg-rand"];
+  /** Schilder „Anfang“ und „Ende“ (über den Fotobündeln) */
+  let wegSchilder: maplibregl.Marker[] = [];
+
+  function schild(text: string, art: string, lage: [number, number]): maplibregl.Marker {
+    const el = document.createElement("div");
+    el.className = `weg-schild ${art}`;
+    el.textContent = text;
+    el.style.zIndex = "5";
+    return new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -46] }).setLngLat(lage);
+  }
+
+  function wegZeichnen() {
+    const k = karte;
+    if (!k) return;
+    const w = zustand.reiseweg;
+    for (const m of wegSchilder) m.remove();
+    wegSchilder = [];
+    if (w && w.punkte.length > 1) {
+      const a = w.punkte[0];
+      const e = w.punkte[w.punkte.length - 1];
+      wegSchilder = [schild(T.reisen.anfang, "anfang", [a.l, a.b]).addTo(k), schild(T.reisen.ende, "ende", [e.l, e.b]).addTo(k)];
+    }
+    try {
+      for (const id of WEG_EBENEN) if (k.getLayer(id)) k.removeLayer(id);
+      if (k.getSource("reiseweg")) k.removeSource("reiseweg");
+      if (!w) return;
+      const punkte = w.punkte.map((p) => [p.l, p.b]);
+      const n = punkte.length;
+      k.addSource("reiseweg", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: [
+            { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: punkte } },
+            ...punkte.map((c, i) => ({
+              type: "Feature" as const,
+              properties: { art: i === 0 ? "anfang" : i === n - 1 ? "ende" : "mitte" },
+              geometry: { type: "Point" as const, coordinates: c },
+            })),
+          ],
+        },
+      });
+      const linie: maplibregl.FilterSpecification = ["==", ["geometry-type"], "LineString"];
+      k.addLayer({ id: "reiseweg-rand", type: "line", source: "reiseweg", filter: linie, layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": 8 } });
+      k.addLayer({ id: "reiseweg-linie", type: "line", source: "reiseweg", filter: linie, layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#c2185b", "line-width": 4 } });
+      k.addLayer({
+        id: "reiseweg-punkte",
+        type: "circle",
+        source: "reiseweg",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": ["match", ["get", "art"], "mitte", 5, 10],
+          "circle-color": ["match", ["get", "art"], "anfang", "#1a7f37", "ende", "#c2185b", "#ffffff"],
+          "circle-stroke-color": ["match", ["get", "art"], "mitte", "#c2185b", "#ffffff"],
+          "circle-stroke-width": 3,
+        },
+      });
+    } catch (e) {
+      // Kartenstil lädt noch – gleich noch einmal
+      console.error(e);
+      k.once("idle", () => wegZeichnen());
+    }
+  }
+
+  // Neuer Reiseweg: zeichnen und einpassen
+  $effect(() => {
+    const w = zustand.reiseweg;
+    if (!bereit || !karte) return;
+    wegZeichnen();
+    if (w) {
+      const r = new maplibregl.LngLatBounds();
+      for (const p of w.punkte) r.extend([p.l, p.b]);
+      // Erst nach dem Einrücken für die Ortsliste (sonst bricht diese Bewegung das Einpassen ab)
+      const k = karte;
+      const t = setTimeout(() => k.fitBounds(r, { padding: 110, maxZoom: 13, duration: 900 }), 350);
+      return () => clearTimeout(t);
+    }
+  });
+
   onDestroy(() => {
     zerstoert = true;
     beobachter?.disconnect();
     for (const m of marker.values()) m.marker.remove();
+    for (const m of wegSchilder) m.remove();
     marker.clear();
     karte?.remove();
     karte = null;
@@ -384,6 +473,24 @@
       </div>
     {/if}
 
+    {#if zustand.reiseweg}
+      {@const w = zustand.reiseweg}
+      <div class="weg-band" role="status" style:left="{listeOffen ? LISTE_BREITE + 16 : 16}px">
+        <Route size={28} aria-hidden={true} />
+        <div class="weg-text">
+          <strong>{T.reisen.wegTitel(w.titel)}</strong>
+          <span>
+            {T.reisen.wegStationen(w.punkte.length)} ·
+            <i class="punkt anfang" aria-hidden="true"></i>{T.reisen.anfang}
+            <i class="punkt ende" aria-hidden="true"></i>{T.reisen.ende}
+          </span>
+        </div>
+        <button type="button" class="knopf" onclick={() => (zustand.reiseweg = null)}>
+          <X size={22} aria-hidden={true} /><span>{T.reisen.wegAusblenden}</span>
+        </button>
+      </div>
+    {/if}
+
     <div class="quelle">{pakete.length ? T.karte.quelleDetail : T.karte.quelle}</div>
   {/if}
 </div>
@@ -596,6 +703,65 @@
   }
   .leer-hinweis p {
     margin: 4px 0 0;
+  }
+  :global(.weg-schild) {
+    padding: 4px 14px;
+    font-size: var(--schrift);
+    border-radius: 999px;
+    border: 2px solid #fff;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  :global(.weg-schild.anfang) {
+    background: #1a7f37;
+  }
+  :global(.weg-schild.ende) {
+    background: #c2185b;
+  }
+  .weg-band {
+    position: absolute;
+    bottom: 36px;
+    max-width: calc(100% - 32px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 12px 16px;
+    border-radius: var(--rundung);
+    border: 2px solid var(--linie);
+    background: var(--hg);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  }
+  .weg-band > :global(svg) {
+    color: #c2185b;
+  }
+  .weg-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .weg-text span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-leise);
+  }
+  .punkt {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #888;
+    margin-left: 6px;
+  }
+  .punkt.anfang {
+    background: #1a7f37;
+  }
+  .punkt.ende {
+    background: #c2185b;
   }
   .quelle {
     position: absolute;

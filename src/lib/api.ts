@@ -441,6 +441,25 @@ export interface WeitergabeErgebnis {
   fehlgeschlagen: number;
 }
 
+export interface Reise {
+  /** „von/bis“ */
+  schluessel: string;
+  /** Vorschlag für den Albumnamen */
+  name: string;
+  von: string;
+  bis: string;
+  anzahl: number;
+  vorschau: FotoKurz[];
+  ids: number[];
+}
+
+export interface WegPunkt {
+  id: number;
+  b: number;
+  l: number;
+  zeit: string;
+}
+
 export interface UmzugErgebnis {
   ordner: string;
   fotos: number;
@@ -478,6 +497,9 @@ export const api = {
   weitergeben: (fotos: number[], ziel: string, weitergabe: { groesse: number; mit_ort: boolean }) =>
     invoke<WeitergabeErgebnis>("weitergeben", { fotos, ziel, weitergabe }),
   ordnerZeigen: (pfad: string) => invoke<void>("ordner_zeigen", { pfad }),
+  reisen: () => invoke<Reise[]>("reisen"),
+  reiseAblehnen: (schluessel: string) => invoke<void>("reise_ablehnen", { schluessel }),
+  reiseweg: (fotos: number[]) => invoke<WegPunkt[]>("reiseweg", { fotos }),
   musikSetzen: (pfad: string | null) => invoke<string | null>("musik_setzen", { pfad }),
   datumSetzen: (fotos: number[], datum: string, uhrzeit: string | null) =>
     invoke<DatumVorher[]>("datum_setzen", { fotos, datum, uhrzeit }),

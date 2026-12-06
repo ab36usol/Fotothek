@@ -99,7 +99,7 @@ fn feld(breite: f64, laenge: f64) -> (i32, i32) {
 }
 
 /// Entfernung in km (für kurze Strecken genau genug, schnell).
-fn entfernung(b1: f64, l1: f64, b2: f64, l2: f64) -> f64 {
+pub fn entfernung(b1: f64, l1: f64, b2: f64, l2: f64) -> f64 {
     let mut dl = (l2 - l1).abs();
     if dl > 180.0 {
         dl = 360.0 - dl;

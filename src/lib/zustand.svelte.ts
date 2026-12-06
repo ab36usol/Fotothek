@@ -12,6 +12,8 @@ import {
   type Filter,
   type FotoKurz,
   type FruehererTag,
+  type Reise,
+  type WegPunkt,
   type HinzufuegenErgebnis,
   type KalenderTag,
   type KartenDaten,
@@ -995,6 +997,75 @@ class Zustand {
   diashowMit(fotos: FotoKurz[]) {
     if (fotos.length === 0) return;
     this.diashow = { fotos: fotos.map((f) => ({ id: f.id, zeit: f.zeit })), start: 0 };
+  }
+
+  // ---------------------------------------------------------------- Reisen
+
+  /** Erkannte Reisen (Vorschläge) */
+  reisen = $state<Reise[]>([]);
+  /** Reiseweg, der auf der Karte gezeigt wird */
+  reiseweg = $state<{ titel: string; punkte: WegPunkt[] } | null>(null);
+
+  async reisenLaden() {
+    try {
+      this.reisen = await api.reisen();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  reiseAlsAlbum(r: Reise) {
+    this.namensFrage = {
+      titel: T.reisen.albumTitel,
+      knopf: T.knoepfe.anlegen,
+      vorgabe: r.name,
+      speichern: async (name) => {
+        let id: number;
+        try {
+          id = await api.albumAnlegen(name);
+        } catch (e) {
+          return this.nameFehler(e);
+        }
+        try {
+          await api.zuAlbenHinzufuegen([id], r.ids);
+          await this.albenAktualisieren();
+          this.reisen = this.reisen.filter((x) => x.schluessel !== r.schluessel);
+          this.melden([T.reisen.angelegt(name, r.ids.length)], "erfolg", 8000, {
+            text: T.reisen.albumOeffnen,
+            ausfuehren: () => this.zeigen({ art: "album", id }),
+          });
+        } catch (e) {
+          this.fehlerMelden(e);
+        }
+        return null;
+      },
+    };
+  }
+
+  async reiseAblehnen(schluessel: string) {
+    try {
+      await api.reiseAblehnen(schluessel);
+      this.reisen = this.reisen.filter((x) => x.schluessel !== schluessel);
+      this.melden([T.reisen.abgelehnt], "info", 5000);
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+  }
+
+  /** Reiseweg dieser Fotos auf der Karte zeigen */
+  async reisewegZeigen(titel: string, ids: number[]) {
+    try {
+      const punkte = await api.reiseweg(ids);
+      if (punkte.length < 2) {
+        this.melden([T.reisen.keinWeg], "info", 6000);
+        return;
+      }
+      this.reiseweg = { titel, punkte };
+      this.grossansicht = null;
+      this.zeigen({ art: "karte" });
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
   }
 
   // ---------------------------------------------------------------- Erinnerungen
