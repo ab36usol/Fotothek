@@ -83,7 +83,10 @@
         [Z.copyright, k.copyright],
         [Z.software, k.software],
       ]);
-      add(A.ort, [[Z.koordinaten, K.ort(k)]]);
+      add(A.ort, [
+        [Z.ort, details.ort ? K.ortName(details.ort) : null],
+        [Z.koordinaten, K.ort(k)],
+      ]);
     }
     add(A.datei, [
       [Z.name, details.original_name],

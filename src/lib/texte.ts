@@ -676,6 +676,7 @@ export const T = {
       fotograf: "Fotograf",
       copyright: "Urheberrecht",
       software: "Bearbeitet mit",
+      ort: "Ort",
       koordinaten: "Koordinaten",
       name: "Ursprünglicher Name",
       format: "Format",

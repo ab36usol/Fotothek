@@ -62,6 +62,14 @@ export interface FotoDetails {
   alben: AlbumKurz[];
   favorit: boolean;
   schlagwoerter: SchlagwortKurz[];
+  /** Aufnahmeort in Worten (aus den Koordinaten), falls bekannt */
+  ort: OrtName | null;
+}
+
+export interface OrtName {
+  ort: string | null;
+  region: string | null;
+  land: string | null;
 }
 
 /** Schlagwort mit der Zahl seiner Fotos */

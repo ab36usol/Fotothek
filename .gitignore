@@ -8,3 +8,6 @@ src-tauri/gen/schemas/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Rohdaten für Karte/Ortsverzeichnis (nur zum Vorbereiten, siehe scripts/orte-vorbereiten.mjs)
+rohdaten/

@@ -12,6 +12,7 @@ pub mod hinzufuegen;
 pub mod kalender;
 pub mod metadaten;
 pub mod ordner;
+pub mod orte;
 pub mod papierkorb;
 pub mod protokoll;
 pub mod schlagwoerter;
@@ -122,7 +123,13 @@ fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
 
     // Kameradaten für ältere Fotos (oder nach Verbesserungen am Auslesen) im Hintergrund nachtragen
     let b = bib.clone();
-    let _ = std::thread::Builder::new().name("kameradaten".into()).spawn(move || metadaten::nachtragen(&b));
+    let _ = std::thread::Builder::new().name("kameradaten".into()).spawn(move || {
+        metadaten::nachtragen(&b);
+        // Danach: Orte aus den Koordinaten bestimmen (für Karte, Suche und Foto-Angaben)
+        if let Err(e) = b.orte_nachtragen() {
+            protokoll::schreiben(&format!("Orte bestimmen: {e}"));
+        }
+    });
 
     Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())) })
 }
@@ -223,6 +230,9 @@ async fn fotos_hinzufuegen(
             },
             || dienst.wecken(),
         );
+        if let Err(e) = bib.orte_nachtragen() {
+            protokoll::schreiben(&format!("Orte bestimmen: {e}"));
+        }
         let nummern: Vec<i64> = zuordnung.iter().map(|(_, id)| *id).collect();
         let album = match album {
             Some(a) if !nummern.is_empty() => Some(bib.zu_alben_hinzufuegen(&[a], &nummern)?),

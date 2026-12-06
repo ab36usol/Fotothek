@@ -125,6 +125,7 @@ flowchart LR
 | `alben.rs`, `ordner.rs` | Alben und Unteralben, Ordner → Album-Baum |
 | `schlagwoerter.rs`, `suche.rs`, `sortierung.rs` | Schlagwörter, Suchfeld, Filter und Sortierungen |
 | `kalender.rs` | Fotos je Aufnahmetag mit Titelbild (Grundlage der Kalenderansicht) |
+| `orte.rs` | Ort aus den GPS-Koordinaten bestimmen – ohne Internet, mit mitgeliefertem Ortsverzeichnis (`daten/orte.tsv`, rund 160.000 Orte mit deutschen Namen): nächster Ort, große Städte „ziehen“ ihre Vororte an; Land und Region kommen vom Ort |
 | `papierkorb.rs` | In den Papierkorb, zurückholen, leeren |
 | `sicherung.rs`, `umzug.rs` | Sicherung auf externe Laufwerke, Umzug der Bibliothek |
 | `fehler.rs` | Ein Fehlertyp für alles; an die Oberfläche geht nur eine **Kennung** (z. B. `platte_voll`), die dort in einen freundlichen Text übersetzt wird |
@@ -178,6 +179,7 @@ SQLite über `rusqlite` (mit eingebauter SQLite, Feature `bundled`), WAL-Modus, 
 | `0005_unteralben` | Unteralben (`eltern_id`), beliebig tief |
 | `0006_schlagwoerter` | Automatische Schlagwörter aus XMP, abgewählte kommen nicht wieder |
 | `0007_schlagwort_baum` | Ober- und Unter-Schlagwörter (`eltern_id`), selbst angelegte bleiben auch ohne Fotos |
+| `0008_orte` | Ort je Foto (Ort, Region, Land als Kürzel; jederzeit neu berechenbar) |
 
 Öffnet ein älteres Programm eine Bibliothek mit neuerer Version, lehnt es freundlich ab, statt etwas kaputt zu machen.
 
@@ -342,3 +344,7 @@ Vorbereitet, aber noch nicht gebaut: Diashow, „Heute vor X Jahren“, ähnlich
 ### Verwendete Bausteine
 
 Tauri 2 · Svelte 5 · TypeScript · Vite · rusqlite (SQLite) · image · jpeg-decoder · kamadak-exif · sha2 · rayon · walkdir · chrono · Lucide-Symbole · Schrift Atkinson Hyperlegible (SIL Open Font License)
+
+### Datenquellen
+
+- **Ortsnamen:** [GeoNames](https://www.geonames.org/), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) – aufbereitet mit `scripts/orte-vorbereiten.mjs` (Orte ab ca. 1.000 Einwohnern, deutsche Namen). Wird mit dem Programm ausgeliefert; die Fotothek lädt nichts nach.

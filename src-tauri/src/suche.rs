@@ -302,9 +302,10 @@ impl Bibliothek {
             });
         }
 
-        // Wörter: Alben, Schlagwörter, Kamera, Objektiv, Dateiname, Titel, Beschreibung
+        // Wörter: Alben, Schlagwörter, Orte, Kamera, Objektiv, Dateiname, Titel, Beschreibung
         if !begriffe.woerter.is_empty() {
             let alben = crate::alben::album_wege_je_foto(&db)?;
+            let orte = self.ortsnamen_je_foto(&db)?;
             // Schlagwörter samt allen darüber: Ein Foto mit „Hund“ wird auch unter „Tiere“ gefunden.
             let mut woerter: HashMap<i64, Vec<String>> = HashMap::new();
             {
@@ -336,7 +337,13 @@ impl Bibliothek {
                     heu.push_str(teil);
                     heu.push('\n');
                 }
-                for w in alben.get(&id).into_iter().flatten().chain(woerter.get(&id).into_iter().flatten()) {
+                for w in alben
+                    .get(&id)
+                    .into_iter()
+                    .flatten()
+                    .chain(woerter.get(&id).into_iter().flatten())
+                    .chain(orte.get(&id).into_iter().flatten())
+                {
                     heu.push_str(w);
                     heu.push('\n');
                 }

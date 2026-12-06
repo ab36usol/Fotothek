@@ -84,6 +84,13 @@ export function ort(k: Kameradaten): string | null {
   return `${b}, ${l}${h}`;
 }
 
+/** „Lucca, Toskana, Italien“ (doppelte Namen wie „Berlin, Berlin“ nur einmal) */
+export function ortName(o: { ort: string | null; region: string | null; land: string | null }): string | null {
+  const teile: string[] = [];
+  for (const t of [o.ort, o.region, o.land]) if (t && !teile.includes(t)) teile.push(t);
+  return teile.length ? teile.join(", ") : null;
+}
+
 export function dateigroesse(bytes: number): string {
   if (bytes < 1024 * 1024) return `${zahl(bytes / 1024, 0)} KB`;
   return `${zahl(bytes / (1024 * 1024), 1)} MB`;
