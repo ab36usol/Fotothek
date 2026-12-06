@@ -15,6 +15,9 @@
   import MapMinus from "@lucide/svelte/icons/map-minus";
   import Trash from "@lucide/svelte/icons/trash";
   import Undo2 from "@lucide/svelte/icons/undo-2";
+  import ChartPie from "@lucide/svelte/icons/chart-pie";
+  import Info from "@lucide/svelte/icons/info";
+  import EyeOff from "@lucide/svelte/icons/eye-off";
   import { open } from "@tauri-apps/plugin-dialog";
   import Knopf from "./Knopf.svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
@@ -98,6 +101,8 @@
           onclick={ortWaehlen}
         />
       {/if}
+      <p class="leise abstand">{T.einstellungen.speicherplatzText}</p>
+      <Knopf symbol={ChartPie} text={T.einstellungen.speicherplatzKnopf} onclick={() => zustand.zeigen({ art: "speicher" })} />
     </section>
 
     <section>
@@ -185,6 +190,24 @@
     </section>
 
     <section>
+      <h2>{T.einstellungen.hinweise}</h2>
+      <p class="leise">{T.einstellungen.kartenHinweisInfo}</p>
+      <div class="wahlen" role="radiogroup" aria-label={T.einstellungen.kartenHinweis}>
+        {#each [true, false] as wert (wert)}
+          {@const an = aussehen.kartenHinweis === wert}
+          {@const Symbol = wert ? Info : EyeOff}
+          <button type="button" class="wahl" class:an role="radio" aria-checked={an} onclick={() => aussehen.kartenHinweisSetzen(wert)}>
+            {#if an}<CircleCheck size={28} aria-hidden={true} />{:else}<Circle size={28} aria-hidden={true} />{/if}
+            <Symbol size={26} aria-hidden={true} />
+            <span class="text">
+              <span class="name">{wert ? T.einstellungen.kartenHinweisAn : T.einstellungen.kartenHinweisAus}</span>
+            </span>
+          </button>
+        {/each}
+      </div>
+    </section>
+
+    <section>
       <h2>{T.einstellungen.hilfe}</h2>
       <Knopf symbol={Hand} text={T.einstellungen.begruessungZeigen} onclick={() => (zustand.begruessung = true)} />
     </section>
@@ -213,6 +236,9 @@
   }
   .leise {
     color: var(--text-leise);
+  }
+  .abstand {
+    margin-top: 20px;
   }
   .wahlen {
     display: grid;

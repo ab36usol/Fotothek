@@ -195,6 +195,8 @@ Links unter **Karte** sehen Sie eine Weltkarte mit Ihren Fotos. Die Karte ist im
 
 Die Karte zeigt Länder, Regionen, Städte, Seen, Flüsse und große Straßen. Kleine Straßen gibt es nur mit einer **Detailkarte**.
 
+Ein **Hinweis-Streifen** oben auf der Karte erklärt die Bedienung. Er ist zunächst aus. Sie schalten ihn unter **Einstellungen › Hinweise** ein. Mit **Ausblenden** (×) im Streifen schalten Sie ihn wieder aus.
+
 #### Detailkarten (jede Straße mit Namen)
 
 Für Gegenden, in denen Sie oft fotografieren, gibt es **Detailkarten**, zum Beispiel „Deutschland“, „Österreich“ oder „Toskana“. Damit zeigt die Karte beim Hineinzoomen Ortsteile, Wälder, Seen, Bahnlinien und **jede Straße mit Namen**. Häuser und Geschäfte sind nicht dabei.
@@ -322,6 +324,21 @@ Klicken Sie links unten auf **Einstellungen**.
   - **Dunkel** zeigt helle Schrift auf dunklem Grund.
 
 ![Einstellungen: Schriftgröße und Farben](docs/bilder/09-einstellungen.png)
+
+- **Hinweise:** Hier schalten Sie den Hinweis-Streifen auf der Karte ein oder aus.
+
+### Speicherplatz
+
+Links unten unter **Speicherplatz** sehen Sie, wie viel Platz Ihre Fotothek auf der Festplatte braucht:
+
+- **Oben** steht die Gesamtgröße und wie viel Platz auf der Festplatte noch frei ist. Wird es knapp, erscheint ein Hinweis.
+- Fotos von derselben Festplatte sind nur **verknüpft**. Sie teilen sich den Platz mit Ihren Original-Fotos und brauchen keinen zusätzlichen Platz. Das steht gleich unter der Gesamtgröße.
+- **Wofür der Platz gebraucht wird:** Ein Ring-Diagramm teilt den Platz auf: Fotos, Videos, Papierkorb, Vorschaubilder, Detailkarten und Fotothek-Daten. Daneben stehen alle Zahlen. Zeigen Sie mit der Maus auf ein Stück, wird die passende Zeile hervorgehoben.
+- **Fotos nach Ordnern:** wahlweise **Nach Jahr** (so legt die Fotothek die Fotos ab) oder **Nach Herkunft** (aus welchem Ordner die Fotos kamen). Die sechs größten bekommen eine eigene Farbe, der Rest ist grau zusammengefasst. **Alle zeigen** listet jeden Ordner einzeln auf.
+- **Ihre Fotothek-Daten:** Alben, Schlagwörter, Herzen, Beschreibungen und Kameradaten. Balken zeigen, wie viel Platz jeder Teil braucht. Meist sind das nur wenige Megabyte.
+- **Neu berechnen** zählt alles noch einmal.
+
+Sie erreichen die Seite auch über **Einstellungen › Speicherort der Fotos › Speicherplatz ansehen**.
 
 ## 12. Sicherung auf USB-Stick oder Festplatte
 

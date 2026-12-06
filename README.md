@@ -48,6 +48,7 @@ Fotothek ist ein Fotoverwaltungsprogramm für Windows 10/11, gebaut für Mensche
 | **Papierkorb** | Entfernen immer mit verständlicher Rückfrage, „Rückgängig“ für einige Sekunden und Papierkorb. Endgültig gelöscht wird nur über „Papierkorb leeren“. |
 | **Sicherung** | Ein Klick sichert die ganze Fotothek auf eine externe Festplatte oder einen USB-Stick – beim nächsten Mal nur das Neue. Die Sicherung ist selbst eine vollständige Fotothek und kann direkt geöffnet werden. |
 | **Speicherort** | Die Fotothek lässt sich sicher an einen anderen Ort umziehen; der alte Ordner bleibt unangetastet. |
+| **Speicherplatz** | Übersicht: Gesamtgröße, freier Platz auf der Festplatte, mit den Originalen geteilter Platz (Verknüpfungen). Ring-Diagramme „Wofür“ (Fotos, Videos, Papierkorb, Vorschaubilder, Detailkarten, Fotothek-Daten) und „Fotos nach Ordnern“ (nach Jahr oder Herkunftsordner). Balken für die Fotothek-Daten je Bereich (SQLite `dbstat`). |
 | **Aussehen** | Schriftgröße normal / groß / sehr groß, hell / dunkel / wie Windows, hoher Kontrast (WCAG AA). Begrüßung beim ersten Start in drei Schritten. |
 | **Bedienung** | Maus, Tastatur (Pfeile, Enter, Entf, Esc, Tab mit sichtbarem Fokus, Kurztasten) und Touch (Wischen, Trefferflächen ≥ 44 px). Jede wichtige Aktion in höchstens zwei Klicks. |
 | **Formate** | JPG, PNG, WebP, GIF und HEIC (iPhone, entschlüsselt über die Windows-Erweiterungen „HEIF-Bilderweiterungen“ und „HEVC-Videoerweiterungen“). Die Ausrichtung wird bei Anzeige und Vorschau beachtet. |
@@ -137,6 +138,7 @@ flowchart LR
 | `kalender.rs` | Fotos je Aufnahmetag mit Titelbild (Grundlage der Kalenderansicht) |
 | `orte.rs` | Ort aus den GPS-Koordinaten bestimmen – ohne Internet, mit mitgeliefertem Ortsverzeichnis (`daten/orte.tsv`, rund 160.000 Orte mit deutschen Namen): nächster Ort, große Städte „ziehen“ ihre Vororte an; Land und Region kommen vom Ort |
 | `papierkorb.rs` | In den Papierkorb, zurückholen, leeren |
+| `speicher.rs` | Speicherplatz-Übersicht: Dateien der Bibliothek zählen, Verknüpfungen erkennen, Datenbank je Bereich (`dbstat`), freier Platz |
 | `sicherung.rs`, `umzug.rs` | Sicherung auf externe Laufwerke, Umzug der Bibliothek |
 | `fehler.rs` | Ein Fehlertyp für alles; an die Oberfläche geht nur eine **Kennung** (z. B. `platte_voll`), die dort in einen freundlichen Text übersetzt wird |
 | `protokoll.rs` | Lokales Protokoll (höchstens 2 MB), verlässt nie den Computer |
@@ -273,6 +275,7 @@ Die Kernlogik ist mit **über 100 automatischen Tests** abgedeckt (`cd src-tauri
 | `suche.rs` | Suchfeld, Filter, Sortierungen |
 | `kalender.rs` | Fotos je Tag, Titelbild (Herz-Foto bevorzugt), Papierkorb zählt nicht, Fotos eines Tages |
 | `schlagwort_baum.rs` | Ober-/Unter-Schlagwörter, Löschen mit „Rückgängig“, Filter mit/ohne Schlagwörter und Alben |
+| `speicher.rs` | Summen stimmen, Jahre und Herkunft, geteilter Platz, Datenbank-Bereiche |
 | `papierkorb.rs` | Papierkorb, Zurückholen, Leeren lässt Originale stehen |
 | `sicherung.rs` | Vollständig und wieder öffenbar, nur Neues, beschädigte Kopie wird erneuert |
 | `umzug.rs` | Umzug mit Verknüpfung und Kopie, Zielprüfung, Sicherung öffnen |

@@ -98,7 +98,8 @@ export function ortName(o: { ort: string | null; region: string | null; land: st
 
 export function dateigroesse(bytes: number): string {
   if (bytes < 1024 * 1024) return `${zahl(bytes / 1024, 0)} KB`;
-  return `${zahl(bytes / (1024 * 1024), 1)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${zahl(bytes / (1024 * 1024), 1)} MB`;
+  return `${zahl(bytes / (1024 * 1024 * 1024), 1)} GB`;
 }
 
 export function pixel(b: number, h: number): string {

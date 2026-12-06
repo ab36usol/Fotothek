@@ -363,6 +363,33 @@ export interface StartInfo {
   anzahl_fotos: number;
 }
 
+/** Ein Teil der Speicherplatz-Übersicht */
+export interface SpeicherTeil {
+  /** Schlüssel (Daten-Bereiche) oder Name (Jahr, Ordner) */
+  name: string;
+  bytes: number;
+  anzahl: number;
+  /** Nur bei Herkunftsordnern */
+  pfad?: string;
+}
+
+export interface Speicherplatz {
+  gesamt: number;
+  fotos: SpeicherTeil;
+  videos: SpeicherTeil;
+  papierkorb: SpeicherTeil;
+  vorschau: number;
+  daten: number;
+  karten: number;
+  sonstiges: number;
+  /** Fotos/Videos, die sich den Platz mit dem Original teilen (Verknüpfung) */
+  geteilt: number;
+  laufwerk: { name: string; frei: number; gesamt: number } | null;
+  nach_jahr: SpeicherTeil[];
+  nach_herkunft: SpeicherTeil[];
+  daten_teile: SpeicherTeil[];
+}
+
 export interface HinzufuegenErgebnis {
   hinzugefuegt: number;
   schon_vorhanden: number;
@@ -513,6 +540,7 @@ export const api = {
     invoke<WeitergabeErgebnis>("weitergeben", { fotos, ziel, weitergabe }),
   ordnerZeigen: (pfad: string) => invoke<void>("ordner_zeigen", { pfad }),
   videoMitWindows: (id: number) => invoke<void>("video_mit_windows", { id }),
+  speicherplatz: () => invoke<Speicherplatz>("speicherplatz"),
   reisen: () => invoke<Reise[]>("reisen"),
   reiseAblehnen: (schluessel: string) => invoke<void>("reise_ablehnen", { schluessel }),
   speicherkartenBeobachten: () => invoke<void>("speicherkarten_beobachten"),

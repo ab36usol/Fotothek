@@ -50,6 +50,7 @@ export type Ansicht =
   | { art: "suche" }
   | { art: "papierkorb" }
   | { art: "einstellungen" }
+  | { art: "speicher" }
   | { art: "kalender" }
   | { art: "kalender_monat"; monat: string }
   | { art: "kalender_tag"; tag: string }

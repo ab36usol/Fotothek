@@ -52,6 +52,7 @@
   import FunnelX from "@lucide/svelte/icons/funnel-x";
   import Undo2 from "@lucide/svelte/icons/undo-2";
   import Settings from "@lucide/svelte/icons/settings";
+  import ChartPie from "@lucide/svelte/icons/chart-pie";
 
   import Knopf from "./components/Knopf.svelte";
   import FotoRaster from "./components/FotoRaster.svelte";
@@ -66,6 +67,7 @@
   import UnterSchlagwortLeiste from "./components/UnterSchlagwortLeiste.svelte";
   import SuchTreffer from "./components/SuchTreffer.svelte";
   import Einstellungen from "./components/Einstellungen.svelte";
+  import Speicherplatz from "./components/Speicherplatz.svelte";
   import Begruessung from "./components/Begruessung.svelte";
   import SpeicherortDialog from "./components/SpeicherortDialog.svelte";
   import { aussehen } from "./lib/aussehen.svelte";
@@ -357,6 +359,7 @@
     if (zustand.ansicht.art === "suche") return T.suche.titel(zustand.suchtext.trim());
     if (zustand.ansicht.art === "papierkorb") return T.navigation.papierkorb;
     if (zustand.ansicht.art === "einstellungen") return T.navigation.einstellungen;
+    if (zustand.ansicht.art === "speicher") return T.navigation.speicherplatz;
     if (zustand.ansicht.art === "kalender") return T.kalender.titel;
     if (zustand.ansicht.art === "karte") return T.karte.titel;
     if (zustand.ansicht.art === "ort") return zustand.ansicht.weg[zustand.ansicht.weg.length - 1]?.name ?? T.karte.titel;
@@ -488,12 +491,22 @@
             ? T.kalender.hinweisJahre
             : zustand.ansicht.art === "kalender_monat"
               ? T.kalender.hinweisMonat
-              : zustand.ansicht.art === "karte"
+              : zustand.ansicht.art === "karte" && aussehen.kartenHinweis
                 ? T.karte.hinweis
-                : zustand.ansicht.art === "ort" && zustand.sichtbareFotos.length > 0
+                : zustand.ansicht.art === "ort" && zustand.sichtbareFotos.length > 0 && aussehen.kartenHinweis
                   ? T.karte.hinweisOrt
                   : null,
   );
+  /** Der Kartenhinweis lässt sich wegklicken (wieder einschalten in den Einstellungen) */
+  const kartenHinweisAn = $derived(hinweis !== null && (hinweis === T.karte.hinweis || hinweis === T.karte.hinweisOrt));
+
+  function kartenHinweisWeg() {
+    aussehen.kartenHinweisSetzen(false);
+    zustand.melden([T.karte.hinweisWiederAn], "info", 6000, {
+      text: T.karte.hinweisZuDenEinstellungen,
+      ausfuehren: () => zustand.zeigen({ art: "einstellungen" }),
+    });
+  }
 </script>
 
 <svelte:window onkeydown={taste} />
@@ -675,6 +688,16 @@
         <Trash size={26} aria-hidden={true} />
         <span class="eintrag-name">{T.navigation.papierkorb}</span>
         {#if zustand.papierkorbAnzahl > 0}<span class="zaehler">{zustand.papierkorbAnzahl.toLocaleString("de-DE")}</span>{/if}
+      </button>
+      <button
+        type="button"
+        class="bereich"
+        class:aktiv={zustand.ansicht.art === "speicher"}
+        aria-current={zustand.ansicht.art === "speicher" ? "page" : undefined}
+        onclick={() => zustand.zeigen({ art: "speicher" })}
+      >
+        <ChartPie size={26} aria-hidden={true} />
+        <span class="eintrag-name">{T.navigation.speicherplatz}</span>
       </button>
       <button
         type="button"
@@ -870,7 +893,17 @@
     </header>
 
     {#if hinweis}
-      <p class="hinweis">{hinweis}</p>
+      {#if kartenHinweisAn}
+        <div class="hinweis mit-schliessen">
+          <p>{hinweis}</p>
+          <button type="button" class="hinweis-weg" onclick={kartenHinweisWeg}>
+            <X size={24} aria-hidden={true} />
+            <span>{T.karte.hinweisWeg}</span>
+          </button>
+        </div>
+      {:else}
+        <p class="hinweis">{hinweis}</p>
+      {/if}
     {/if}
 
     {#if zustand.hatFilter && zustand.filterAktiv && !auswahlModus}
@@ -952,6 +985,8 @@
         <!-- Die Karte liegt unten (bleibt beim Wechsel zu den Fotos eines Ortes erhalten) -->
       {:else if zustand.ansicht.art === "einstellungen"}
         <Einstellungen />
+      {:else if zustand.ansicht.art === "speicher"}
+        <Speicherplatz />
       {:else if imPapierkorb}
         {#if !zustand.papierkorbGeladen}
           <!-- lädt -->
@@ -1423,6 +1458,34 @@
     padding: 10px var(--rand);
     background: var(--akzent-hell);
     border-bottom: 2px solid var(--linie);
+  }
+  .hinweis.mit-schliessen {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .mit-schliessen p {
+    margin: 0;
+    flex: 1;
+  }
+  .hinweis-weg {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--rundung);
+    border: 2px solid var(--linie);
+    background: var(--hg);
+    color: var(--text);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .hinweis-weg:hover {
+    border-color: var(--akzent);
   }
   .raster {
     flex: 1;

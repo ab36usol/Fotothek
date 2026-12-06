@@ -223,6 +223,13 @@ Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren
 - [x] G4 Reiseweg auf der Karte (aus einer Reise, einem Album oder einem Tag): Linie in zeitlicher Folge, Anfang und Ende.
 - [x] G5 Speicherkarte erkennen (Laufwerk mit „DCIM“, beim Start und beim Einstecken) und „Fotos übernehmen“ anbieten; nur lesen.
 
+## Nachtrag – Kartenhinweis und Speicherplatz (Wunsch des Nutzers, 6.12.2026) ✅
+- [x] S1 Hinweis-Streifen auf der Karte standardmäßig aus, einschaltbar unter Einstellungen › Hinweise, mit
+      „Ausblenden“ (×) direkt im Streifen.
+- [x] S2 Seite „Speicherplatz“: Gesamtgröße, freier Platz auf der Festplatte (Warnung unter 10 %), geteilter Platz
+      durch Verknüpfungen, Ring-Diagramm „Wofür“, Ring-Diagramm „Fotos nach Ordnern“ (Jahr/Herkunft, „Alle zeigen“),
+      Balken für die Fotothek-Daten je Bereich; Tests.
+
 ## Später (nur vorbereitet)
 Ähnliche Fotos.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

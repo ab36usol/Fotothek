@@ -20,6 +20,7 @@ pub mod protokoll;
 pub mod schlagwoerter;
 pub mod sicherung;
 pub mod sortierung;
+pub mod speicher;
 pub mod speicherkarte;
 pub mod suche;
 pub mod umzug;
@@ -707,6 +708,13 @@ fn video_mit_windows(zustand: State<'_, Zustand>, id: i64) -> Result<(), Fehler>
     Ok(())
 }
 
+/// Speicherplatz der Fotothek (dauert bei vielen Fotos einige Sekunden)
+#[tauri::command]
+async fn speicherplatz(zustand: State<'_, Zustand>) -> Result<speicher::Speicherplatz, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || bib.speicherplatz()).await.map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
 /// Einen Ordner im Windows-Explorer zeigen (nur vorhandene Ordner)
 #[tauri::command]
 fn ordner_zeigen(pfad: String) -> Result<(), Fehler> {
@@ -1072,6 +1080,7 @@ pub fn run() {
             weitergeben,
             ordner_zeigen,
             video_mit_windows,
+            speicherplatz,
             reisen,
             reise_ablehnen,
             reiseweg,
