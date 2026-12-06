@@ -1,6 +1,8 @@
 // Verbindung zum Programmkern (Rust). Nur lokale Aufrufe, kein Netzwerk.
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { bildStand } from "./bildstand.svelte";
+import type { Bearbeitung } from "./bearbeitung";
 
 /** Kurzinfo für das Raster (bewusst klein gehalten, auch bei 20.000+ Fotos). */
 export interface FotoKurz {
@@ -70,6 +72,8 @@ export interface FotoDetails {
   zeit_vorher: string | null;
   /** Ort von Hand festgelegt */
   ort_von_hand: boolean;
+  /** Bearbeitet (das Original bleibt unverändert) */
+  bearbeitet: boolean;
 }
 
 /** Ort aus dem Verzeichnis (Ortssuche) oder von Fotos am selben Tag */
@@ -439,6 +443,9 @@ export const api = {
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
   alleKameradaten: (id: number) => invoke<Feld[]>("alle_kameradaten", { id }),
+  bearbeitung: (id: number) => invoke<Bearbeitung | null>("bearbeitung", { id }),
+  bearbeitungSpeichern: (id: number, bearbeitung: Bearbeitung | null) =>
+    invoke<Bearbeitung | null>("bearbeitung_speichern", { id, bearbeitung }),
   datumSetzen: (fotos: number[], datum: string, uhrzeit: string | null) =>
     invoke<DatumVorher[]>("datum_setzen", { fotos, datum, uhrzeit }),
   datumZuruecksetzen: (fotos: number[]) => invoke<DatumVorher[]>("datum_zuruecksetzen", { fotos }),
@@ -514,14 +521,25 @@ export const ereignisse = {
     listen<SicherungFortschritt>("umzug-fortschritt", (e) => f(e.payload)),
 };
 
-/** Adresse eines Vorschaubilds (eigenes lokales Protokoll „foto“). */
-export function vorschauAdresse(id: number): string {
-  return convertFileSrc(`v-${id}`, "foto");
+/** „?s=…“ nach dem Bearbeiten, damit das neue Bild geladen wird */
+function stand(id: number): string {
+  const s = bildStand[id];
+  return s ? `?s=${s}` : "";
 }
 
-/** Adresse des Originalbilds. */
+/** Adresse eines Vorschaubilds (eigenes lokales Protokoll „foto“). */
+export function vorschauAdresse(id: number): string {
+  return convertFileSrc(`v-${id}`, "foto") + stand(id);
+}
+
+/** Adresse des großen Bilds (bearbeitet, falls das Foto bearbeitet wurde). */
 export function originalAdresse(id: number): string {
-  return convertFileSrc(`o-${id}`, "foto");
+  return convertFileSrc(`o-${id}`, "foto") + stand(id);
+}
+
+/** Großes Bild ohne Bearbeitung (zum Bearbeiten selbst). */
+export function unbearbeitetAdresse(id: number): string {
+  return convertFileSrc(`u-${id}`, "foto");
 }
 
 /** Adressvorlage für die Kacheln einer Detailkarte (MapLibre ersetzt {z}/{x}/{y}). */

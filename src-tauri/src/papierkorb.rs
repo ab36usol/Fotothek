@@ -114,6 +114,7 @@ impl Bibliothek {
                 Ok(()) => {
                     let _ = entfernen(&self.vorschau_pfad(&sha));
                     let _ = entfernen(&self.grossbild_pfad(&sha));
+                    self.bearbeitete_bilder_loeschen(&sha);
                     weg.push(id);
                 }
                 Err(e) => {

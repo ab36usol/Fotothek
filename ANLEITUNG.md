@@ -96,6 +96,16 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 - Tasten: **Leertaste** hält an, **Pfeiltasten** blättern, **Esc** beendet. Auf dem Touch-Bildschirm blättern Sie durch Wischen.
 - Am Ende beginnt die Diashow von vorne.
 
+### Foto bearbeiten: drehen, zuschneiden, Licht und Farbe
+Das **Original bleibt dabei immer erhalten**. Die Fotothek merkt sich nur, was Sie geändert haben, und zeigt das Foto so an – in der Übersicht, groß und in der Diashow.
+- Öffnen Sie das Foto groß und klicken Sie oben auf **Bearbeiten**.
+- **Drehen:** **Nach links drehen** oder **Nach rechts drehen** (jeweils um eine Vierteldrehung).
+- **Zuschneiden:** Klicken Sie auf **Zuschneiden**. Ziehen Sie an den weißen Ecken oder verschieben Sie den Rahmen. Unter **Seitenverhältnis** wählen Sie zum Beispiel **Quadrat** oder **4 : 3**. Mit **Zuschneiden fertig** sehen Sie das Ergebnis, **Ganzes Foto** nimmt den Ausschnitt wieder weg.
+- **Licht und Farbe:** Mit den Schiebereglern **Helligkeit**, **Kontrast**, **Farbstärke** und **Wärme** (mehr Gelb/Rot oder mehr Blau). Ein Doppelklick auf einen Regler stellt ihn zurück auf 0.
+- **Original ansehen** zeigt zum Vergleich kurz das unveränderte Foto.
+- **Speichern** übernimmt die Änderungen. Gleich danach gibt es **Rückgängig**.
+- **Original wiederherstellen** (im selben Fenster) macht jederzeit alle Änderungen rückgängig – auch Wochen später.
+
 ### Datum ändern
 Manchmal hat ein Foto ein falsches Datum, zum Beispiel weil die Uhr der Kamera falsch ging oder das Foto eingescannt wurde.
 - Öffnen Sie das Foto groß und klicken Sie auf **Details**. Unter „Aufnahme“ steht der Knopf **Datum ändern**.

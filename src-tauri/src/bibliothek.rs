@@ -66,6 +66,8 @@ pub struct FotoDetails {
     pub zeit_vorher: Option<String>,
     /// Ort von Hand gesetzt
     pub ort_von_hand: bool,
+    /// Bearbeitet (gedreht, zugeschnitten, Farben) – das Original bleibt unverändert
+    pub bearbeitet: bool,
 }
 
 /// Was man braucht, um eine Bilddatei zu finden.
@@ -426,6 +428,7 @@ impl Bibliothek {
                         lage: None,
                         zeit_vorher: None,
                         ort_von_hand: false,
+                        bearbeitet: false,
                     })
                 },
             )?
@@ -436,6 +439,7 @@ impl Bibliothek {
         d.ort = self.ort_von_foto(id)?;
         d.lage = self.lage_von_foto(id)?;
         (d.zeit_vorher, d.ort_von_hand) = self.von_hand(id)?;
+        d.bearbeitet = self.bearbeitung(id)?.is_some();
         Ok(d)
     }
 

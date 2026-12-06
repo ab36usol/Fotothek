@@ -23,6 +23,7 @@ pub mod sortierung;
 pub mod suche;
 pub mod umzug;
 pub mod vorschau;
+pub mod bearbeitung;
 pub mod von_hand;
 pub mod wic;
 
@@ -165,6 +166,24 @@ fn alle_fotos(zustand: State<'_, Zustand>) -> Result<Vec<FotoKurz>, Fehler> {
 #[tauri::command]
 fn foto_details(zustand: State<'_, Zustand>, id: i64) -> Result<FotoDetails, Fehler> {
     zustand.kern()?.bib.foto_details(id)
+}
+
+#[tauri::command]
+fn bearbeitung(zustand: State<'_, Zustand>, id: i64) -> Result<Option<bearbeitung::Bearbeitung>, Fehler> {
+    zustand.kern()?.bib.bearbeitung(id)
+}
+
+/// Bearbeitung speichern (`None` = Original wiederherstellen); liefert die vorherige (für „Rückgängig“)
+#[tauri::command]
+async fn bearbeitung_speichern(
+    zustand: State<'_, Zustand>,
+    id: i64,
+    bearbeitung: Option<bearbeitung::Bearbeitung>,
+) -> Result<Option<bearbeitung::Bearbeitung>, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || bib.bearbeitung_speichern(id, bearbeitung))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
 }
 
 #[tauri::command]
@@ -741,6 +760,19 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
     let Ok(kern) = zustand.kern() else { return leer(503) };
     let Ok(f) = kern.bib.foto_datei(id) else { return leer(404) };
 
+    // Bearbeitete Fotos: Großansicht aus dem berechneten Bild („u“ = unbearbeitet, für das Bearbeiten selbst)
+    if art == "o" {
+        if let Ok(Some(b)) = kern.bib.bearbeitung(id) {
+            return match kern.bib.bearbeitetes_bild(&f, &b) {
+                Ok(p) => datei_antwort(&p, "image/jpeg"),
+                Err(e) => {
+                    protokoll::schreiben(&format!("Bearbeitetes Bild für Foto {id}: {e}"));
+                    leer(500)
+                }
+            };
+        }
+    }
+    let art = if art == "u" { "o" } else { art };
     let (datei, mime) = match art {
         "v" => (kern.bib.vorschau_pfad(&f.sha256), "image/jpeg"),
         // iPhone-Fotos kann das Fenster nicht zeigen → einmal umgewandeltes großes JPEG
@@ -754,7 +786,14 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
         "o" => (f.datei.clone(), f.format.mime()),
         _ => return leer(400),
     };
-    match std::fs::read(&datei) {
+    datei_antwort(&datei, mime)
+}
+
+/// Bilddatei ausliefern. Die Oberfläche hängt nach dem Bearbeiten „?s=…“ an die Adresse – deshalb darf
+/// das Fenster die Antwort für immer behalten.
+fn datei_antwort(datei: &Path, mime: &str) -> tauri::http::Response<Vec<u8>> {
+    let leer = |status: u16| tauri::http::Response::builder().status(status).body(Vec::new()).unwrap();
+    match std::fs::read(datei) {
         Ok(daten) => tauri::http::Response::builder()
             .status(200)
             .header("Content-Type", mime)
@@ -827,6 +866,8 @@ pub fn run() {
             alle_fotos,
             foto_details,
             alle_kameradaten,
+            bearbeitung,
+            bearbeitung_speichern,
             datum_setzen,
             datum_zuruecksetzen,
             daten_wiederherstellen,

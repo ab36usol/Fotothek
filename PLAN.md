@@ -198,8 +198,8 @@ Testdateien des Nutzers: `D:\Bilder	est_HEIC_datein`.
 
 ## Nachtrag – Diashow und Bearbeiten (Wunsch des Nutzers, 6.12.2026)
 - [x] E1 Diashow aus jeder Fotoansicht (Alle Fotos, Album, Schlagwort, Favoriten, Suche, Tag, Ort), aus der Auswahl und „ab hier“ in der Großansicht: Vollbild, Überblenden, Tempo, Zufall, Tasten und Wischen.
-- [ ] E2 Bearbeiten: Drehen und Zuschneiden ohne Originalverlust (nur Angaben in der Datenbank, Anzeige und Vorschau daraus berechnet), Original jederzeit wiederherstellbar.
-- [ ] E3 Helligkeit, Kontrast, Farbstärke und Wärme (ebenfalls ohne Originalverlust).
+- [x] E2 Bearbeiten: Drehen und Zuschneiden ohne Originalverlust (nur Angaben in der Datenbank, Anzeige und Vorschau daraus berechnet), Original jederzeit wiederherstellbar.
+- [x] E3 Helligkeit, Kontrast, Farbstärke und Wärme (ebenfalls ohne Originalverlust).
 
 ## Später (nur vorbereitet)
 „Heute vor X Jahren“, ähnliche Fotos.

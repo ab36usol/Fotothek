@@ -1,4 +1,6 @@
 // Gemeinsamer Zustand der Oberfläche.
+import { bildGeaendert } from "./bildstand.svelte";
+import type { Bearbeitung } from "./bearbeitung";
 import {
   api,
   ereignisse,
@@ -177,6 +179,8 @@ class Zustand {
   sortierDialog = $state<number | "alle" | null>(null);
   /** Fotos, deren Schlagwörter gerade bearbeitet werden */
   schlagwortDialog = $state<number[] | null>(null);
+  /** Foto, das gerade bearbeitet wird */
+  bearbeiten = $state<{ id: number; endung: string } | null>(null);
   /** Laufende Diashow: Fotos (Reihenfolge der Ansicht) und Startfoto */
   diashow = $state<{ fotos: { id: number; zeit: string }[]; start: number } | null>(null);
   /** Fotos, deren Datum bzw. Ort gerade von Hand festgelegt wird */
@@ -924,6 +928,35 @@ class Zustand {
         }
       },
     });
+  }
+
+  // ---------------------------------------------------------------- Bearbeiten
+
+  /** Bearbeitung speichern (`null` = Original wiederherstellen), mit „Rückgängig“ */
+  async bearbeitungSpeichern(id: number, b: Bearbeitung | null): Promise<boolean> {
+    let vorher: Bearbeitung | null;
+    try {
+      vorher = await api.bearbeitungSpeichern(id, b);
+    } catch (e) {
+      this.fehlerMelden(e);
+      return false;
+    }
+    bildGeaendert(id);
+    this.fotoStand++;
+    this.melden([b ? T.bearbeiten.gespeichert : T.bearbeiten.originalWieder], "erfolg", RUECKGAENGIG_MS, {
+      text: T.knoepfe.rueckgaengig,
+      ausfuehren: async () => {
+        try {
+          await api.bearbeitungSpeichern(id, vorher);
+          bildGeaendert(id);
+          this.fotoStand++;
+          this.melden([T.vonHand.rueckgaengigGemacht], "info", 4000);
+        } catch (e) {
+          this.fehlerMelden(e);
+        }
+      },
+    });
+    return true;
   }
 
   // ---------------------------------------------------------------- Diashow

@@ -112,6 +112,7 @@
       [Z.format, details.endung.toUpperCase()],
       [Z.groesse, K.dateigroesse(details.groesse)],
       [Z.pixel, K.pixel(details.breite, details.hoehe)],
+      [Z.bearbeitet, details.bearbeitet ? T.details.bearbeitetJa : null],
       [Z.geaendert, k?.datei_geaendert ? datumMittel(k.datei_geaendert) : null],
       [Z.hinzugefuegt, datumMittel(details.hinzugefuegt_am)],
     ]);

@@ -134,7 +134,7 @@ fn jpeg_verkleinert(quelle: &Path) -> Option<DynamicImage> {
     }
 }
 
-fn verkleinern(bild: DynamicImage) -> DynamicImage {
+pub(crate) fn verkleinern(bild: DynamicImage) -> DynamicImage {
     let (b, h) = bild.dimensions();
     let kurz = b.min(h);
     if kurz <= KANTE {
@@ -147,7 +147,7 @@ fn verkleinern(bild: DynamicImage) -> DynamicImage {
 }
 
 /// Durchsichtige Stellen (PNG, GIF, WebP) auf weißen Grund legen.
-fn auf_weiss(bild: DynamicImage) -> RgbImage {
+pub(crate) fn auf_weiss(bild: DynamicImage) -> RgbImage {
     if !bild.color().has_alpha() {
         return bild.to_rgb8();
     }
@@ -301,7 +301,12 @@ fn eine_vorschau(bib: &Bibliothek, f: &FotoDatei) -> u8 {
     if ziel.exists() {
         return 1;
     }
-    match erzeugen(&f.datei, f.format, f.ausrichtung, &ziel) {
+    // Bearbeitete Fotos: Vorschau mit Bearbeitung
+    let ergebnis = match bib.bearbeitung(f.id) {
+        Ok(Some(b)) => bib.vorschau_neu(f, Some(&b)),
+        _ => erzeugen(&f.datei, f.format, f.ausrichtung, &ziel),
+    };
+    match ergebnis {
         Ok(()) => 1,
         Err(e) => {
             protokoll::schreiben(&format!("Vorschau für Foto {} nicht möglich: {e}", f.id));

@@ -64,7 +64,8 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - PowerShell 5.1: Dateien nie mit `Get-Content`/`Set-Content` ohne `-Encoding` umschreiben (zerstört Umlaute). Besser die Edit-/Write-Werkzeuge nutzen.
 - Karte: Kartendaten (`public/karte/`) und Ortsverzeichnis (`src-tauri/daten/orte.tsv`) sind erzeugt – neu erzeugen mit `node scripts/karte-vorbereiten.mjs` bzw. `node scripts/orte-vorbereiten.mjs` (Rohdaten von Hand nach `rohdaten/`, siehe Kopf der Skripte). Ändern sich die Zuordnungsregeln, `orte::STAND` erhöhen.
 - Kartenpakete (Detailkarten, nicht im Git): `node scripts/kartenpaket.mjs Deutschland --quelle <Protomaps-.pmtiles-Adresse> --ziel <Ordner>`, prüfen mit `--pruefen <Paket> --quelle <dieselbe Adresse>`. Die Pakete des Nutzers liegen in `D:\Bilder\Fotothek\Fotothek Karten\`. Nur das Werkzeug lädt etwas herunter, nie die Fotothek. Anleitung, Prüfsummen und Release-Vorlage: `docs/KARTENPAKETE.md`.
-- Bilder für die Oberfläche nur über das Protokoll `foto` (`v-<id>` Vorschau, `o-<id>` Original), nie über Dateipfade.
+- Bilder für die Oberfläche nur über das Protokoll `foto` (`v-<id>` Vorschau, `o-<id>` großes Bild – bearbeitet, falls bearbeitet –, `u-<id>` unbearbeitet fürs Bearbeiten), nie über Dateipfade. Nach dem Bearbeiten `bildGeaendert(id)` aufrufen (hängt `?s=…` an, die Antworten sind „immutable“).
+- Bearbeiten ohne Originalverlust (`bearbeitung.rs`, `src/lib/bearbeitung.ts`): Farbmatrix in Rust und TypeScript immer gleich halten.
 
 ## Befehle
 - Entwicklung starten: `npm run tauri dev`

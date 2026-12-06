@@ -40,6 +40,7 @@
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
   import Presentation from "@lucide/svelte/icons/presentation";
   import Diashow from "./components/Diashow.svelte";
+  import Bearbeiten from "./components/Bearbeiten.svelte";
   import MapPinPlus from "@lucide/svelte/icons/map-pin-plus";
   import TagPlus from "@lucide/svelte/icons/tag-plus";
   import Search from "@lucide/svelte/icons/search";
@@ -277,6 +278,7 @@
       zustand.schlagwortDialog ||
       zustand.datumDialog ||
       zustand.diashow ||
+      zustand.bearbeiten ||
       zustand.ortDialog ||
       zustand.filterDialog ||
       zustand.ordnerFrage ||
@@ -1072,6 +1074,12 @@
     onrand={(r) => zustand.kalenderTagInGrossansicht(r)}
     tagHinweis={kalTag ? tagLang(kalTag) : null}
   />
+{/if}
+
+{#if zustand.bearbeiten}
+  {#key zustand.bearbeiten.id}
+    <Bearbeiten id={zustand.bearbeiten.id} endung={zustand.bearbeiten.endung} />
+  {/key}
 {/if}
 
 {#if zustand.diashow}

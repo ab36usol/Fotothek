@@ -25,6 +25,7 @@
   import MapPin from "@lucide/svelte/icons/map-pin";
   import Maximize from "@lucide/svelte/icons/maximize";
   import Presentation from "@lucide/svelte/icons/presentation";
+  import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
   import Minimize from "@lucide/svelte/icons/minimize";
   import ZoomIn from "@lucide/svelte/icons/zoom-in";
   import ZoomOut from "@lucide/svelte/icons/zoom-out";
@@ -469,6 +470,9 @@
             <Trash size={26} aria-hidden={true} /><span>{T.knoepfe.endgueltigLoeschen}</span>
           </button>
         {:else}
+        <button type="button" class="knopf" onclick={() => foto && (zustand.bearbeiten = { id: foto.id, endung: details?.endung ?? "" })}>
+          <SlidersHorizontal size={26} aria-hidden={true} /><span>{T.bearbeiten.knopf}</span>
+        </button>
         <button type="button" class="knopf herz" class:an={foto?.fav} aria-pressed={foto?.fav ?? false} onclick={herz}>
           <Heart size={26} fill={foto?.fav ? "currentColor" : "none"} aria-hidden={true} /><span>{foto?.fav ? T.favoriten.herzAn : T.favoriten.herzAus}</span>
         </button>
