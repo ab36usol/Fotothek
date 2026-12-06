@@ -9,6 +9,7 @@ pub mod bildinfo;
 pub mod db;
 pub mod fehler;
 pub mod hinzufuegen;
+pub mod kalender;
 pub mod metadaten;
 pub mod ordner;
 pub mod papierkorb;
@@ -578,6 +579,11 @@ fn schlagwort_umbenennen(zustand: State<'_, Zustand>, schlagwort: i64, name: Str
 }
 
 #[tauri::command]
+fn kalender(zustand: State<'_, Zustand>) -> Result<Vec<kalender::KalenderTag>, Fehler> {
+    zustand.kern()?.bib.kalender()
+}
+
+#[tauri::command]
 fn favorit_setzen(zustand: State<'_, Zustand>, fotos: Vec<i64>, an: bool) -> Result<usize, Fehler> {
     zustand.kern()?.bib.favorit_setzen(&fotos, an)
 }
@@ -700,6 +706,7 @@ pub fn run() {
             schlagwort_eintraege_zurueck,
             schlagwort_umbenennen,
             favorit_setzen,
+            kalender,
             fotos_abfragen,
             filter_auswahl,
             alle_sortierung,

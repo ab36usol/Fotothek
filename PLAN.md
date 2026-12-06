@@ -131,6 +131,18 @@ Umsetzung (Notizen):
 - Tests: `tests/schlagwort_baum.rs` (8 Tests). Beispiel-Bibliothek enthält jetzt Natur/Menschen/Unterwegs mit Unter-Schlagwörtern.
 - Idee für später: hierarchische Stichwörter aus Lightroom (`lr:hierarchicalSubject`, „Tiere|Hund“) automatisch als Baum übernehmen.
 
+## Nachtrag – Datum anklicken wählt aus; Kalender (Wunsch des Nutzers, 6.12.2026) ✅
+- „Alle Fotos“: Klick auf ein Tages- oder Monatsdatum wählt alle Fotos darunter aus (startet die Auswahl), erneuter Klick wählt ab.
+- Kalender (Seitenleiste unter „Alle Fotos“), drei Stufen:
+  1. Jahre (neuestes oben) mit 12 Monatskacheln (Bild, Anzahl; leere Monate blass, nicht klickbar)
+  2. Monatsblatt Mo–So, Tage mit Titelbild und Anzahl; „‹ / ›“ springen zum vorigen/nächsten Monat mit Fotos (leere überspringen);
+     Pfeiltasten, Enter, Bild↑/↓, Wischen; „heute“ markiert
+  3. Tag: gewohntes Raster (Morgen → Abend), „‹ / ›“ zum vorigen/nächsten Tag mit Fotos
+  Esc / Zurück-Knopf geht eine Stufe zurück, der zuletzt gewählte Monat/Tag bekommt wieder den Fokus.
+- Umsetzung: `kalender.rs` (Fotos je Tag per Fensterfunktion, Titelbild = erstes Herz-Foto, sonst frühestes), `Abfrage.tag`,
+  Jahre/Monate rechnet die Oberfläche (`zustand.kalenderMonate/-Jahre`), `Kalender.svelte`. Tests: `tests/kalender.rs`.
+- Noch nicht: Filter im Kalender, „Heute vor X Jahren“.
+
 ## Später (nur vorbereitet)
-Diashow, Kalenderansicht, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
+Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

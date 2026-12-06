@@ -28,6 +28,7 @@ export const T = {
     sucheLeeren: "Suche leeren",
     papierkorb: "Papierkorb",
     einstellungen: "Einstellungen",
+    kalender: "Kalender",
   },
 
   knoepfe: {
@@ -420,6 +421,26 @@ export const T = {
     zielUngueltig: "Ein Schlagwort kann nicht in sich selbst oder in eines seiner Unter-Schlagwörter verschoben werden.",
   },
 
+  kalender: {
+    titel: "Kalender",
+    alleJahre: "Alle Jahre",
+    fotos: (n: number) => fotoAnzahl(n),
+    monatInfo: (fotos: number, tage: number) => `${fotoAnzahl(fotos)} an ${tage === 1 ? "1 Tag" : `${tage.toLocaleString("de-DE")} Tagen`}`,
+    keineFotos: "keine Fotos",
+    monatBeschriftung: (name: string, n: number) => (n > 0 ? `${name}: ${fotoAnzahl(n)}` : `${name}: keine Fotos`),
+    tagBeschriftung: (datum: string, n: number) => `${datum}: ${fotoAnzahl(n)}`,
+    wochentageKurz: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+    wochentageLang: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+    heute: "heute",
+    leerTitel: "Der Kalender ist noch leer",
+    leerText: "Sobald Sie Fotos hinzufügen, sehen Sie hier, an welchen Tagen sie aufgenommen wurden.",
+    tagLeerTitel: "An diesem Tag gibt es keine Fotos",
+    tagLeerText: "Vielleicht wurden sie gerade in den Papierkorb gelegt.",
+    hinweisJahre: "Klicken Sie auf einen Monat, um ihn als Kalender zu sehen.",
+    hinweisMonat: "Klicken Sie auf einen Tag mit Bild, um seine Fotos zu sehen. Mit den Knöpfen oben blättern Sie zu anderen Monaten.",
+    monatsListe: (jahr: number) => `Monate im Jahr ${jahr}`,
+  },
+
   suche: {
     titel: (text: string) => `Suche: „${text}“`,
     leerTitel: "Nichts gefunden",
@@ -588,6 +609,10 @@ export const T = {
     tagAbwaehlen: (tag: string) => `Fotos vom ${tag} nicht mehr auswählen`,
     tagAuswaehlenKurz: "– alle Fotos dieses Tages auswählen",
     tagAbwaehlenKurz: "– Fotos dieses Tages nicht mehr auswählen",
+    monatAuswaehlen: (monat: string) => `Alle Fotos aus ${monat} auswählen`,
+    monatAbwaehlen: (monat: string) => `Fotos aus ${monat} nicht mehr auswählen`,
+    monatAuswaehlenKurz: "– alle Fotos dieses Monats auswählen",
+    monatAbwaehlenKurz: "– Fotos dieses Monats nicht mehr auswählen",
   },
 
   grossansicht: {

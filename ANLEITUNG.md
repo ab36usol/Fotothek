@@ -71,6 +71,7 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 ![Die Übersicht „Alle Fotos“ mit den Alben links](docs/bilder/01-uebersicht.png)
 
 - **Alle Fotos** (links) zeigt alle Fotos, nach Monaten und Tagen geordnet, die neuesten oben.
+- **Klick auf ein Datum** (z. B. „Freitag, 3. Juli“ oder „Juli 2024“): wählt alle Fotos dieses Tages bzw. Monats aus. Ein zweiter Klick wählt sie wieder ab. So können Sie zum Beispiel einen ganzen Urlaubstag auf einmal in ein Album legen.
 - **Klicken** Sie auf ein Foto, um es groß zu sehen.
 - In der großen Ansicht blättern Sie mit **Vorheriges** / **Nächstes** oder mit den **Pfeiltasten**.
 - Unten finden Sie die Knöpfe:
@@ -83,6 +84,17 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
 - **Schließen** oder die Taste **Esc** bringt Sie zurück zur Übersicht.
 
 ![Ein Foto in der großen Ansicht mit eingeblendeten Details](docs/bilder/05-grossansicht.png)
+
+### Kalender
+
+Links unter **Kalender** finden Sie Ihre Fotos nach Datum – wie in einem Wandkalender.
+
+1. **Jahre:** Jedes Jahr zeigt seine 12 Monate mit einem Bild und der Zahl der Fotos. Monate ohne Fotos sind blass.
+2. Ein Klick auf einen **Monat** zeigt ein Kalenderblatt. An Tagen mit Fotos sehen Sie ein Bild und die Anzahl.
+   Mit den Knöpfen oben blättern Sie zum vorigen oder nächsten Monat mit Fotos (leere Monate werden übersprungen). Mit dem Finger: nach links oder rechts wischen.
+3. Ein Klick auf einen **Tag** zeigt alle Fotos dieses Tages, vom Morgen bis zum Abend. Mit den Knöpfen oben springen Sie zum vorigen oder nächsten Tag mit Fotos.
+
+**Zurück** geht es mit dem Knopf links oben oder mit der Taste **Esc**. Auf dem Kalenderblatt wandern Sie mit den **Pfeiltasten** von Tag zu Tag, **Enter** öffnet den Tag, **Bild ↑ / Bild ↓** blättert den Monat.
 
 ## 5. Alben
 

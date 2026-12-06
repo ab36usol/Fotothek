@@ -117,6 +117,16 @@ export interface Filter {
   alben_ohne: number[];
 }
 
+/** Ein Tag mit Fotos (Kalender) */
+export interface KalenderTag {
+  /** „JJJJ-MM-TT“ */
+  tag: string;
+  anzahl: number;
+  /** Titelbild des Tages */
+  foto: number;
+  v: 0 | 1 | 2;
+}
+
 /** Für „Rückgängig“ nach dem Löschen eines Schlagworts */
 export interface SchlagwortGeloescht {
   name: string;
@@ -130,6 +140,8 @@ export interface Abfrage extends Filter {
   text: string;
   nur_favoriten: boolean;
   schlagwort: number | null;
+  /** Nur Fotos von diesem Aufnahmetag („JJJJ-MM-TT“) */
+  tag: string | null;
   sortiert_nach: Sortierung;
   umgekehrt: boolean;
 }
@@ -370,6 +382,7 @@ export const api = {
   schlagwortUmbenennen: (schlagwort: number, name: string) => invoke<number>("schlagwort_umbenennen", { schlagwort, name }),
   favoritSetzen: (fotos: number[], an: boolean) => invoke<number>("favorit_setzen", { fotos, an }),
   fotosAbfragen: (abfrage: Abfrage) => invoke<FotoKurz[]>("fotos_abfragen", { abfrage }),
+  kalender: () => invoke<KalenderTag[]>("kalender"),
   filterAuswahl: () => invoke<FilterAuswahl>("filter_auswahl"),
   alleSortierung: () => invoke<AlleSortierung>("alle_sortierung"),
   alleSortierungSetzen: (sortierung: AlleSortierung) => invoke<void>("alle_sortierung_setzen", { sortierung }),

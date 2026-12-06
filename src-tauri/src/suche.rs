@@ -64,6 +64,8 @@ pub struct Abfrage {
     pub schlagwoerter_ohne: Vec<i64>,
     /// Fotos aus diesen Alben (oder ihren Unteralben) ausblenden
     pub alben_ohne: Vec<i64>,
+    /// Nur Fotos von diesem Aufnahmetag („JJJJ-MM-TT“, Kalender)
+    pub tag: Option<String>,
     pub kamera: Option<String>,
     pub objektiv: Option<String>,
     /// Mindestens so viele Sterne (1–5)
@@ -223,8 +225,13 @@ impl Bibliothek {
         } else {
             sql.push_str(" AND ?2 IS NULL");
         }
+        if a.tag.is_some() {
+            sql.push_str(" AND substr(f.aufnahme_zeit, 1, 10) = ?3");
+        } else {
+            sql.push_str(" AND ?3 IS NULL");
+        }
         let mut st = db.prepare(&sql)?;
-        let z = st.query_map(params![a.schlagwort, a.sterne_min], |r| {
+        let z = st.query_map(params![a.schlagwort, a.sterne_min, a.tag], |r| {
             let hersteller: Option<String> = r.get(6)?;
             let modell: Option<String> = r.get(7)?;
             let objektiv: Option<String> = r.get(8)?;

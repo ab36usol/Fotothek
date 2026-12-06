@@ -10,6 +10,7 @@ import {
   type Filter,
   type FotoKurz,
   type HinzufuegenErgebnis,
+  type KalenderTag,
   type OrdnerAlben,
   type OrdnerInfo,
   type Schlagwort,
@@ -39,7 +40,25 @@ export type Ansicht =
   | { art: "schlagwort"; id: number }
   | { art: "suche" }
   | { art: "papierkorb" }
-  | { art: "einstellungen" };
+  | { art: "einstellungen" }
+  | { art: "kalender" }
+  | { art: "kalender_monat"; monat: string }
+  | { art: "kalender_tag"; tag: string };
+
+/** Ein Monat im Kalender („JJJJ-MM“) mit seinen Fotos */
+export interface KalenderMonat {
+  monat: string;
+  anzahl: number;
+  tage: number;
+  /** Titelbild: das des Tages mit den meisten Fotos */
+  foto: number;
+  v: 0 | 1 | 2;
+}
+
+/** Ist die Ansicht ein Teil des Kalenders? */
+export function imKalender(a: Ansicht): boolean {
+  return a.art === "kalender" || a.art === "kalender_monat" || a.art === "kalender_tag";
+}
 
 const KEIN_FILTER: Filter = {
   kamera: null,
@@ -176,6 +195,11 @@ class Zustand {
   verschiebenDialog = $state<number | null>(null);
   /** Schlagwort, für das „Verschieben“ offen ist */
   schlagwortVerschiebenDialog = $state<number | null>(null);
+  // ---- Kalender ----
+  kalenderTage = $state<KalenderTag[]>([]);
+  kalenderGeladen = $state(false);
+  /** Zuletzt geöffneter Monat bzw. Tag – bekommt beim Zurückgehen den Fokus */
+  kalenderZuletzt = $state<string | null>(null);
   /** Aufgeklappte Schlagwörter in der Übersicht */
   schlagwoerterOffen = $state(new Set<number>());
 
@@ -204,6 +228,7 @@ class Zustand {
   brauchtAbfrage = $derived(
     this.ansicht.art === "favoriten" ||
       this.ansicht.art === "schlagwort" ||
+      this.ansicht.art === "kalender_tag" ||
       this.ansicht.art === "suche" ||
       (this.ansicht.art === "alle" && (this.filterAktiv || !this.standardSortierung)),
   );
@@ -223,7 +248,49 @@ class Zustand {
   hatFilter = $derived(["alle", "favoriten", "schlagwort", "suche"].includes(this.ansicht.art));
 
   /** Nach Monat und Tag gruppieren, wenn nach Datum sortiert */
-  gruppieren = $derived(this.alleSortierung.nach === "datum");
+  gruppieren = $derived(this.alleSortierung.nach === "datum" && this.ansicht.art !== "kalender_tag");
+
+  /** Tage mit Fotos nach „JJJJ-MM-TT“ */
+  kalenderKarte = $derived(new Map(this.kalenderTage.map((t) => [t.tag, t])));
+
+  /** Monate mit Fotos, ältester zuerst */
+  kalenderMonate = $derived.by(() => {
+    const aus: KalenderMonat[] = [];
+    let groesster = 0;
+    for (const t of this.kalenderTage) {
+      const m = t.tag.slice(0, 7);
+      let letzter = aus[aus.length - 1];
+      if (!letzter || letzter.monat !== m) {
+        letzter = { monat: m, anzahl: 0, tage: 0, foto: t.foto, v: t.v };
+        aus.push(letzter);
+        groesster = 0;
+      }
+      letzter.anzahl += t.anzahl;
+      letzter.tage += 1;
+      if (t.anzahl > groesster) {
+        groesster = t.anzahl;
+        letzter.foto = t.foto;
+        letzter.v = t.v;
+      }
+    }
+    return aus;
+  });
+
+  /** Jahre mit Fotos, neuestes zuerst – je mit seinen Monaten */
+  kalenderJahre = $derived.by(() => {
+    const jahre = new Map<number, { jahr: number; anzahl: number; monate: Map<number, KalenderMonat> }>();
+    for (const m of this.kalenderMonate) {
+      const j = Number(m.monat.slice(0, 4));
+      let e = jahre.get(j);
+      if (!e) {
+        e = { jahr: j, anzahl: 0, monate: new Map() };
+        jahre.set(j, e);
+      }
+      e.anzahl += m.anzahl;
+      e.monate.set(Number(m.monat.slice(5, 7)), m);
+    }
+    return [...jahre.values()].sort((a, b) => b.jahr - a.jahr);
+  });
 
   aktuellesSchlagwort = $derived(
     this.ansicht.art === "schlagwort" ? this.schlagwoerter.find((s) => s.id === (this.ansicht as { id: number }).id) ?? null : null,
@@ -378,6 +445,7 @@ class Zustand {
       this.albumLaden(ansicht.id);
     }
     if (ansicht.art === "schlagwoerter" || ansicht.art === "schlagwort") this.schlagwoerterLaden().catch((e) => this.fehlerMelden(e));
+    if (imKalender(ansicht)) this.kalenderLaden();
     if (ansicht.art === "papierkorb") {
       this.papierkorbGeladen = false;
       this.papierkorbFotos = [];
@@ -585,8 +653,10 @@ class Zustand {
       text: a.art === "suche" ? this.suchtext : "",
       nur_favoriten: a.art === "favoriten",
       schlagwort: a.art === "schlagwort" ? a.id : null,
-      sortiert_nach: this.alleSortierung.nach,
-      umgekehrt: this.alleSortierung.umgekehrt,
+      tag: a.art === "kalender_tag" ? a.tag : null,
+      // Ein Tag im Kalender: vom Morgen zum Abend
+      sortiert_nach: a.art === "kalender_tag" ? "datum" : this.alleSortierung.nach,
+      umgekehrt: a.art === "kalender_tag" ? false : this.alleSortierung.umgekehrt,
     };
     try {
       const liste = await api.fotosAbfragen(abfrage);
@@ -722,6 +792,39 @@ class Zustand {
         }
       },
     });
+  }
+
+  // ---------------------------------------------------------------- Kalender
+
+  async kalenderLaden() {
+    try {
+      this.kalenderTage = await api.kalender();
+      this.kalenderGeladen = true;
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+  }
+
+  /** Voriger (-1) oder nächster (+1) Monat mit Fotos, sonst null */
+  kalenderMonatDaneben(monat: string, richtung: -1 | 1): string | null {
+    const liste = this.kalenderMonate;
+    if (richtung < 0) {
+      for (let i = liste.length - 1; i >= 0; i--) if (liste[i].monat < monat) return liste[i].monat;
+    } else {
+      for (const m of liste) if (m.monat > monat) return m.monat;
+    }
+    return null;
+  }
+
+  /** Voriger (-1) oder nächster (+1) Tag mit Fotos, sonst null */
+  kalenderTagDaneben(tag: string, richtung: -1 | 1): string | null {
+    const liste = this.kalenderTage;
+    if (richtung < 0) {
+      for (let i = liste.length - 1; i >= 0; i--) if (liste[i].tag < tag) return liste[i].tag;
+    } else {
+      for (const t of liste) if (t.tag > tag) return t.tag;
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------- Schlagwörter
@@ -1288,6 +1391,7 @@ class Zustand {
     await this.listeLaden();
     // Neue Fotos können Schlagwörter aus der Datei mitbringen
     await this.schlagwoerterLaden().catch((e) => console.error(e));
+    if (imKalender(this.ansicht)) await this.kalenderLaden();
     if (ergebnis.aus_papierkorb > 0) {
       this.albenStand++;
       await this.albenLaden().catch((e) => console.error(e));

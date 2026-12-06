@@ -26,6 +26,10 @@
   import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
   import FolderInput from "@lucide/svelte/icons/folder-input";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+  import CalendarDays from "@lucide/svelte/icons/calendar-days";
+  import Kalender from "./components/Kalender.svelte";
+  import { MONATE, zerlegen as datumZerlegen, datumKurz, monatsTitel } from "./lib/datum";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import Heart from "@lucide/svelte/icons/heart";
   import HeartOff from "@lucide/svelte/icons/heart-off";
@@ -55,7 +59,7 @@
   import { aussehen } from "./lib/aussehen.svelte";
   import type { Album } from "./lib/api";
   import { albumZiehen } from "./lib/albumZiehen.svelte";
-  import { zustand } from "./lib/zustand.svelte";
+  import { imKalender, zustand } from "./lib/zustand.svelte";
   import { T, mehrzahl } from "./lib/texte";
 
   let fokus = $state(0);
@@ -152,7 +156,7 @@
     auswaehlen(index, false);
   }
 
-  /** Klick auf ein Tagesdatum: alle Fotos dieses Tages auswählen (startet die Auswahl) – oder wieder abwählen */
+  /** Klick auf ein Monats- oder Tagesdatum: alle Fotos darunter auswählen (startet die Auswahl) – oder wieder abwählen */
   function tagWaehlen(start: number, ende: number) {
     if (zustand.sortieren) return;
     if (zustand.auswahl === null) {
@@ -278,7 +282,16 @@
     if (e.key === "Escape") {
       if (zustand.auswahl !== null) zustand.auswahlBeenden();
       else if (zustand.sortieren) zustand.sortieren = false;
-      else return;
+      else if (zustand.ansicht.art === "kalender_tag") {
+        zustand.zeigen({ art: "kalender_monat", monat: zustand.ansicht.tag.slice(0, 7) });
+        e.preventDefault();
+        return;
+      } else if (zustand.ansicht.art === "kalender_monat") {
+        zustand.kalenderZuletzt = zustand.ansicht.monat;
+        zustand.zeigen({ art: "kalender" });
+        e.preventDefault();
+        return;
+      } else return;
       e.preventDefault();
       rasterFokussieren();
     } else if (e.key === "Delete" && zustand.aktuellesAlbum && zustand.auswahl !== null && auswahlAnzahl > 0) {
@@ -317,6 +330,9 @@
     if (zustand.ansicht.art === "suche") return T.suche.titel(zustand.suchtext.trim());
     if (zustand.ansicht.art === "papierkorb") return T.navigation.papierkorb;
     if (zustand.ansicht.art === "einstellungen") return T.navigation.einstellungen;
+    if (zustand.ansicht.art === "kalender") return T.kalender.titel;
+    if (zustand.ansicht.art === "kalender_monat") return monatsTitel(datumZerlegen(zustand.ansicht.monat));
+    if (zustand.ansicht.art === "kalender_tag") return tagTitel(zustand.ansicht.tag);
     return T.navigation.alleFotos;
   });
 
@@ -341,6 +357,17 @@
       return zustand.papierkorbGeladen && zustand.papierkorbFotos.length > 0 ? mehrzahl(zustand.papierkorbFotos.length, "Foto", "Fotos") : null;
     if (zustand.ansicht.art === "schlagwoerter")
       return zustand.schlagwoerter.length > 0 ? mehrzahl(zustand.schlagwoerter.length, "Schlagwort", "Schlagwörter") : null;
+    if (zustand.ansicht.art === "kalender" && zustand.kalenderGeladen && zustand.kalenderTage.length > 0)
+      return T.kalender.monatInfo(
+        zustand.kalenderTage.reduce((s, t) => s + t.anzahl, 0),
+        zustand.kalenderTage.length,
+      );
+    if (zustand.ansicht.art === "kalender_monat") {
+      const m = zustand.kalenderMonate.find((x) => x.monat === (zustand.ansicht as { monat: string }).monat);
+      return m ? T.kalender.monatInfo(m.anzahl, m.tage) : null;
+    }
+    if (zustand.ansicht.art === "kalender_tag")
+      return zustand.abfrageGeladen && zustand.abfrageFotos.length > 0 ? mehrzahl(zustand.abfrageFotos.length, "Foto", "Fotos") : null;
     if (zustand.hatFilter) {
       const teile: string[] = [];
       if (!zustand.brauchtAbfrage) {
@@ -358,6 +385,31 @@
     }
     return null;
   });
+
+  /** „Samstag, 6. Juli 2024“ */
+  function tagTitel(tag: string): string {
+    const t = datumZerlegen(tag);
+    const wt = T.kalender.wochentageLang[(new Date(t.jahr, t.monat - 1, t.tag).getDay() + 6) % 7];
+    return `${wt}, ${t.tag}. ${MONATE[t.monat - 1]} ${t.jahr}`;
+  }
+
+  // Kalender: Nachbarn zum Blättern
+  const kalMonat = $derived(zustand.ansicht.art === "kalender_monat" ? zustand.ansicht.monat : null);
+  const kalMonatVor = $derived(kalMonat && zustand.kalenderGeladen ? zustand.kalenderMonatDaneben(kalMonat, -1) : null);
+  const kalMonatNach = $derived(kalMonat && zustand.kalenderGeladen ? zustand.kalenderMonatDaneben(kalMonat, 1) : null);
+  const kalTag = $derived(zustand.ansicht.art === "kalender_tag" ? zustand.ansicht.tag : null);
+  const kalTagVor = $derived(kalTag && zustand.kalenderGeladen ? zustand.kalenderTagDaneben(kalTag, -1) : null);
+  const kalTagNach = $derived(kalTag && zustand.kalenderGeladen ? zustand.kalenderTagDaneben(kalTag, 1) : null);
+
+  function kalenderMonatZeigen(monat: string) {
+    zustand.kalenderZuletzt = null;
+    zustand.zeigen({ art: "kalender_monat", monat });
+  }
+
+  function kalenderTagZeigen(tag: string) {
+    zustand.kalenderZuletzt = tag;
+    zustand.zeigen({ art: "kalender_tag", tag });
+  }
 
   /** Unter-Schlagwörter des offenen Schlagworts */
   const unterSchlagwoerter = $derived(zustand.ansicht.art === "schlagwort" ? zustand.schlagwortBaum.kinder(zustand.ansicht.id) : []);
@@ -397,7 +449,11 @@
         ? T.sortieren.hinweis
         : imPapierkorb && zustand.papierkorbFotos.length > 0
           ? T.papierkorb.hinweis
-          : null,
+          : zustand.ansicht.art === "kalender" && zustand.kalenderTage.length > 0
+            ? T.kalender.hinweisJahre
+            : zustand.ansicht.art === "kalender_monat"
+              ? T.kalender.hinweisMonat
+              : null,
   );
 </script>
 
@@ -504,6 +560,19 @@
     <button
       type="button"
       class="bereich"
+      class:aktiv={imKalender(zustand.ansicht) && zielAlbum === null}
+      aria-current={imKalender(zustand.ansicht) ? "page" : undefined}
+      onclick={() => {
+        zustand.kalenderZuletzt = null;
+        zustand.zeigen({ art: "kalender" });
+      }}
+    >
+      <CalendarDays size={26} aria-hidden={true} />
+      <span>{T.navigation.kalender}</span>
+    </button>
+    <button
+      type="button"
+      class="bereich"
       class:aktiv={zustand.ansicht.art === "favoriten"}
       aria-current={zustand.ansicht.art === "favoriten" ? "page" : undefined}
       onclick={() => zustand.zeigen({ art: "favoriten" })}
@@ -573,6 +642,22 @@
             <Knopf symbol={ArrowLeft} text={T.knoepfe.alleAlben} art="leise" onclick={() => zustand.zeigen({ art: "alben" })} />
           {/if}
         {/if}
+        {#if zustand.ansicht.art === "kalender_monat" && !auswahlModus}
+          {@const m = zustand.ansicht.monat}
+          <Knopf
+            symbol={ArrowLeft}
+            text={T.kalender.alleJahre}
+            art="leise"
+            onclick={() => {
+              zustand.kalenderZuletzt = m;
+              zustand.zeigen({ art: "kalender" });
+            }}
+          />
+        {/if}
+        {#if zustand.ansicht.art === "kalender_tag" && !auswahlModus}
+          {@const m = zustand.ansicht.tag.slice(0, 7)}
+          <Knopf symbol={ArrowLeft} text={monatsTitel(datumZerlegen(m))} art="leise" onclick={() => zustand.zeigen({ art: "kalender_monat", monat: m })} />
+        {/if}
         {#if zustand.ansicht.art === "schlagwort" && !auswahlModus}
           {#if oberSchlagwort}
             {@const ober = oberSchlagwort}
@@ -626,6 +711,35 @@
               const id = await zustand.neuesAlbum();
               if (id !== null) zustand.zeigen({ art: "album", id });
             }}
+          />
+        {:else if zustand.ansicht.art === "kalender_monat"}
+          <Knopf
+            symbol={ChevronLeft}
+            text={kalMonatVor ? monatsTitel(datumZerlegen(kalMonatVor)) : T.kalender.keineFotos}
+            deaktiviert={kalMonatVor === null}
+            onclick={() => kalMonatVor && kalenderMonatZeigen(kalMonatVor)}
+          />
+          <Knopf
+            symbol={ChevronRight}
+            text={kalMonatNach ? monatsTitel(datumZerlegen(kalMonatNach)) : T.kalender.keineFotos}
+            deaktiviert={kalMonatNach === null}
+            onclick={() => kalMonatNach && kalenderMonatZeigen(kalMonatNach)}
+          />
+        {:else if zustand.ansicht.art === "kalender_tag"}
+          {#if hatFotos}
+            <Knopf symbol={SquareCheck} text={T.knoepfe.auswaehlen} onclick={auswahlStarten} />
+          {/if}
+          <Knopf
+            symbol={ChevronLeft}
+            text={kalTagVor ? datumKurz(kalTagVor) : T.kalender.keineFotos}
+            deaktiviert={kalTagVor === null}
+            onclick={() => kalTagVor && kalenderTagZeigen(kalTagVor)}
+          />
+          <Knopf
+            symbol={ChevronRight}
+            text={kalTagNach ? datumKurz(kalTagNach) : T.kalender.keineFotos}
+            deaktiviert={kalTagNach === null}
+            onclick={() => kalTagNach && kalenderTagZeigen(kalTagNach)}
           />
         {:else if zustand.ansicht.art === "schlagwoerter"}
           <Knopf symbol={TagPlus} text={T.knoepfe.neuesSchlagwort} art="haupt" onclick={() => zustand.schlagwortNeu(null)} />
@@ -757,6 +871,8 @@
         {/if}
       {:else if zustand.ansicht.art === "schlagwoerter"}
         <SchlagwortUebersicht />
+      {:else if zustand.ansicht.art === "kalender" || zustand.ansicht.art === "kalender_monat"}
+        <Kalender />
       {:else if zustand.ansicht.art === "einstellungen"}
         <Einstellungen />
       {:else if imPapierkorb}
@@ -813,6 +929,12 @@
               <Knopf symbol={FunnelX} text={T.knoepfe.filterEntfernen} art="haupt" gross onclick={() => zustand.filterEntfernen()} />
             </div>
           </div>
+        {:else if zustand.ansicht.art === "kalender_tag"}
+          <div class="leer">
+            <CalendarDays size={96} aria-hidden={true} strokeWidth={1.5} />
+            <h2>{T.kalender.tagLeerTitel}</h2>
+            <p>{T.kalender.tagLeerText}</p>
+          </div>
         {:else if zustand.ansicht.art === "schlagwort"}
           <div class="nur-unteralben">
             <UnterSchlagwortLeiste id={zustand.ansicht.id} />
@@ -846,7 +968,7 @@
           onoeffnen={(i) => (zustand.grossansicht = i)}
           onauswahlstarten={auswahlMitFoto}
           onherz={herz}
-          ontagwaehlen={tagWaehlen}
+          ongruppewaehlen={tagWaehlen}
           kopf={auswahlModus
             ? undefined
             : zustand.ansicht.art === "suche"

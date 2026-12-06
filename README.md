@@ -32,7 +32,8 @@ Fotothek ist ein Fotoverwaltungsprogramm für Windows 10/11, gebaut für Mensche
 | Bereich | Was die Fotothek kann |
 |---|---|
 | **Hinzufügen** | Fotos per Knopf, ganzer Ordner per Knopf oder einfach ins Fenster ziehen. Ordner werden auf Wunsch gleich zu Alben – Unterordner zu Unteralben. Doppelte Fotos werden am Inhalt erkannt: „3 Fotos waren schon vorhanden.“ |
-| **Übersicht** | Alle Fotos als Raster, nach Monat und Tag gruppiert, flüssig auch bei 20.000+ Fotos. Vorschaubilder entstehen im Hintergrund mit sichtbarem Fortschritt. |
+| **Übersicht** | Alle Fotos als Raster, nach Monat und Tag gruppiert, flüssig auch bei 20.000+ Fotos. Ein Klick auf ein Datum wählt den ganzen Tag oder Monat aus. Vorschaubilder entstehen im Hintergrund mit sichtbarem Fortschritt. |
+| **Kalender** | Jahre mit ihren Monaten, ein Kalenderblatt je Monat (Tage mit Bild und Anzahl) und die Fotos eines Tages – blättern per Knopf, Tastatur oder Wischen, leere Monate werden übersprungen. |
 | **Großansicht** | Blättern mit Pfeiltasten oder Wischen, Vollbild, Kurzzeile mit Kamera, Objektiv, Blende, Zeit, ISO, Brennweite. Auf Wunsch alle Kameradaten (EXIF, GPS, XMP) mit deutschen Feldnamen und ein Histogramm. |
 | **Alben** | Beliebig viele Alben und Unteralben (beliebig tief), Titelbild, eigene Reihenfolge per Ziehen (Maus und Finger) oder Knöpfen, Sortieren nach Datum, Kamera, Brennweite u. v. m. Ein Foto kann in beliebig vielen Alben sein – es wird nie doppelt gespeichert. |
 | **Herzen & Schlagwörter** | Favoriten mit einem Klick, Schlagwörter mit Vorschlägen beim Tippen, auch für viele Fotos gleichzeitig. Schlagwörter lassen sich in Ebenen ordnen („Tiere“ → „Hund“, „Katze“) – aufklappbar und durchsuchbar. Stichwörter aus Lightroom & Co. (XMP) werden automatisch übernommen. |
@@ -123,6 +124,7 @@ flowchart LR
 | `vorschau.rs` | Hintergrund-Dienst für Vorschaubilder und Histogramm |
 | `alben.rs`, `ordner.rs` | Alben und Unteralben, Ordner → Album-Baum |
 | `schlagwoerter.rs`, `suche.rs`, `sortierung.rs` | Schlagwörter, Suchfeld, Filter und Sortierungen |
+| `kalender.rs` | Fotos je Aufnahmetag mit Titelbild (Grundlage der Kalenderansicht) |
 | `papierkorb.rs` | In den Papierkorb, zurückholen, leeren |
 | `sicherung.rs`, `umzug.rs` | Sicherung auf externe Laufwerke, Umzug der Bibliothek |
 | `fehler.rs` | Ein Fehlertyp für alles; an die Oberfläche geht nur eine **Kennung** (z. B. `platte_voll`), die dort in einen freundlichen Text übersetzt wird |
@@ -255,6 +257,7 @@ Die Kernlogik ist mit **über 100 automatischen Tests** abgedeckt (`cd src-tauri
 | `vorschau.rs` | Verkleinern, EXIF-Ausrichtung, alle Formate, kaputte Bilder ohne Absturz, Hintergrund-Dienst |
 | `alben.rs`, `ordner.rs` | Alben, Unteralben, Reihenfolge, Ordner als Alben |
 | `suche.rs` | Suchfeld, Filter, Sortierungen |
+| `kalender.rs` | Fotos je Tag, Titelbild (Herz-Foto bevorzugt), Papierkorb zählt nicht, Fotos eines Tages |
 | `schlagwort_baum.rs` | Ober-/Unter-Schlagwörter, Löschen mit „Rückgängig“, Filter mit/ohne Schlagwörter und Alben |
 | `papierkorb.rs` | Papierkorb, Zurückholen, Leeren lässt Originale stehen |
 | `sicherung.rs` | Vollständig und wieder öffenbar, nur Neues, beschädigte Kopie wird erneuert |
@@ -334,7 +337,7 @@ Der Code ist durchgehend deutsch benannt (`fotos_hinzufuegen`, `Bibliothek`, `Pa
 Noch offen:
 - Das Installationsprogramm ist nicht digital signiert; Windows SmartScreen warnt deshalb beim ersten Start („Weitere Informationen → Trotzdem ausführen“, siehe Anleitung).
 
-Vorbereitet, aber noch nicht gebaut: Diashow, Kalenderansicht, „Heute vor X Jahren“, ähnliche Fotos finden, Drehen und Zuschneiden ohne Originalverlust, HEIC (iPhone-Fotos).
+Vorbereitet, aber noch nicht gebaut: Diashow, „Heute vor X Jahren“, ähnliche Fotos finden, Drehen und Zuschneiden ohne Originalverlust, HEIC (iPhone-Fotos).
 
 ### Verwendete Bausteine
 

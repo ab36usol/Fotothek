@@ -36,8 +36,8 @@
     kopf?: Snippet;
     /** Herz (Favorit) an/aus */
     onherz?: (id: number, an: boolean) => void;
-    /** Klick auf ein Tagesdatum: alle Fotos dieses Tages (Index `start` bis vor `ende`) aus- oder abwählen */
-    ontagwaehlen?: (start: number, ende: number) => void;
+    /** Klick auf ein Monats- oder Tagesdatum: alle Fotos darunter (Index `start` bis vor `ende`) aus- oder abwählen */
+    ongruppewaehlen?: (start: number, ende: number) => void;
   }
 
   let {
@@ -55,12 +55,11 @@
     kopf,
     onauswahlstarten,
     onherz,
-    ontagwaehlen,
+    ongruppewaehlen,
   }: Props = $props();
 
   type Zeile =
-    | { art: "monat"; text: string; y: number; h: number }
-    | { art: "tag"; text: string; y: number; h: number; start: number; ende: number }
+    | { art: "monat" | "tag"; text: string; y: number; h: number; start: number; ende: number }
     | { art: "fotos"; start: number; ende: number; y: number; h: number };
 
   const RAND = 16;
@@ -100,7 +99,9 @@
     while (i < fotos.length) {
       const t = zerlegen(fotos[i].zeit);
       const monatsSchluessel = fotos[i].zeit.slice(0, 7);
-      zeilen.push({ art: "monat", text: monatsTitel(t), y, h: hMonat });
+      let m = i;
+      while (m < fotos.length && fotos[m].zeit.slice(0, 7) === monatsSchluessel) m++;
+      zeilen.push({ art: "monat", text: monatsTitel(t), y, h: hMonat, start: i, ende: m });
       y += hMonat;
       while (i < fotos.length && fotos[i].zeit.slice(0, 7) === monatsSchluessel) {
         const tagesSchluessel = fotos[i].zeit.slice(0, 10);
@@ -347,6 +348,30 @@
   const gezogenesFoto = $derived(ziehen?.aktiv ? fotos[ziehen.von] : null);
 </script>
 
+{#snippet gruppenKnopf(z: { text: string; start: number; ende: number }, monat: boolean)}
+  {@const alleDa = auswahl !== null && fotos.slice(z.start, z.ende).every((f) => auswahl.has(f.id))}
+  <button
+    type="button"
+    class="tag-knopf"
+    class:an={alleDa}
+    aria-pressed={auswahl !== null ? alleDa : undefined}
+    title={monat
+      ? alleDa
+        ? T.raster.monatAbwaehlen(z.text)
+        : T.raster.monatAuswaehlen(z.text)
+      : alleDa
+        ? T.raster.tagAbwaehlen(z.text)
+        : T.raster.tagAuswaehlen(z.text)}
+    onclick={() => ongruppewaehlen?.(z.start, z.ende)}
+  >
+    {#if alleDa}<CircleCheck size={monat ? 30 : 24} aria-hidden={true} />{:else}<Circle size={monat ? 30 : 24} aria-hidden={true} />{/if}
+    <span>{z.text}</span>
+    <span class="nur-vorleser"
+      >{monat ? (alleDa ? T.raster.monatAbwaehlenKurz : T.raster.monatAuswaehlenKurz) : alleDa ? T.raster.tagAbwaehlenKurz : T.raster.tagAuswaehlenKurz}</span
+    >
+  </button>
+{/snippet}
+
 <div
   class="scroller"
   class:sortieren
@@ -366,23 +391,17 @@
     {/if}
     {#each sichtbar as z (z.y)}
       {#if z.art === "monat"}
-        <h2 class="monat" style:transform="translateY({z.y}px)" style:height="{z.h}px">{z.text}</h2>
+        <h2 class="monat" style:transform="translateY({z.y}px)" style:height="{z.h}px">
+          {#if ongruppewaehlen && !sortieren}
+            {@render gruppenKnopf(z, true)}
+          {:else}
+            {z.text}
+          {/if}
+        </h2>
       {:else if z.art === "tag"}
         <h3 class="tag" style:transform="translateY({z.y}px)" style:height="{z.h}px">
-          {#if ontagwaehlen && !sortieren}
-            {@const alleDa = auswahl !== null && fotos.slice(z.start, z.ende).every((f) => auswahl.has(f.id))}
-            <button
-              type="button"
-              class="tag-knopf"
-              class:an={alleDa}
-              aria-pressed={auswahl !== null ? alleDa : undefined}
-              title={alleDa ? T.raster.tagAbwaehlen(z.text) : T.raster.tagAuswaehlen(z.text)}
-              onclick={() => ontagwaehlen(z.start, z.ende)}
-            >
-              {#if alleDa}<CircleCheck size={24} aria-hidden={true} />{:else}<Circle size={24} aria-hidden={true} />{/if}
-              <span>{z.text}</span>
-              <span class="nur-vorleser">{alleDa ? T.raster.tagAbwaehlenKurz : T.raster.tagAuswaehlenKurz}</span>
-            </button>
+          {#if ongruppewaehlen && !sortieren}
+            {@render gruppenKnopf(z, false)}
           {:else}
             {z.text}
           {/if}
