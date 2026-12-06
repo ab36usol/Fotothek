@@ -63,6 +63,8 @@
     geladen = false;
     fehler = false;
     details = null;
+    nw = 0;
+    nh = 0;
     zoom = 1;
     vx = 0;
     vy = 0;
@@ -139,13 +141,37 @@
   let vy = $state(0);
   let buehne: HTMLDivElement | undefined = $state();
   const gezoomt = $derived(zoom > 1);
+  /** Größe der Bühne und echte Pixelgröße des Fotos (schon richtig gedreht) */
+  let bw = $state(0);
+  let bh = $state(0);
+  let nw = $state(0);
+  let nh = $state(0);
+
+  /** Größe des Fotos auf dem Bildschirm bei einer Vergrößerung (null, solange unbekannt) */
+  function masse(z: number) {
+    if (!nw || !nh || !bw || !bh) return null;
+    const rand = vollbild ? 0 : 32;
+    const fit = Math.min(Math.max(bw - rand, 1) / nw, bh / nh);
+    return { w: nw * fit * z, h: nh * fit * z };
+  }
+
+  /* Das Foto wird direkt in der gewünschten Größe gezeichnet (statt ein fertiges Bild per „scale“ zu strecken).
+     Gestreckte Bilder zeigen bei manchen Stufen feine Querstreifen zwischen den inneren Zeichen-Kacheln. */
+  const lage = $derived.by(() => {
+    const m = masse(zoom);
+    if (!m || !geladen) return null;
+    const w = Math.round(m.w);
+    const h = Math.round(m.h);
+    return { w, h, x: Math.round((bw - w) / 2 + vx), y: Math.round((bh - h) / 2 + vy) };
+  });
 
   /** Nicht weiter schieben, als das vergrößerte Foto reicht */
   function begrenzen() {
     if (!buehne) return;
     const r = buehne.getBoundingClientRect();
-    const mx = ((zoom - 1) * r.width) / 2;
-    const my = ((zoom - 1) * r.height) / 2;
+    const m = masse(zoom);
+    const mx = m ? Math.max(0, (m.w - r.width) / 2) : ((zoom - 1) * r.width) / 2;
+    const my = m ? Math.max(0, (m.h - r.height) / 2) : ((zoom - 1) * r.height) / 2;
     vx = Math.max(-mx, Math.min(mx, vx));
     vy = Math.max(-my, Math.min(my, vy));
   }
@@ -466,6 +492,8 @@
     class:gezoomt
     class:zieht
     bind:this={buehne}
+    bind:clientWidth={bw}
+    bind:clientHeight={bh}
     onpointerdown={zeigerRunter}
     onpointermove={zeigerBewegen}
     onpointerup={zeigerHoch}
@@ -483,17 +511,27 @@
             <p>{T.grossansicht.nichtAnzeigbar}</p>
           </div>
         {:else}
-          <div class="zoombar" style:transform="translate({vx}px, {vy}px) scale({zoom})">
+          <div class="zoombar" style:transform={lage ? null : `translate(${vx}px, ${vy}px) scale(${zoom})`}>
             {#if !geladen && foto.v === 1}
               <img class="bild unscharf" src={vorschauAdresse(foto.id)} alt="" draggable="false" />
             {/if}
             <img
               class="bild"
               class:versteckt={!geladen}
+              class:genau={lage !== null}
+              style:width={lage ? `${lage.w}px` : null}
+              style:height={lage ? `${lage.h}px` : null}
+              style:left={lage ? `${lage.x}px` : null}
+              style:top={lage ? `${lage.y}px` : null}
               src={originalAdresse(foto.id)}
               alt={details ? datumLang(details.zeit) : ""}
               draggable="false"
-              onload={() => (geladen = true)}
+              onload={(e) => {
+                const img = e.currentTarget as HTMLImageElement;
+                nw = img.naturalWidth;
+                nh = img.naturalHeight;
+                geladen = true;
+              }}
               onerror={() => (fehler = true)}
             />
           </div>
@@ -704,6 +742,11 @@
     height: 100%;
     object-fit: contain;
     image-orientation: from-image;
+  }
+  .bild.genau {
+    max-width: none;
+    max-height: none;
+    object-fit: fill;
   }
   .unscharf {
     filter: blur(6px);
