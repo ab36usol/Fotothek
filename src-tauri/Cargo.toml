@@ -15,6 +15,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+flate2 = "1.1.11"
 jpeg-decoder = "0.3.2"
 kamadak-exif = "0.6.2"
 rayon = "1.12.0"

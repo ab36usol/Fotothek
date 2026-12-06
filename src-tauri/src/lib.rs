@@ -10,6 +10,7 @@ pub mod db;
 pub mod fehler;
 pub mod hinzufuegen;
 pub mod kalender;
+pub mod kartenpakete;
 pub mod metadaten;
 pub mod ordner;
 pub mod orte;
@@ -79,6 +80,8 @@ struct Kern {
     vorschau: VorschauDienst,
     /// Immer nur ein Hinzufügen-Vorgang gleichzeitig.
     hinzufuegen_sperre: Arc<Mutex<()>>,
+    /// Detailkarten im Ordner „Fotothek Karten“
+    karten: Arc<kartenpakete::Kartenpakete>,
 }
 
 struct Zustand {
@@ -131,7 +134,9 @@ fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
         }
     });
 
-    Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())) })
+    let karten = Arc::new(kartenpakete::Kartenpakete::default());
+    karten.laden(&wurzel);
+    Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())), karten })
 }
 
 // ---------------------------------------------------------------------------
@@ -597,6 +602,11 @@ async fn karte(zustand: State<'_, Zustand>) -> Result<orte::KartenDaten, Fehler>
 }
 
 #[tauri::command]
+fn kartenpakete(zustand: State<'_, Zustand>) -> Result<Vec<kartenpakete::PaketInfo>, Fehler> {
+    Ok(zustand.kern()?.karten.liste())
+}
+
+#[tauri::command]
 fn kalender(zustand: State<'_, Zustand>) -> Result<Vec<kalender::KalenderTag>, Fehler> {
     zustand.kern()?.bib.kalender()
 }
@@ -635,6 +645,9 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
     let leer = |status: u16| tauri::http::Response::builder().status(status).body(Vec::new()).unwrap();
 
     let name = pfad.trim_start_matches('/');
+    if let Some(rest) = name.strip_prefix("k/") {
+        return kachel_antwort(app, rest);
+    }
     let (art, id) = match name.split_once('-') {
         Some((a, n)) => match n.parse::<i64>() {
             Ok(id) => (a, id),
@@ -659,6 +672,32 @@ fn bild_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
             .body(daten)
             .unwrap_or_else(|_| leer(500)),
         Err(_) => leer(404),
+    }
+}
+
+/// Kachel einer Detailkarte: „<paket>/<z>/<x>/<y>“ → entpackte Vektorkachel (leer, wenn dort nichts ist)
+fn kachel_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>> {
+    let leer = |status: u16| tauri::http::Response::builder().status(status).body(Vec::new()).unwrap();
+    let teile: Vec<&str> = pfad.split('/').collect();
+    let [nr, z, x, y] = teile[..] else { return leer(400) };
+    let (Ok(nr), Ok(z), Ok(x), Ok(y)) = (nr.parse::<usize>(), z.parse::<u8>(), x.parse::<u32>(), y.parse::<u32>()) else {
+        return leer(400);
+    };
+    let Some(zustand) = app.try_state::<Zustand>() else { return leer(503) };
+    let Ok(kern) = zustand.kern() else { return leer(503) };
+    let Some(paket) = kern.karten.paket(nr) else { return leer(404) };
+    match paket.kachel(z, x, y) {
+        Ok(daten) => tauri::http::Response::builder()
+            .status(200)
+            .header("Content-Type", "application/x-protobuf")
+            // Die Karte holt Kacheln per fetch (auch aus ihrem Hilfsprozess) – dafür muss die Antwort das erlauben
+            .header("Access-Control-Allow-Origin", "*")
+            .body(daten.unwrap_or_default())
+            .unwrap_or_else(|_| leer(500)),
+        Err(e) => {
+            protokoll::schreiben(&format!("Kachel {pfad} nicht lesbar: {e}"));
+            leer(500)
+        }
     }
 }
 
@@ -725,6 +764,7 @@ pub fn run() {
             schlagwort_umbenennen,
             favorit_setzen,
             karte,
+            kartenpakete,
             kalender,
             fotos_abfragen,
             filter_auswahl,

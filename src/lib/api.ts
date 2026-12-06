@@ -142,6 +142,21 @@ export interface KartenFoto {
   fav: boolean;
 }
 
+/** Eine Detailkarte (Kartenpaket im Ordner „Fotothek Karten“) */
+export interface KartenPaket {
+  nr: number;
+  datei: string;
+  name: string;
+  stand: string;
+  bytes: number;
+  min_zoom: number;
+  max_zoom: number;
+  /** [West, Süd, Ost, Nord] */
+  grenzen: [number, number, number, number];
+  /** Umriss (GeoJSON-MultiPolygon) */
+  gebiet: { type: "MultiPolygon"; coordinates: number[][][][] };
+}
+
 export interface KartenDaten {
   fotos: KartenFoto[];
   orte: Record<string, { name: string; b: number; l: number }>;
@@ -420,6 +435,7 @@ export const api = {
   fotosAbfragen: (abfrage: Abfrage) => invoke<FotoKurz[]>("fotos_abfragen", { abfrage }),
   kalender: () => invoke<KalenderTag[]>("kalender"),
   karte: () => invoke<KartenDaten>("karte"),
+  kartenpakete: () => invoke<KartenPaket[]>("kartenpakete"),
   filterAuswahl: () => invoke<FilterAuswahl>("filter_auswahl"),
   alleSortierung: () => invoke<AlleSortierung>("alle_sortierung"),
   alleSortierungSetzen: (sortierung: AlleSortierung) => invoke<void>("alle_sortierung_setzen", { sortierung }),
@@ -450,4 +466,9 @@ export function vorschauAdresse(id: number): string {
 /** Adresse des Originalbilds. */
 export function originalAdresse(id: number): string {
   return convertFileSrc(`o-${id}`, "foto");
+}
+
+/** Adressvorlage für die Kacheln einer Detailkarte (MapLibre ersetzt {z}/{x}/{y}). */
+export function kachelAdresse(nr: number): string {
+  return `${convertFileSrc("k", "foto")}/${nr}/{z}/{x}/{y}`;
 }

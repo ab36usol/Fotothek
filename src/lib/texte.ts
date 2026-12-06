@@ -451,6 +451,7 @@ export const T = {
     ganzeWelt: "Ganze Welt",
     laedt: "Die Karte wird vorbereitet …",
     quelle: "Kartendaten: Natural Earth · Ortsnamen: GeoNames",
+    quelleDetail: "Kartendaten: Natural Earth, © OpenStreetMap-Mitwirkende · Ortsnamen: GeoNames",
     hinweis:
       "Klicken Sie auf ein Bündel, um seine Fotos zu sehen. Vergrößern: Mausrad, zwei Finger, Doppelklick oder die Knöpfe rechts. Verschieben: ziehen oder Pfeiltasten.",
     untertitel: (mitOrt: number, ohne: number) =>

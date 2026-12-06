@@ -15,7 +15,7 @@
   import OrtListe from "./OrtListe.svelte";
   import { kartenstil, dunkelAktiv } from "../lib/kartenstil";
   import { buendeln, ebeneFuerZoom, teile, wegVon, type Buendel, type Ebene, type OrtStufe } from "../lib/kartengruppen";
-  import { vorschauAdresse, type KartenDaten, type KartenFoto } from "../lib/api";
+  import { api, vorschauAdresse, type KartenDaten, type KartenFoto, type KartenPaket } from "../lib/api";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
@@ -29,18 +29,35 @@
   let zoom = $state(1);
 
   const START = { mitte: [12, 48] as [number, number], zoom: 3 };
-  const MAX_ZOOM = 14;
+  /** Ohne Detailkarte gibt es bei 14 nichts mehr zu sehen; mit Detailkarte bis auf Straßenebene */
+  let MAX_ZOOM = $state(14);
+  let pakete: KartenPaket[] = $state([]);
   const MIN_ZOOM = 0.6;
   /** Bündel, die näher als so viele Pixel beieinander liegen, werden eins */
   const ABSTAND = 76;
 
   onMount(() => {
-    if (!behaelter) return;
+    // Erst nachsehen, welche Detailkarten es gibt (geht schnell, liest nur die Köpfe der Dateien)
+    api
+      .kartenpakete()
+      .catch((e) => {
+        console.error(e);
+        return [] as KartenPaket[];
+      })
+      .then((p) => {
+        pakete = p;
+        if (p.length) MAX_ZOOM = 17;
+        starten();
+      });
+  });
+
+  function starten() {
+    if (!behaelter || zerstoert) return;
     const kamera = zustand.karteKamera ?? START;
     try {
       karte = new maplibregl.Map({
         container: behaelter,
-        style: kartenstil(dunkelAktiv()),
+        style: kartenstil(dunkelAktiv(), pakete),
         center: kamera.mitte,
         zoom: kamera.zoom,
         minZoom: MIN_ZOOM,
@@ -82,10 +99,12 @@
       if (behaelter && behaelter.clientWidth > 0) karte?.resize();
     });
     beobachter.observe(behaelter);
-  });
+  }
   let beobachter: ResizeObserver | null = null;
+  let zerstoert = false;
 
   onDestroy(() => {
+    zerstoert = true;
     beobachter?.disconnect();
     for (const m of marker.values()) m.marker.remove();
     marker.clear();
@@ -347,7 +366,7 @@
       </div>
     {/if}
 
-    <div class="quelle">{T.karte.quelle}</div>
+    <div class="quelle">{pakete.length ? T.karte.quelleDetail : T.karte.quelle}</div>
   {/if}
 </div>
 

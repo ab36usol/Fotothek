@@ -177,7 +177,7 @@ Gewünschte Gegenden: **ganz Deutschland**, Österreich, Norditalien, Kroatien. 
 - [x] D0 Weniger Platz beim Entwickeln (weniger Fehlersuch-Angaben im Bau).
 - [x] D1 Werkzeug `scripts/kartenpaket.mjs` (nur Entwickler, holt einmalig die Gegend aus der Protomaps-Karte, lässt Häuser/
       Geschäfte weg, schneidet nach Landes-/Regionsgrenzen zu, schreibt Name, Gebiet, Stand, Lizenz ins Paket).
-- [ ] D2 Fotothek liest Pakete (Rust, ohne Netzwerk-Bibliothek), Kartenstil für Straßen/Namen/Wald/Wasser/Bahn hell+dunkel,
+- [x] D2 Fotothek liest Pakete (Rust, ohne Netzwerk-Bibliothek), Kartenstil für Straßen/Namen/Wald/Wasser/Bahn hell+dunkel,
       keine doppelten Ortsnamen, Tests mit winzigem Testpaket.
 - [ ] D3 Einstellungen → Detailkarten: hinzufügen (Knopf, Drag & Drop), Liste, entfernen mit Rückfrage + Rückgängig;
       Sicherung lässt Pakete weg, Umzug nimmt sie mit; Anleitung/README.
