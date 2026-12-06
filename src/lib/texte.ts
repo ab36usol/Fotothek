@@ -29,6 +29,7 @@ export const T = {
     papierkorb: "Papierkorb",
     einstellungen: "Einstellungen",
     kalender: "Kalender",
+    karte: "Karte",
   },
 
   knoepfe: {
@@ -439,6 +440,20 @@ export const T = {
     hinweisJahre: "Klicken Sie auf einen Monat, um ihn als Kalender zu sehen.",
     hinweisMonat: "Klicken Sie auf einen Tag mit Bild, um seine Fotos zu sehen. Mit den Knöpfen oben blättern Sie zu anderen Monaten.",
     monatsListe: (jahr: number) => `Monate im Jahr ${jahr}`,
+  },
+
+  karte: {
+    titel: "Karte",
+    beschriftung: "Weltkarte. Mit den Pfeiltasten verschieben, mit Plus und Minus vergrößern oder verkleinern.",
+    steuerung: "Karte vergrößern oder verkleinern",
+    groesser: "Größer",
+    kleiner: "Kleiner",
+    ganzeWelt: "Ganze Welt",
+    laedt: "Die Karte wird vorbereitet …",
+    quelle: "Kartendaten: Natural Earth · Ortsnamen: GeoNames",
+    hinweis: "Vergrößern: Mausrad, zwei Finger, Doppelklick oder die Knöpfe rechts. Verschieben: mit gedrückter Maustaste ziehen oder Pfeiltasten.",
+    fehlerTitel: "Die Karte kann hier nicht angezeigt werden",
+    fehlerText: "Ihr Computer kann die Karte leider nicht zeichnen. Vielleicht hilft es, den Computer neu zu starten oder die Grafikkarte zu aktualisieren.",
   },
 
   suche: {

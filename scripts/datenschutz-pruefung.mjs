@@ -93,7 +93,18 @@ const VERBOTENE_NPM = [
 //  - *.localhost: lokale Tauri-Protokolle (ipc, foto) innerhalb des Programms
 const ERLAUBTE_ADRESSEN = [/^https?:\/\/www\.w3\.org\//, /^https?:\/\/[a-z0-9-]+\.localhost(\/|$)/, /^ipc:\/\/localhost/];
 // In fertig gebauten Bibliotheken: Links in Fehlermeldungstexten (werden nie aufgerufen)
-const ERLAUBTE_ADRESSEN_DIST = [...ERLAUBTE_ADRESSEN, /^https:\/\/svelte\.dev\/e\//];
+//  - svelte.dev/e/…: Fehlermeldungen von Svelte
+//  - Kartenbibliothek MapLibre: Lizenz-Kommentar, Texte in Fehlermeldungen, Ziel des MapLibre-Logos/-Hinweises
+//    (beide sind in der Fotothek abgeschaltet) und eine Platzhalter-Adresse zum Prüfen von Links („.invalid“ gibt es nie)
+const ERLAUBTE_ADRESSEN_DIST = [
+  ...ERLAUBTE_ADRESSEN,
+  /^https:\/\/svelte\.dev\/e\//,
+  /^https:\/\/github\.com\/maplibre\/maplibre-gl-js\/blob\/v[\d.]+\/LICENSE\.txt$/,
+  /^https:\/\/github\.com\/mapbox\/mapbox-gl-js\/issues\/2907$/,
+  /^https:\/\/wiki\.openstreetmap\.org\/wiki\/This_map_requires_WebGL$/,
+  /^https:\/\/maplibre\.org\/$/,
+  /^https:\/\/maplibre\.invalid\/$/,
+];
 
 const ADRESSE = /\b(?:https?|wss?|ftp):\/\/[^\s"'`)<>\\]+/gi;
 

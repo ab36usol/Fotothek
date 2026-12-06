@@ -43,7 +43,8 @@ export type Ansicht =
   | { art: "einstellungen" }
   | { art: "kalender" }
   | { art: "kalender_monat"; monat: string }
-  | { art: "kalender_tag"; tag: string };
+  | { art: "kalender_tag"; tag: string }
+  | { art: "karte" };
 
 /** Ein Monat im Kalender („JJJJ-MM“) mit seinen Fotos */
 export interface KalenderMonat {
@@ -200,6 +201,8 @@ class Zustand {
   kalenderGeladen = $state(false);
   /** Zuletzt geöffneter Monat bzw. Tag – bekommt beim Zurückgehen den Fokus */
   kalenderZuletzt = $state<string | null>(null);
+  /** Zuletzt gezeigter Kartenausschnitt (beim Zurückkehren zur Karte wieder derselbe) */
+  karteKamera = $state<{ mitte: [number, number]; zoom: number } | null>(null);
   /** Aufgeklappte Schlagwörter in der Übersicht */
   schlagwoerterOffen = $state(new Set<number>());
 

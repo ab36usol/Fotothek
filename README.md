@@ -343,8 +343,9 @@ Vorbereitet, aber noch nicht gebaut: Diashow, „Heute vor X Jahren“, ähnlich
 
 ### Verwendete Bausteine
 
-Tauri 2 · Svelte 5 · TypeScript · Vite · rusqlite (SQLite) · image · jpeg-decoder · kamadak-exif · sha2 · rayon · walkdir · chrono · Lucide-Symbole · Schrift Atkinson Hyperlegible (SIL Open Font License)
+Tauri 2 · Svelte 5 · TypeScript · Vite · MapLibre GL JS · rusqlite (SQLite) · image · jpeg-decoder · kamadak-exif · sha2 · rayon · walkdir · chrono · Lucide-Symbole · Schrift Atkinson Hyperlegible (SIL Open Font License)
 
 ### Datenquellen
 
+- **Karte:** [Natural Earth](https://www.naturalearthdata.com/) (gemeinfrei) – Länder, Regionen, Küsten, Seen, Flüsse, große Straßen; aufbereitet mit `scripts/karte-vorbereiten.mjs` nach `public/karte/`. Dargestellt mit [MapLibre GL JS](https://maplibre.org/) (BSD-Lizenz), Beschriftung in der mitgelieferten Schrift. Keine Online-Karten, keine Kacheln aus dem Internet.
 - **Ortsnamen:** [GeoNames](https://www.geonames.org/), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) – aufbereitet mit `scripts/orte-vorbereiten.mjs` (Orte ab ca. 1.000 Einwohnern, deutsche Namen). Wird mit dem Programm ausgeliefert; die Fotothek lädt nichts nach.

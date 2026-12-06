@@ -29,6 +29,7 @@
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import Kalender from "./components/Kalender.svelte";
+  import MapIcon from "@lucide/svelte/icons/map";
   import { zerlegen as datumZerlegen, datumKurz, monatsTitel, tagLang } from "./lib/datum";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import Heart from "@lucide/svelte/icons/heart";
@@ -331,6 +332,7 @@
     if (zustand.ansicht.art === "papierkorb") return T.navigation.papierkorb;
     if (zustand.ansicht.art === "einstellungen") return T.navigation.einstellungen;
     if (zustand.ansicht.art === "kalender") return T.kalender.titel;
+    if (zustand.ansicht.art === "karte") return T.karte.titel;
     if (zustand.ansicht.art === "kalender_monat") return monatsTitel(datumZerlegen(zustand.ansicht.monat));
     if (zustand.ansicht.art === "kalender_tag") return tagTitel(zustand.ansicht.tag);
     return T.navigation.alleFotos;
@@ -449,7 +451,9 @@
             ? T.kalender.hinweisJahre
             : zustand.ansicht.art === "kalender_monat"
               ? T.kalender.hinweisMonat
-              : null,
+              : zustand.ansicht.art === "karte"
+                ? T.karte.hinweis
+                : null,
   );
 </script>
 
@@ -565,6 +569,16 @@
     >
       <CalendarDays size={26} aria-hidden={true} />
       <span>{T.navigation.kalender}</span>
+    </button>
+    <button
+      type="button"
+      class="bereich"
+      class:aktiv={zustand.ansicht.art === "karte" && zielAlbum === null}
+      aria-current={zustand.ansicht.art === "karte" ? "page" : undefined}
+      onclick={() => zustand.zeigen({ art: "karte" })}
+    >
+      <MapIcon size={26} aria-hidden={true} />
+      <span>{T.navigation.karte}</span>
     </button>
     <button
       type="button"
@@ -869,6 +883,11 @@
         <SchlagwortUebersicht />
       {:else if zustand.ansicht.art === "kalender" || zustand.ansicht.art === "kalender_monat"}
         <Kalender />
+      {:else if zustand.ansicht.art === "karte"}
+        <!-- Die Kartenbibliothek ist groß: erst laden, wenn die Karte gebraucht wird (Start bleibt schnell) -->
+        {#await import("./components/Karte.svelte") then modul}
+          <modul.default />
+        {/await}
       {:else if zustand.ansicht.art === "einstellungen"}
         <Einstellungen />
       {:else if imPapierkorb}

@@ -42,6 +42,8 @@ for (const f of zeilen("admin1CodesASCII.txt")) regionen.set(f[0], { name: f[1],
 const orte = [];
 for (const f of zeilen("cities1000.txt")) {
   if (OHNE.has(f[7])) continue;
+  // Fehlerhafte Einträge (z. B. „Redford DUPLICATE OF <Adresse>“) weglassen
+  if (/:\/\/|www\.|DUPLICATE/i.test(f[1])) continue;
   orte.push({ id: f[0], name: f[1], breite: Number(f[4]), laenge: Number(f[5]), land: f[8], region: f[10], einwohner: Number(f[14]) || 0 });
 }
 
@@ -64,7 +66,10 @@ for await (const z of leser) {
   const bisher = deutsch.get(f[1]);
   if (!bisher || punkte > bisher.punkte) deutsch.set(f[1], { name: f[3], punkte });
 }
-const de = (id, sonst) => deutsch.get(id)?.name ?? sonst;
+const de = (id, sonst) => {
+  const n = deutsch.get(id)?.name;
+  return n && !/:\/\/|www\./i.test(n) ? n : sonst;
+};
 
 const raus = [];
 const sauber = (s) => s.replace(/[\t\r\n]/g, " ").trim();

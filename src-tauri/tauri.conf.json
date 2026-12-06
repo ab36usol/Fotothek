@@ -30,11 +30,11 @@
         "style-src": "'self' 'unsafe-inline'",
         "font-src": "'self'",
         "img-src": "'self' foto: http://foto.localhost data: blob:",
-        "connect-src": "ipc: http://ipc.localhost",
+        "connect-src": "'self' ipc: http://ipc.localhost",
         "media-src": "'none'",
         "object-src": "'none'",
         "frame-src": "'none'",
-        "worker-src": "'none'",
+        "worker-src": "'self'",
         "manifest-src": "'none'",
         "base-uri": "'none'",
         "form-action": "'none'"
