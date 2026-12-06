@@ -816,6 +816,38 @@ class Zustand {
     return null;
   }
 
+  /** Großansicht im Kalender: am Ende bzw. Anfang eines Tages direkt zum nächsten bzw. vorigen Tag mit Fotos
+   *  (erstes bzw. letztes Foto). Die Großansicht bleibt dabei offen. */
+  async kalenderTagInGrossansicht(richtung: -1 | 1): Promise<boolean> {
+    const a = this.ansicht;
+    if (a.art !== "kalender_tag") return false;
+    const ziel = this.kalenderTagDaneben(a.tag, richtung);
+    if (!ziel) return false;
+    let liste: FotoKurz[];
+    try {
+      liste = await api.fotosAbfragen({
+        ...KEIN_FILTER,
+        text: "",
+        nur_favoriten: false,
+        schlagwort: null,
+        tag: ziel,
+        sortiert_nach: "datum",
+        umgekehrt: false,
+      });
+    } catch (e) {
+      this.fehlerMelden(e);
+      return false;
+    }
+    if (liste.length === 0 || this.ansicht !== a) return false;
+    this.abfrageNr++; // ältere Antworten verwerfen
+    this.ansicht = { art: "kalender_tag", tag: ziel };
+    this.kalenderZuletzt = ziel;
+    this.abfrageFotos = this.mitBekanntenVorschauen(liste);
+    this.abfrageGeladen = true;
+    this.grossansicht = richtung > 0 ? 0 : liste.length - 1;
+    return true;
+  }
+
   /** Voriger (-1) oder nächster (+1) Tag mit Fotos, sonst null */
   kalenderTagDaneben(tag: string, richtung: -1 | 1): string | null {
     const liste = this.kalenderTage;

@@ -1,5 +1,8 @@
 <script lang="ts">
   // Großansicht: ein Foto bildschirmfüllend, blättern mit Pfeiltasten, Knöpfen oder Wischen; Esc schließt.
+  // Vergrößern: Strg + Mausrad (an der Mausposition), Doppelklick/Doppeltippen, zwei Finger, Tasten + / − / 0
+  // oder die Knöpfe. Ein vergrößertes Foto verschiebt man mit gedrückter Maus oder dem Finger.
+  // Im Kalender geht es am Ende bzw. Anfang eines Tages direkt zum nächsten bzw. vorigen Tag.
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import X from "@lucide/svelte/icons/x";
@@ -21,6 +24,9 @@
   import { kurzzeile } from "../lib/kamera";
   import Maximize from "@lucide/svelte/icons/maximize";
   import Minimize from "@lucide/svelte/icons/minimize";
+  import ZoomIn from "@lucide/svelte/icons/zoom-in";
+  import ZoomOut from "@lucide/svelte/icons/zoom-out";
+  import Shrink from "@lucide/svelte/icons/shrink";
   import { onDestroy } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { api, originalAdresse, vorschauAdresse, type FotoDetails, type FotoKurz } from "../lib/api";
@@ -31,9 +37,17 @@
     fotos: FotoKurz[];
     index: number;
     onschliessen: () => void;
+    /** Beschriftung, wenn es vor dem ersten Foto noch weitergeht (z. B. „Voriger Tag: 5. Juli 2024“), sonst null */
+    randVor?: string | null;
+    /** Beschriftung, wenn es nach dem letzten Foto noch weitergeht, sonst null */
+    randNach?: string | null;
+    /** Über den Anfang (-1) bzw. das Ende (+1) hinaus blättern */
+    onrand?: (richtung: -1 | 1) => Promise<boolean> | boolean;
+    /** Name des angezeigten Tages (Kalender) – wird beim Tageswechsel kurz eingeblendet */
+    tagHinweis?: string | null;
   }
 
-  let { fotos, index = $bindable(), onschliessen }: Props = $props();
+  let { fotos, index = $bindable(), onschliessen, randVor = null, randNach = null, onrand, tagHinweis = null }: Props = $props();
 
   const foto = $derived(fotos[index]);
   /** Nur die Nummer: ändert sich nicht, wenn z. B. das Herz umgeschaltet wird */
@@ -49,6 +63,9 @@
     geladen = false;
     fehler = false;
     details = null;
+    zoom = 1;
+    vx = 0;
+    vy = 0;
   });
 
   // Angaben laden – auch neu, wenn sich Alben geändert haben
@@ -79,12 +96,104 @@
     wurzel?.focus();
   });
 
+  let randWechsel = false;
+  async function ueberRand(richtung: -1 | 1) {
+    if (randWechsel || !onrand) return;
+    randWechsel = true;
+    try {
+      await onrand(richtung);
+    } finally {
+      randWechsel = false;
+    }
+  }
+
   function zurueck() {
     if (index > 0) index -= 1;
+    else if (randVor) ueberRand(-1);
   }
   function weiter() {
     if (index < fotos.length - 1) index += 1;
+    else if (randNach) ueberRand(1);
   }
+
+  // ---- Tageswechsel (Kalender) kurz anzeigen ----
+  let tagBanner = $state<string | null>(null);
+  let bannerTimer: ReturnType<typeof setTimeout> | undefined;
+  let bisherigerTag: string | null | undefined = undefined;
+  $effect(() => {
+    const t = tagHinweis;
+    if (bisherigerTag !== undefined && t !== null && t !== bisherigerTag) {
+      tagBanner = t;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => (tagBanner = null), 2500);
+    }
+    bisherigerTag = t;
+  });
+
+  // ---- Vergrößern ----
+  const MAX_ZOOM = 8;
+  const SCHRITT = 1.5;
+  let zoom = $state(1);
+  /** Verschiebung des vergrößerten Fotos in Pixeln */
+  let vx = $state(0);
+  let vy = $state(0);
+  let buehne: HTMLDivElement | undefined = $state();
+  const gezoomt = $derived(zoom > 1);
+
+  /** Nicht weiter schieben, als das vergrößerte Foto reicht */
+  function begrenzen() {
+    if (!buehne) return;
+    const r = buehne.getBoundingClientRect();
+    const mx = ((zoom - 1) * r.width) / 2;
+    const my = ((zoom - 1) * r.height) / 2;
+    vx = Math.max(-mx, Math.min(mx, vx));
+    vy = Math.max(-my, Math.min(my, vy));
+  }
+
+  /** Vergrößerung setzen; der Punkt (px, py) auf dem Bildschirm bleibt dabei an seiner Stelle */
+  function zoomSetzen(neu: number, px?: number, py?: number) {
+    if (!buehne) return;
+    neu = Math.max(1, Math.min(MAX_ZOOM, neu));
+    if (neu < 1.02) neu = 1;
+    const r = buehne.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const sx = (px ?? cx) - cx;
+    const sy = (py ?? cy) - cy;
+    const f = neu / zoom;
+    vx = sx - f * (sx - vx);
+    vy = sy - f * (sy - vy);
+    zoom = neu;
+    if (zoom === 1) {
+      vx = 0;
+      vy = 0;
+    } else begrenzen();
+    steuerungZeigen();
+  }
+
+  function doppelt(x: number, y: number) {
+    if (zoom > 1) zoomSetzen(1);
+    else zoomSetzen(2.5, x, y);
+  }
+
+  // Mausrad: mit Strg vergrößern (auch Zwei-Finger-Zoom auf dem Touchpad), vergrößert ohne Strg verschieben
+  $effect(() => {
+    const el = wurzel;
+    if (!el) return;
+    const rad = (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+        zoomSetzen(zoom * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+      } else if (zoom > 1 && buehne?.contains(e.target as Node)) {
+        e.preventDefault();
+        vx -= e.shiftKey ? e.deltaY : e.deltaX;
+        vy -= e.shiftKey ? 0 : e.deltaY;
+        begrenzen();
+      }
+    };
+    el.addEventListener("wheel", rad, { passive: false });
+    return () => el.removeEventListener("wheel", rad);
+  });
 
   // ---- Details-Bereich (bleibt beim Blättern und beim nächsten Öffnen offen) ----
   let detailsOffen = $state(localStorage.getItem("fotothek.detailsOffen") === "ja");
@@ -155,7 +264,11 @@
   }
 
   function taste(e: KeyboardEvent) {
-    if (e.key === "Delete" && !vollbild) {
+    if (e.key === "+" || e.key === "=") zoomSetzen(zoom * SCHRITT);
+    else if (e.key === "-") zoomSetzen(zoom / SCHRITT);
+    else if (e.key === "0") zoomSetzen(1);
+    else if (e.key === "Escape" && zoom > 1) zoomSetzen(1);
+    else if (e.key === "Delete" && !vollbild) {
       if (album) ausAlbum();
       else if (imPapierkorb && foto) zustand.papierkorbLeeren([foto.id]);
       else inPapierkorb();
@@ -175,15 +288,95 @@
     e.stopPropagation();
   }
 
-  // Wischen (Touch oder gedrückte Maus)
+  // Zeiger: Wischen (Finger), Verschieben (vergrößert, Maus oder Finger), Zwei-Finger-Zoom, Doppeltippen
+  const zeiger = new Map<number, { x: number; y: number }>();
+  let pinch: { abstand: number; zoom: number } | null = null;
+  let ziehen: { x: number; y: number; vx: number; vy: number; bewegt: boolean } | null = null;
+  let zieht = $state(false);
   let startX: number | null = null;
   let startY = 0;
+  let letztesTippen = { zeit: 0, x: 0, y: 0 };
+
+  function zweiZeiger() {
+    const [a, b] = [...zeiger.values()];
+    return { abstand: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
   function zeigerRunter(e: PointerEvent) {
-    if (e.pointerType === "mouse") return; // mit der Maus nutzt man die Knöpfe
+    if ((e.target as HTMLElement).closest("button")) return; // Knöpfe auf dem Foto
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (zeiger.size === 2) {
+      pinch = { abstand: Math.max(1, zweiZeiger().abstand), zoom };
+      startX = null;
+      ziehen = null;
+      zieht = false;
+      return;
+    }
+    if (zeiger.size > 2) return;
+    if (zoom > 1) {
+      ziehen = { x: e.clientX, y: e.clientY, vx, vy, bewegt: false };
+      zieht = true;
+      buehne?.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.pointerType === "mouse") return; // ohne Vergrößerung nutzt man mit der Maus die Knöpfe
     startX = e.clientX;
     startY = e.clientY;
   }
+
+  function zeigerBewegen(e: PointerEvent) {
+    if (!zeiger.has(e.pointerId)) return;
+    zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && zeiger.size >= 2) {
+      const z = zweiZeiger();
+      zoomSetzen((pinch.zoom * z.abstand) / pinch.abstand, z.x, z.y);
+    } else if (ziehen) {
+      const dx = e.clientX - ziehen.x;
+      const dy = e.clientY - ziehen.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) ziehen.bewegt = true;
+      vx = ziehen.vx + dx;
+      vy = ziehen.vy + dy;
+      begrenzen();
+    }
+  }
+
+  function zeigerAbbrechen(e: PointerEvent) {
+    zeiger.delete(e.pointerId);
+    if (zeiger.size < 2) pinch = null;
+    ziehen = null;
+    zieht = false;
+    startX = null;
+  }
+
+  function tippen(e: PointerEvent) {
+    // Zweimal kurz tippen (Finger): vergrößern bzw. wieder ganzes Foto
+    if (e.pointerType !== "mouse") {
+      const jetzt = performance.now();
+      if (jetzt - letztesTippen.zeit < 320 && Math.hypot(e.clientX - letztesTippen.x, e.clientY - letztesTippen.y) < 40) {
+        letztesTippen.zeit = 0;
+        doppelt(e.clientX, e.clientY);
+        return;
+      }
+      letztesTippen = { zeit: jetzt, x: e.clientX, y: e.clientY };
+    }
+    steuerungZeigen(); // Tippen im Vollbild zeigt die Knöpfe
+  }
+
   function zeigerHoch(e: PointerEvent) {
+    if (!zeiger.delete(e.pointerId)) return;
+    if (pinch) {
+      if (zeiger.size < 2) pinch = null;
+      startX = null;
+      return;
+    }
+    if (ziehen) {
+      const bewegt = ziehen.bewegt;
+      ziehen = null;
+      zieht = false;
+      if (!bewegt) tippen(e);
+      return;
+    }
     if (startX === null) return;
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
@@ -194,7 +387,7 @@
     } else if (dy > 120 && Math.abs(dy) > Math.abs(dx) * 1.5) {
       schliessen(); // nach unten wischen schließt, wie auf dem Handy
     } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-      steuerungZeigen(); // Tippen im Vollbild zeigt die Knöpfe
+      tippen(e);
     }
   }
 </script>
@@ -227,6 +420,11 @@
         <button type="button" class="knopf" onclick={() => vollbildSetzen(true)}>
           <Maximize size={26} aria-hidden={true} /><span>{T.knoepfe.vollbild}</span>
         </button>
+        {#if !gezoomt}
+          <button type="button" class="knopf" title={T.grossansicht.zoomHinweis} onclick={() => zoomSetzen(SCHRITT)}>
+            <ZoomIn size={26} aria-hidden={true} /><span>{T.grossansicht.vergroessern}</span>
+          </button>
+        {/if}
       </div>
       <div class="gruppe rechts-oben">
         {#if imPapierkorb}
@@ -263,7 +461,20 @@
   </div>
 
   <div class="mitte">
-  <div class="buehne" onpointerdown={zeigerRunter} onpointerup={zeigerHoch} role="presentation">
+  <div
+    class="buehne"
+    class:gezoomt
+    class:zieht
+    bind:this={buehne}
+    onpointerdown={zeigerRunter}
+    onpointermove={zeigerBewegen}
+    onpointerup={zeigerHoch}
+    onpointercancel={zeigerAbbrechen}
+    ondblclick={(e) => {
+      if (!(e.target as HTMLElement).closest("button")) doppelt(e.clientX, e.clientY);
+    }}
+    role="presentation"
+  >
     {#if foto}
       {#key foto.id}
         {#if fehler}
@@ -272,27 +483,49 @@
             <p>{T.grossansicht.nichtAnzeigbar}</p>
           </div>
         {:else}
-          {#if !geladen && foto.v === 1}
-            <img class="bild unscharf" src={vorschauAdresse(foto.id)} alt="" />
-          {/if}
-          <img
-            class="bild"
-            class:versteckt={!geladen}
-            src={originalAdresse(foto.id)}
-            alt={details ? datumLang(details.zeit) : ""}
-            onload={() => (geladen = true)}
-            onerror={() => (fehler = true)}
-          />
+          <div class="zoombar" style:transform="translate({vx}px, {vy}px) scale({zoom})">
+            {#if !geladen && foto.v === 1}
+              <img class="bild unscharf" src={vorschauAdresse(foto.id)} alt="" draggable="false" />
+            {/if}
+            <img
+              class="bild"
+              class:versteckt={!geladen}
+              src={originalAdresse(foto.id)}
+              alt={details ? datumLang(details.zeit) : ""}
+              draggable="false"
+              onload={() => (geladen = true)}
+              onerror={() => (fehler = true)}
+            />
+          </div>
         {/if}
       {/key}
     {/if}
 
-    <button type="button" class="pfeil links" onclick={zurueck} disabled={index === 0}>
-      <ChevronLeft size={40} aria-hidden={true} /><span>{T.knoepfe.vorheriges}</span>
+    {#if tagBanner}
+      <div class="tag-banner" role="status">{tagBanner}</div>
+    {/if}
+
+    <button type="button" class="pfeil links" onclick={zurueck} disabled={index === 0 && !randVor}>
+      <ChevronLeft size={40} aria-hidden={true} /><span>{index === 0 && randVor ? randVor : T.knoepfe.vorheriges}</span>
     </button>
-    <button type="button" class="pfeil rechts" onclick={weiter} disabled={index >= fotos.length - 1}>
-      <span>{T.knoepfe.naechstes}</span><ChevronRight size={40} aria-hidden={true} />
+    <button type="button" class="pfeil rechts" onclick={weiter} disabled={index >= fotos.length - 1 && !randNach}>
+      <span>{index >= fotos.length - 1 && randNach ? randNach : T.knoepfe.naechstes}</span><ChevronRight size={40} aria-hidden={true} />
     </button>
+
+    {#if gezoomt}
+      <div class="zoomleiste" role="group" aria-label={T.grossansicht.zoomBeschriftung}>
+        <button type="button" class="knopf" onclick={() => zoomSetzen(zoom / SCHRITT)}>
+          <ZoomOut size={24} aria-hidden={true} /><span>{T.grossansicht.kleiner}</span>
+        </button>
+        <span class="zoomstufe" aria-live="polite">{T.grossansicht.zoomStufe(Math.round(zoom * 100))}</span>
+        <button type="button" class="knopf" disabled={zoom >= MAX_ZOOM} onclick={() => zoomSetzen(zoom * SCHRITT)}>
+          <ZoomIn size={24} aria-hidden={true} /><span>{T.grossansicht.groesser}</span>
+        </button>
+        <button type="button" class="knopf" onclick={() => zoomSetzen(1)}>
+          <Shrink size={24} aria-hidden={true} /><span>{T.grossansicht.ganzesFoto}</span>
+        </button>
+      </div>
+    {/if}
   </div>
   {#if detailsOffen && details && !vollbild}
     <FotoDetailsBereich {details} />
@@ -409,7 +642,60 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    touch-action: pan-y pinch-zoom;
+    touch-action: none;
+    overflow: hidden;
+  }
+  .buehne.gezoomt {
+    cursor: grab;
+  }
+  .buehne.zieht {
+    cursor: grabbing;
+  }
+  .zoombar {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Kein will-change: sonst bleibt das vergrößerte Foto unscharf (es würde nur das kleine Bild hochgezogen) */
+    transform-origin: center center;
+  }
+  .zoombar img {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .zoomleiste {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: calc(var(--rundung) + 8px);
+    background: rgba(0, 0, 0, 0.7);
+    cursor: default;
+  }
+  .zoomstufe {
+    min-width: 4.5em;
+    text-align: center;
+    font-weight: 700;
+  }
+  .tag-banner {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    padding: 10px 22px;
+    border-radius: 24px;
+    background: rgba(0, 0, 0, 0.8);
+    border: 2px solid #9ca3af;
+    font-size: var(--schrift-gross);
+    font-weight: 700;
+    pointer-events: none;
   }
   .bild {
     position: absolute;
@@ -506,12 +792,14 @@
     padding: 20px 24px 40px;
   }
   .vollbild .oben,
-  .vollbild .pfeil {
+  .vollbild .pfeil,
+  .vollbild .zoomleiste {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.3s;
   }
   .vollbild.steuerung .oben,
+  .vollbild.steuerung .zoomleiste,
   .vollbild.steuerung .pfeil:not(:disabled) {
     opacity: 1;
     pointer-events: auto;

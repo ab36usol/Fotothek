@@ -53,6 +53,12 @@ export function datumMittel(zeit: string): string {
 }
 
 /** „Dienstag, 3. November 2026 um 14:05 Uhr“ */
+/** „Samstag, 6. Juli 2024“ (ohne Uhrzeit) */
+export function tagLang(zeit: string): string {
+  const t = zerlegen(zeit);
+  return `${wochentag(t)}, ${t.tag}. ${MONATE[t.monat - 1]} ${t.jahr}`;
+}
+
 export function datumLang(zeit: string): string {
   const t = zerlegen(zeit);
   const hm = `${String(t.stunde).padStart(2, "0")}:${String(t.minute).padStart(2, "0")}`;

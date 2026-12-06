@@ -143,6 +143,16 @@ Umsetzung (Notizen):
   Jahre/Monate rechnet die Oberfläche (`zustand.kalenderMonate/-Jahre`), `Kalender.svelte`. Tests: `tests/kalender.rs`.
 - Noch nicht: Filter im Kalender, „Heute vor X Jahren“.
 
+## Nachtrag – Vergrößern in der Großansicht; Tageswechsel im Kalender (Wunsch des Nutzers, 6.12.2026) ✅
+- Großansicht (auch Vollbild): Strg + Mausrad bzw. Touchpad-Zoom vergrößert an der Mausposition (bis 800 %), Doppelklick/
+  Doppeltippen wechselt 250 % ↔ ganzes Foto, zwei Finger zoomen, Tasten + / − / 0. Vergrößert: Verschieben mit Maus/Finger
+  oder Mausrad; Leiste „Kleiner · 250 % · Größer · Ganzes Foto“ (im Vollbild nur bei Bewegung sichtbar); Esc zeigt erst
+  wieder das ganze Foto. Beim Blättern wird die Vergrößerung zurückgesetzt. Umsetzung: CSS-Transform (ohne will-change,
+  damit das Original scharf bleibt), Rad-Ereignis nicht passiv.
+- Kalender-Tag in der Großansicht: Am Ende/Anfang des Tages führen „Nächstes“/„Vorheriges“ (auch Pfeiltasten, Wischen)
+  direkt zum ersten/letzten Foto des nächsten/vorigen Tages mit Fotos; die Knöpfe zeigen dann „Nächster Tag: …“; das neue
+  Datum wird kurz eingeblendet (`zustand.kalenderTagInGrossansicht`).
+
 ## Später (nur vorbereitet)
 Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

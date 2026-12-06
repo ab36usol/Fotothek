@@ -29,7 +29,7 @@
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import Kalender from "./components/Kalender.svelte";
-  import { MONATE, zerlegen as datumZerlegen, datumKurz, monatsTitel } from "./lib/datum";
+  import { zerlegen as datumZerlegen, datumKurz, monatsTitel, tagLang } from "./lib/datum";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import Heart from "@lucide/svelte/icons/heart";
   import HeartOff from "@lucide/svelte/icons/heart-off";
@@ -387,11 +387,7 @@
   });
 
   /** „Samstag, 6. Juli 2024“ */
-  function tagTitel(tag: string): string {
-    const t = datumZerlegen(tag);
-    const wt = T.kalender.wochentageLang[(new Date(t.jahr, t.monat - 1, t.tag).getDay() + 6) % 7];
-    return `${wt}, ${t.tag}. ${MONATE[t.monat - 1]} ${t.jahr}`;
-  }
+  const tagTitel = tagLang;
 
   // Kalender: Nachbarn zum Blättern
   const kalMonat = $derived(zustand.ansicht.art === "kalender_monat" ? zustand.ansicht.monat : null);
@@ -983,7 +979,15 @@
 </div>
 
 {#if zustand.grossansicht !== null && zustand.sichtbareFotos.length > 0}
-  <Grossansicht fotos={zustand.sichtbareFotos} bind:index={zustand.grossansicht} onschliessen={grossansichtSchliessen} />
+  <Grossansicht
+    fotos={zustand.sichtbareFotos}
+    bind:index={zustand.grossansicht}
+    onschliessen={grossansichtSchliessen}
+    randVor={kalTagVor ? T.grossansicht.vorherigerTag(datumKurz(kalTagVor)) : null}
+    randNach={kalTagNach ? T.grossansicht.naechsterTag(datumKurz(kalTagNach)) : null}
+    onrand={(r) => zustand.kalenderTagInGrossansicht(r)}
+    tagHinweis={kalTag ? tagLang(kalTag) : null}
+  />
 {/if}
 
 {#if albumZiehen.aktiv && albumZiehen.quelle !== null}

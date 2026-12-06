@@ -81,6 +81,10 @@ Hat der Ordner Unterordner (zum Beispiel „Urlaub“ mit „Strand“ und „Ha
   - **In den Papierkorb**
   - **Details:** Datum, Kamera, Ort und vieles mehr
   - **Vollbild**
+- **Vergrößern:** Halten Sie die Taste **Strg** gedrückt und drehen Sie am **Mausrad** – vergrößert wird genau dort, wo die Maus steht. Oder: **Doppelklick** auf das Foto, der Knopf **Vergrößern**, oder auf dem Touch-Bildschirm mit zwei Fingern auseinanderziehen.
+  - Ein vergrößertes Foto verschieben Sie mit gedrückter Maustaste oder mit dem Finger.
+  - Unten erscheinen dann die Knöpfe **Kleiner**, **Größer** und **Ganzes Foto**. Auch ein zweiter Doppelklick oder **Esc** zeigt wieder das ganze Foto.
+  - Das funktioniert auch im Vollbild.
 - **Schließen** oder die Taste **Esc** bringt Sie zurück zur Übersicht.
 
 ![Ein Foto in der großen Ansicht mit eingeblendeten Details](docs/bilder/05-grossansicht.png)
@@ -93,6 +97,7 @@ Links unter **Kalender** finden Sie Ihre Fotos nach Datum – wie in einem Wandk
 2. Ein Klick auf einen **Monat** zeigt ein Kalenderblatt. An Tagen mit Fotos sehen Sie ein Bild und die Anzahl.
    Mit den Knöpfen oben blättern Sie zum vorigen oder nächsten Monat mit Fotos (leere Monate werden übersprungen). Mit dem Finger: nach links oder rechts wischen.
 3. Ein Klick auf einen **Tag** zeigt alle Fotos dieses Tages, vom Morgen bis zum Abend. Mit den Knöpfen oben springen Sie zum vorigen oder nächsten Tag mit Fotos.
+   Auch in der großen Ansicht geht es nahtlos weiter: Beim letzten Foto eines Tages führt **Nächstes** direkt zum ersten Foto des nächsten Tages mit Fotos (beim ersten Foto führt **Vorheriges** zum vorigen Tag). Das neue Datum wird kurz eingeblendet.
 
 **Zurück** geht es mit dem Knopf links oben oder mit der Taste **Esc**. Auf dem Kalenderblatt wandern Sie mit den **Pfeiltasten** von Tag zu Tag, **Enter** öffnet den Tag, **Bild ↑ / Bild ↓** blättert den Monat.
 
@@ -248,6 +253,8 @@ Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 | **H** | Herz setzen oder wegnehmen (große Ansicht) |
 | **I** | Details ein- und ausblenden (große Ansicht) |
 | **F** | Vollbild (große Ansicht) |
+| **Strg + Mausrad** | Foto vergrößern oder verkleinern (große Ansicht) |
+| **+ / − / 0** | größer / kleiner / ganzes Foto (große Ansicht) |
 | **Strg + F** | Suchen |
 | **Strg + A** | alle auswählen (beim Auswählen) |
 
