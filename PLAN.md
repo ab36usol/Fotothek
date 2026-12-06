@@ -181,7 +181,7 @@ Gewünschte Gegenden: **ganz Deutschland**, Österreich, Norditalien, Kroatien. 
       keine doppelten Ortsnamen, Tests mit winzigem Testpaket.
 - [x] D3 Einstellungen → Detailkarten: hinzufügen (Knopf, Drag & Drop), Liste, entfernen mit Rückfrage + Rückgängig;
       Sicherung lässt Pakete weg, Umzug nimmt sie mit; Anleitung/README.
-- [ ] D4 Pakete für den Nutzer erzeugen und prüfen; Beschreibung, wie man sie auf GitHub anbietet.
+- [x] D4 Pakete für den Nutzer erzeugen und prüfen; Beschreibung, wie man sie auf GitHub anbietet.
 
 ## Später (nur vorbereitet)
 Diashow, „Heute vor X Jahren“, ähnliche Fotos, Drehen/Zuschneiden ohne Originalverlust, HEIC.
