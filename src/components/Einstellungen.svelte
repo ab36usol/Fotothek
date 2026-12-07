@@ -1,6 +1,7 @@
 <script lang="ts">
   // Einstellungen: Aussehen, Speicherort, Sicherung, Detailkarten, Hilfe.
   import Monitor from "@lucide/svelte/icons/monitor";
+  import Smartphone from "@lucide/svelte/icons/smartphone";
   import Sun from "@lucide/svelte/icons/sun";
   import Moon from "@lucide/svelte/icons/moon";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
@@ -116,11 +117,11 @@
       <p class="leise">{T.einstellungen.farbenText}</p>
       <Wahlen beschriftung={T.einstellungen.farben} werte={THEMEN} gewaehlt={aussehen.thema} waehlen={(t) => aussehen.themaSetzen(t)}>
         {#snippet inhalt(t)}
-          {@const Symbol = THEMA_SYMBOL[t]}
+          {@const Symbol = t === "system" && zustand.handy ? Smartphone : THEMA_SYMBOL[t]}
           <Symbol size={26} aria-hidden={true} />
           <span class="text">
-            <span class="name">{T.einstellungen.themen[t]}</span>
-            <span class="info">{T.einstellungen.themenInfo[t]}</span>
+            <span class="name">{t === "system" && zustand.handy ? T.einstellungen.themaSystemHandy : T.einstellungen.themen[t]}</span>
+            <span class="info">{t === "system" && zustand.handy ? T.einstellungen.themaSystemHandyInfo : T.einstellungen.themenInfo[t]}</span>
           </span>
         {/snippet}
       </Wahlen>
@@ -188,10 +189,13 @@
       </section>
     {/if}
 
+    <!-- Handy: Speicherort ändern, Sicherung und Detailkarten folgen in Etappe A6 (Android-Auswahlfenster) -->
     <section>
-      <h2>{T.einstellungen.speicherort}</h2>
+      <h2>{zustand.handy ? T.navigation.speicherplatz : T.einstellungen.speicherort}</h2>
+      {#if !zustand.handy}
       <p class="leise">{T.einstellungen.speicherortText}</p>
-      {#if zustand.einstellungen}
+      {/if}
+      {#if zustand.einstellungen && !zustand.handy}
         <p class="pfad"><HardDrive size={26} aria-hidden={true} /><span>{zustand.einstellungen.bibliothek}</span></p>
         <p class="leise">{T.speicherort.erklaerung}</p>
         {#if zustand.einstellungen.vorgegeben}
@@ -204,10 +208,11 @@
           onclick={ortWaehlen}
         />
       {/if}
-      <p class="leise abstand">{T.einstellungen.speicherplatzText}</p>
+      <p class="leise abstand">{zustand.handy ? T.einstellungen.speicherplatzTextHandy : T.einstellungen.speicherplatzText}</p>
       <Knopf symbol={ChartPie} text={T.einstellungen.speicherplatzKnopf} onclick={() => zustand.zeigen({ art: "speicher" })} />
     </section>
 
+    {#if !zustand.handy}
     <section>
       <h2>{T.sicherung.titel}</h2>
       <p class="leise">{T.sicherung.text}</p>
@@ -291,6 +296,7 @@
         </ul>
       {/if}
     </section>
+    {/if}
 
     <section>
       <h2>{T.einstellungen.hinweise}</h2>

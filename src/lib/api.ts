@@ -377,6 +377,9 @@ export interface Speicherplatz {
   gesamt: number;
   fotos: SpeicherTeil;
   videos: SpeicherTeil;
+  /** Handy: Fotos und Videos an Ort und Stelle (nicht in `gesamt`, ohne Papierkorb) */
+  handy_fotos: SpeicherTeil;
+  handy_videos: SpeicherTeil;
   papierkorb: SpeicherTeil;
   vorschau: number;
   daten: number;

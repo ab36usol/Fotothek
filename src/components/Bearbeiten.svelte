@@ -21,6 +21,8 @@
   import { api, unbearbeitetAdresse } from "../lib/api";
   import { ORIGINAL, gleich, kopie, linksDrehen, rechtsDrehen, svgMatrix, vergroesserung, type Bearbeitung } from "../lib/bearbeitung";
   import { zustand } from "../lib/zustand.svelte";
+  import { aussehen } from "../lib/aussehen.svelte";
+  import { bildschirm } from "../lib/bildschirm.svelte";
   import { T } from "../lib/texte";
 
   let { id, endung }: { id: number; endung: string } = $props();
@@ -285,7 +287,8 @@
 <div class="bearbeiten" bind:this={wurzel} tabindex="-1" role="dialog" aria-modal="true" aria-label={B.titel} onkeydown={taste}>
   <header class="oben">
     <h2>{B.titel}</h2>
-    <p class="hinweis">{B.hinweis}</p>
+    <!-- Auf dem Handy nur mit Bedienhinweisen – dort zählt jeder Platz fürs Foto -->
+    {#if aussehen.hinweise || !bildschirm.schmal}<p class="hinweis">{B.hinweis}</p>{/if}
     <div class="knoepfe">
       <button type="button" class="knopf" onclick={schliessen}><X size={26} aria-hidden={true} /><span>{T.knoepfe.abbrechen}</span></button>
       {#if gespeichert !== null || !istOriginal}

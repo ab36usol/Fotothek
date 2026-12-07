@@ -914,8 +914,11 @@
             />
             <Knopf symbol={Tags} text={T.knoepfe.schlagwoerter} deaktiviert={auswahlAnzahl === 0} onclick={schlagwoerterFuerAuswahl} />
             <Knopf symbol={Presentation} text={T.diashow.starten} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.diashowStarten(0, gewaehlteIds())} />
-            <Knopf symbol={Share2} text={T.weitergeben.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.weitergebenDialog = gewaehlteIds())} />
-            <Knopf symbol={Printer} text={T.drucken.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.druckDialog = gewaehlteIds())} />
+            <!-- Weitergeben und Drucken folgen auf dem Handy in Etappe A6 (Teilen über Android) -->
+            {#if !zustand.handy}
+              <Knopf symbol={Share2} text={T.weitergeben.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.weitergebenDialog = gewaehlteIds())} />
+              <Knopf symbol={Printer} text={T.drucken.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.druckDialog = gewaehlteIds())} />
+            {/if}
             <Knopf symbol={CalendarClock} text={T.vonHand.datumAendern} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.datumDialog = gewaehlteIds())} />
             <Knopf symbol={MapPinPlus} text={T.vonHand.ortFestlegen} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.ortDialog = gewaehlteIds())} />
             <Knopf symbol={Trash} text={T.knoepfe.inPapierkorb} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.inPapierkorb(gewaehlteIds())} />
@@ -1717,13 +1720,16 @@
   .logo-schliessen {
     display: none;
   }
-  @media (max-width: 700px) {
+  @media (max-width: 700px), (max-height: 500px) {
     .fenster {
       flex-direction: column;
     }
     .inhalt {
       flex: 1;
       min-height: 0;
+      /* Handy quer: Kamera-Aussparung links oder rechts freihalten (hochkant 0) */
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
     }
     /* Leiste unten: 5 große Felder mit Symbol und Text */
     .unten {

@@ -67,7 +67,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(240px * var(--schrift-faktor)), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(calc(240px * var(--schrift-faktor)), 100%), 1fr));
     gap: 24px 20px;
     align-content: start;
   }

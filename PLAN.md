@@ -298,7 +298,7 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
             Auf dem Pixel 8a: 3.445 Fotos/Videos aus „Kamera“ in gut 3 Minuten (Entwickler-Version), nichts kopiert,
             keine Fehler; erneutes Durchsehen 2,8 s.
       - [x] **A3c** ✅ (mit A4a): „Fotos hinzufügen“/„Ordner hinzufügen“ führen auf dem Handy zur Freigabe bzw. Ordnerwahl.
-- [ ] **A4 Handy-Oberfläche** (gleiche Svelte-Dateien, Anpassung nach Bildschirmbreite):
+- [x] **A4 Handy-Oberfläche** ✅ (gleiche Svelte-Dateien, Anpassung nach Bildschirmbreite):
       Leiste links wird auf schmalen Bildschirmen zur Leiste unten (Symbol und Text);
       Knopfreihen umbrechen statt in Menüs zu verschwinden;
       Zwei-Finger-Zoom und Wischen in Großansicht und Diashow;
@@ -314,8 +314,14 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
             Bildschirmtastatur schiebt den Inhalt hoch. Großansicht, Diashow, Bearbeiten, Karte und Meldungen angepasst.
             „Fotos/Ordner hinzufügen“ führt auf dem Handy zur Ordnerwahl (A3c). Neuer Schalter Einstellungen › Hinweise ›
             „Bedienhinweise“ (Wunsch des Nutzers: auf seinem Handy aus).
-      - [ ] **A4b** übrige Seiten auf dem Handy prüfen (Alben, Kalender, Einstellungen, Fenster, Bearbeiten, Diashow),
-            „Wie Windows“ → Handy-Wortwahl, Querformat.
+      - [x] **A4b Übrige Seiten** ✅ (7.12.2026): Fenster halten Uhrzeit- und Gestenleiste frei und nutzen auf dem Handy
+            die ganze Breite; Raster mit Mindestbreite (Wahlen, Alben, Filter …) laufen nicht mehr über den Rand.
+            Handy-Wortwahl („Wie das Handy“, „auf dem Handy“ statt Festplatte/Computer in Speicherplatz, Karte, Lesefehlern).
+            Speicherplatz zeigt die Handy-Fotos extra („bleiben, wo sie sind“) und gruppiert sie nach Jahr/Ordner; Ring-
+            Legende schmal mit Anteil unter der Größe. Großansicht ohne Knöpfe Vorheriges/Nächstes (es wird gewischt –
+            Wunsch des Nutzers). Bearbeiten: Erklärsatz nur mit Bedienhinweisen. Weitergeben/Drucken, Sicherung,
+            Speicherort und Detailkarten auf dem Handy ausgeblendet bis A6. Querformat (niedrig ≤ 500 px): Leiste unten
+            wie hochkant, Ränder für die Kamera-Aussparung seitlich.
 - [ ] **A5 iPhone-Fotos und Videos auf Android:**
       HEIC über die eingebaute Bild-Entschlüsselung von Android (ab Android 9),
       Standbild und Länge von Videos über Android statt Windows Media Foundation;
@@ -325,7 +331,7 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       - Drucken über den Druckdienst von Android.
       - Sicherung auf Speicherkarte/USB-Stick über die Ordnerwahl.
       - Speicherkarten-Erkennung und Bibliotheks-Umzug entfallen auf dem Handy.
-      - Speicherplatz-Seite ohne „geteilter Platz“.
+      - Speicherplatz-Seite: freier Platz auf dem Handy anzeigen (Handy-Fotos werden seit A4b schon extra gezählt).
       - Detailkarten: kleinere Kartenpakete fürs Handy (Region statt ganz Deutschland), Hinweis auf die Größe.
 - [ ] **A7 Prüfung auf GitHub:**
       Workflow auch für den Zweig `android`; zusätzlicher Job auf Linux (zählt nur einfach, nicht doppelt wie Windows):

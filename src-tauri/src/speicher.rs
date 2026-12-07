@@ -40,6 +40,10 @@ pub struct Speicherplatz {
     pub gesamt: u64,
     pub fotos: Teil,
     pub videos: Teil,
+    /// Handy: Fotos und Videos, die an Ort und Stelle bleiben (nicht im Bibliotheksordner, nicht in `gesamt`,
+    /// ohne Papierkorb) – sie brauchen keinen zusätzlichen Platz
+    pub handy_fotos: Teil,
+    pub handy_videos: Teil,
     pub papierkorb: Teil,
     /// Vorschaubilder und große Standbilder (jederzeit neu erzeugbar)
     pub vorschau: u64,
@@ -66,36 +70,58 @@ struct Eintrag {
     herkunft: PathBuf,
 }
 
+/// Ein Foto an Ort und Stelle (Handy)
+struct AnOrt {
+    video: bool,
+    bytes: u64,
+    jahr: String,
+    herkunft: PathBuf,
+}
+
 impl Bibliothek {
     /// Speicherplatz zählen (dauert bei vielen Fotos einige Sekunden – im Hintergrund aufrufen)
     pub fn speicherplatz(&self) -> Ergebnis<Speicherplatz> {
         let wurzel = self.wurzel().to_path_buf();
 
-        // Was in der Bibliothek liegt, laut Datenbank
-        let eintraege: HashMap<String, Eintrag> = {
+        // Was in der Bibliothek liegt, laut Datenbank; Fotos an Ort und Stelle (Handy) extra
+        let mut eintraege: HashMap<String, Eintrag> = HashMap::new();
+        let mut an_ort: Vec<AnOrt> = Vec::new();
+        {
             let db = self.db();
             let mut st = db.prepare(
-                "SELECT datei, dauer_ms IS NOT NULL, im_papierkorb_seit IS NOT NULL, original_pfad FROM fotos",
+                "SELECT datei, dauer_ms IS NOT NULL, im_papierkorb_seit IS NOT NULL, original_pfad, groesse, aufnahme_zeit
+                 FROM fotos",
             )?;
-            let z = st.query_map([], |r| {
+            let mut z = st.query([])?;
+            while let Some(r) = z.next()? {
                 let datei: String = r.get(0)?;
+                let video: bool = r.get(1)?;
+                let papierkorb: bool = r.get(2)?;
                 let original: String = r.get(3)?;
-                Ok((
-                    schluessel(&datei),
-                    Eintrag {
-                        video: r.get(1)?,
-                        papierkorb: r.get(2)?,
-                        herkunft: Path::new(&original).parent().map(Path::to_path_buf).unwrap_or_default(),
-                    },
-                ))
-            })?;
-            z.collect::<Result<_, _>>()?
-        };
+                let herkunft = Path::new(&original).parent().map(Path::to_path_buf).unwrap_or_default();
+                if crate::an_ort::ist_an_ort(&datei) {
+                    // Im Papierkorb nur ausgeblendet – das Foto bleibt ohnehin auf dem Handy
+                    if !papierkorb {
+                        let zeit: String = r.get(5)?;
+                        an_ort.push(AnOrt {
+                            video,
+                            bytes: r.get::<_, i64>(4)?.max(0) as u64,
+                            jahr: zeit.get(..4).unwrap_or("?").to_string(),
+                            herkunft,
+                        });
+                    }
+                } else {
+                    eintraege.insert(schluessel(&datei), Eintrag { video, papierkorb, herkunft });
+                }
+            }
+        }
 
         let mut s = Speicherplatz {
             gesamt: 0,
             fotos: Teil::default(),
             videos: Teil::default(),
+            handy_fotos: Teil::default(),
+            handy_videos: Teil::default(),
             papierkorb: Teil::default(),
             vorschau: 0,
             daten: 0,
@@ -162,6 +188,22 @@ impl Bibliothek {
             } else {
                 s.sonstiges += groesse;
             }
+        }
+
+        for e in an_ort {
+            let teil = if e.video { &mut s.handy_videos } else { &mut s.handy_fotos };
+            teil.bytes += e.bytes;
+            teil.anzahl += 1;
+            let j = jahre.entry(e.jahr.clone()).or_insert_with(|| Teil { name: e.jahr, ..Default::default() });
+            j.bytes += e.bytes;
+            j.anzahl += 1;
+            let h = herkunft.entry(e.herkunft.clone()).or_insert_with(|| Teil {
+                name: ordner_name(&e.herkunft),
+                pfad: Some(e.herkunft.to_string_lossy().into_owned()),
+                ..Default::default()
+            });
+            h.bytes += e.bytes;
+            h.anzahl += 1;
         }
 
         s.nach_jahr = jahre.into_values().collect();

@@ -585,12 +585,15 @@
       <div class="tag-banner" role="status">{tagBanner}</div>
     {/if}
 
-    <button type="button" class="pfeil links" onclick={zurueck} disabled={index === 0 && !randVor}>
-      <ChevronLeft size={40} aria-hidden={true} /><span>{index === 0 && randVor ? randVor : T.knoepfe.vorheriges}</span>
-    </button>
-    <button type="button" class="pfeil rechts" onclick={weiter} disabled={index >= fotos.length - 1 && !randNach}>
-      <span>{index >= fotos.length - 1 && randNach ? randNach : T.knoepfe.naechstes}</span><ChevronRight size={40} aria-hidden={true} />
-    </button>
+    <!-- Auf dem Handy wird gewischt – dort braucht es die Knöpfe nicht (Wunsch des Nutzers) -->
+    {#if !zustand.handy}
+      <button type="button" class="pfeil links" onclick={zurueck} disabled={index === 0 && !randVor}>
+        <ChevronLeft size={40} aria-hidden={true} /><span>{index === 0 && randVor ? randVor : T.knoepfe.vorheriges}</span>
+      </button>
+      <button type="button" class="pfeil rechts" onclick={weiter} disabled={index >= fotos.length - 1 && !randNach}>
+        <span>{index >= fotos.length - 1 && randNach ? randNach : T.knoepfe.naechstes}</span><ChevronRight size={40} aria-hidden={true} />
+      </button>
+    {/if}
 
     {#if gezoomt}
       <div class="zoomleiste" role="group" aria-label={T.grossansicht.zoomBeschriftung}>
@@ -672,12 +675,15 @@
       <button type="button" class="knopf" onclick={zuAlbum}>
         <ListPlus size={26} aria-hidden={true} /><span>{T.knoepfe.zuAlbum}</span>
       </button>
-      <button type="button" class="knopf" onclick={() => foto && (zustand.weitergebenDialog = [foto.id])}>
-        <Share2 size={26} aria-hidden={true} /><span>{T.weitergeben.knopf}</span>
-      </button>
-      <button type="button" class="knopf" onclick={() => foto && (zustand.druckDialog = [foto.id])}>
-        <Printer size={26} aria-hidden={true} /><span>{T.drucken.knopf}</span>
-      </button>
+      <!-- Weitergeben und Drucken folgen auf dem Handy in Etappe A6 (Teilen über Android) -->
+      {#if !zustand.handy}
+        <button type="button" class="knopf" onclick={() => foto && (zustand.weitergebenDialog = [foto.id])}>
+          <Share2 size={26} aria-hidden={true} /><span>{T.weitergeben.knopf}</span>
+        </button>
+        <button type="button" class="knopf" onclick={() => foto && (zustand.druckDialog = [foto.id])}>
+          <Printer size={26} aria-hidden={true} /><span>{T.drucken.knopf}</span>
+        </button>
+      {/if}
     {/if}
     <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
       <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>

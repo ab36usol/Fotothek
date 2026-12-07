@@ -1130,7 +1130,8 @@ class Zustand {
 
   /** Beim Start: freundlich ans Sichern erinnern (höchstens alle 14 Tage, erst ab 20 Fotos) */
   private async sicherungErinnern() {
-    if (this.fotos.length < 20 || this.begruessung) return;
+    // Handy: Sicherung folgt in Etappe A6
+    if (this.fotos.length < 20 || this.begruessung || this.handy) return;
     const gefragt = Number(localStorage.getItem("fotothek.sicherungGefragt") ?? 0);
     if (Date.now() - gefragt < 14 * TAG_MS) return;
     let info: EinstellungenInfo;
@@ -1997,7 +1998,7 @@ class Zustand {
       else if (vonHand) zeilen.push(T.handy.nichtsNeues);
       if (vonHand && e.fehlen > 0) zeilen.push(T.handy.fehlen(e.fehlen));
       if (e.beschaedigt > 0) zeilen.push(T.ergebnis.beschaedigt(e.beschaedigt));
-      if (e.nicht_lesbar > 0) zeilen.push(T.ergebnis.nichtLesbar(e.nicht_lesbar));
+      if (e.nicht_lesbar > 0) zeilen.push(T.handy.nichtLesbar(e.nicht_lesbar));
       if (zeilen.length > 0) this.melden(zeilen, e.neu > 0 ? "erfolg" : "info", 8000);
     } catch (e) {
       console.error(e);

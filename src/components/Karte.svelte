@@ -419,7 +419,7 @@
     <div class="hinweis-flaeche">
       <MapOff size={72} aria-hidden={true} strokeWidth={1.5} />
       <h2>{T.karte.fehlerTitel}</h2>
-      <p>{T.karte.fehlerText}</p>
+      <p>{zustand.handy ? T.karte.fehlerTextHandy : T.karte.fehlerText}</p>
     </div>
   {:else}
     {#if !bereit}
@@ -685,7 +685,7 @@
   }
 
   /* ---- Handy hochkant: Knöpfe in einer Reihe oben (zum Wischen), Ladehinweis darunter, Ortsliste über die ganze Breite ---- */
-  @media (max-width: 700px) {
+  @media (max-width: 700px), (max-height: 500px) {
     .steuerung {
       top: 8px;
       left: 8px;

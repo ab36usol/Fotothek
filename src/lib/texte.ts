@@ -171,6 +171,10 @@ export const T = {
       n === 1
         ? "1 Foto gibt es auf dem Handy nicht mehr. Es bleibt mit seinen Alben in der Fotothek."
         : `${n.toLocaleString("de-DE")} Fotos gibt es auf dem Handy nicht mehr. Sie bleiben mit ihren Alben in der Fotothek.`,
+    nichtLesbar: (n: number) =>
+      n === 1
+        ? "1 Datei konnte nicht gelesen werden. Beim nächsten Mal versucht die Fotothek es noch einmal."
+        : `${n.toLocaleString("de-DE")} Dateien konnten nicht gelesen werden. Beim nächsten Mal versucht die Fotothek es noch einmal.`,
     /** Bekannte Ordnernamen von Android auf Deutsch */
     ordnerNamen: {
       Camera: "Kamera",
@@ -275,6 +279,9 @@ export const T = {
       hell: "dunkle Schrift auf hellem Grund",
       dunkel: "helle Schrift auf dunklem Grund",
     } as Record<string, string>,
+    /** Auf dem Handy statt „Wie Windows“ */
+    themaSystemHandy: "Wie das Handy",
+    themaSystemHandyInfo: "folgt der Einstellung des Handys",
     speicherort: "Speicherort der Fotos",
     speicherortText: "Hier liegen Ihre Fotos und alles, was die Fotothek sich merkt:",
     appSymbol: "App-Symbol",
@@ -293,6 +300,7 @@ export const T = {
     kartenHinweisAn: "Hinweis auf der Karte zeigen",
     kartenHinweisAus: "Keinen Hinweis zeigen",
     speicherplatzText: "Wie viel Platz Ihre Fotos auf der Festplatte brauchen, sehen Sie hier:",
+    speicherplatzTextHandy: "Wie viel Platz die Fotothek auf dem Handy braucht, sehen Sie hier:",
     speicherplatzKnopf: "Speicherplatz ansehen",
     hilfe: "Hilfe",
     begruessungZeigen: "Begrüßung noch einmal zeigen",
@@ -629,6 +637,7 @@ export const T = {
     hinweisZuDenEinstellungen: "Zu den Einstellungen",
     fehlerTitel: "Die Karte kann hier nicht angezeigt werden",
     fehlerText: "Ihr Computer kann die Karte leider nicht zeichnen. Vielleicht hilft es, den Computer neu zu starten oder die Grafikkarte zu aktualisieren.",
+    fehlerTextHandy: "Ihr Handy kann die Karte leider nicht zeichnen. Vielleicht hilft es, das Handy neu zu starten.",
   },
 
   suche: {
@@ -903,12 +912,17 @@ export const T = {
     fehler: "Der Speicherplatz konnte nicht berechnet werden. Bitte versuchen Sie es noch einmal.",
     neuBerechnen: "Neu berechnen",
     belegt: "Ihre Fotothek belegt",
+    belegtHandy: "Die Fotothek braucht auf dem Handy",
     inhalt: (fotos: number, videos: number) =>
       [fotos === 1 ? "1 Foto" : `${fotos.toLocaleString("de-DE")} Fotos`, videos > 0 ? (videos === 1 ? "1 Video" : `${videos.toLocaleString("de-DE")} Videos`) : null]
         .filter(Boolean)
         .join(" und "),
     geteilt: (groesse: string) =>
       `Davon teilen sich ${groesse} den Platz mit Ihren Original-Fotos (sie liegen auf derselben Festplatte). Dafür braucht die Fotothek keinen zusätzlichen Platz.`,
+    handyFotos: (inhalt: string, groesse: string, einzeln: boolean) =>
+      einzeln
+        ? `Ihr ${inhalt} (${groesse}) bleibt, wo es ist. Dafür braucht die Fotothek keinen zusätzlichen Platz.`
+        : `Ihre ${inhalt} (${groesse}) bleiben, wo sie sind. Dafür braucht die Fotothek keinen zusätzlichen Platz.`,
     laufwerk: (name: string) => `Festplatte ${name}`,
     frei: (frei: string, gesamt: string) => `Noch ${frei} von ${gesamt} frei`,
     knapp: "Der Platz auf dieser Festplatte wird knapp. Leeren Sie den Papierkorb oder wählen Sie in den Einstellungen einen anderen Speicherort.",
@@ -936,6 +950,8 @@ export const T = {
     nachHerkunft: "Nach Herkunft",
     nachJahrInfo: "So legt die Fotothek die Fotos ab: ein Ordner für jedes Jahr. Fotos im Papierkorb sind nicht mitgezählt.",
     nachHerkunftInfo: "Aus welchem Ordner die Fotos hinzugefügt wurden. Fotos im Papierkorb sind nicht mitgezählt.",
+    nachJahrInfoHandy: "Ihre Fotos auf dem Handy, nach dem Jahr der Aufnahme. Fotos im Papierkorb sind nicht mitgezählt.",
+    nachHerkunftInfoHandy: "In welchem Ordner auf dem Handy die Fotos liegen. Fotos im Papierkorb sind nicht mitgezählt.",
     ordnerWahl: "Fotos gruppieren",
     weitere: (n: number, jahre: boolean) => (jahre ? (n === 1 ? "1 weiteres Jahr" : `${n} weitere Jahre`) : n === 1 ? "1 weiterer Ordner" : `${n} weitere Ordner`),
     alleZeigen: (n: number) => `Alle ${n.toLocaleString("de-DE")} zeigen`,
@@ -1124,6 +1140,7 @@ export const T = {
     nochNichtsGewaehlt: "Wählen Sie oben einen Ort oder schieben Sie die Karte an die richtige Stelle.",
     karteHinweis: "Karte verschieben: mit der Maus ziehen, mit dem Finger wischen oder mit den Pfeiltasten. Vergrößern: Mausrad, zwei Finger oder Tasten + und −.",
     keineKarte: "Die Karte kann auf diesem Computer nicht angezeigt werden. Sie können den Ort aber über die Suche festlegen.",
+    keineKarteHandy: "Die Karte kann auf diesem Handy nicht angezeigt werden. Sie können den Ort aber über die Suche festlegen.",
     karteBeschriftung: "Karte zum Festlegen des Ortes. Die Nadel in der Mitte zeigt den Ort.",
     vergroessern: "Karte vergrößern",
     verkleinern: "Karte verkleinern",

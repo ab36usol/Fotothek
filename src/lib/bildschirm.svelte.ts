@@ -1,6 +1,8 @@
 // Bildschirmgröße: Auf schmalen Bildschirmen (Handy hochkant) gibt es unten eine Leiste statt der Leiste links.
-// Dieselbe Grenze steht in den CSS-Regeln (@media (max-width: 700px)) – beide gleich halten.
-export const SCHMAL_ABFRAGE = "(max-width: 700px)";
+// Dieselbe Grenze steht in den CSS-Regeln von App.svelte und Karte.svelte – beide gleich halten.
+// Niedrig (Handy quer) zählt auch als schmal: Leiste unten statt links, Knopfreihen zum Wischen.
+// Großansicht, Details und Fenster richten sich nur nach der Breite (@media (max-width: 700px)).
+export const SCHMAL_ABFRAGE = "(max-width: 700px), (max-height: 500px)";
 
 class Bildschirm {
   schmal = $state(false);

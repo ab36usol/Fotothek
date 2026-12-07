@@ -247,3 +247,25 @@ fn gewaehlte_ordner_werden_gemerkt() {
     u.bib.an_ort_ordner_setzen(&[]).unwrap();
     assert_eq!(u.bib.an_ort_ordner().unwrap(), Some(vec![]), "bewusst keine Ordner");
 }
+
+#[test]
+fn speicherplatz_zaehlt_handy_fotos_extra() {
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    let b = foto(&u.kamera, "IMG_2.jpg", 20);
+    durchsehen(&u);
+    let id_b = alle(&u).into_iter().find(|&id| datei_von(&u, id) == b.to_string_lossy()).unwrap();
+    u.bib.in_papierkorb(&[id_b]).unwrap();
+
+    let s = u.bib.speicherplatz().unwrap();
+    // Handy-Fotos liegen nicht in der Fotothek – sie zählen nicht zu ihrem Platz …
+    assert_eq!(s.fotos.anzahl, 0);
+    assert_eq!(s.papierkorb.anzahl, 0);
+    // … werden aber extra genannt (Papierkorb blendet nur aus und zählt nicht)
+    assert_eq!(s.handy_fotos.anzahl, 1);
+    assert_eq!(s.handy_fotos.bytes, fs::metadata(&a).unwrap().len());
+    assert_eq!(s.nach_jahr.len(), 1);
+    assert_eq!(s.nach_jahr[0].name, "2025");
+    assert_eq!(s.nach_herkunft.len(), 1);
+    assert_eq!(s.nach_herkunft[0].name, "Camera");
+}

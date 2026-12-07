@@ -108,7 +108,7 @@
     margin: 0 0 12px;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(340px * var(--schrift-faktor)), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(calc(340px * var(--schrift-faktor)), 100%), 1fr));
     gap: 16px;
   }
   .reise {

@@ -291,7 +291,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(150px * var(--schrift-faktor)), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(calc(150px * var(--schrift-faktor)), 100%), 1fr));
     gap: 12px;
   }
   .monat {
