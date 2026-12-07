@@ -233,7 +233,15 @@ Ein Prüfskript ([scripts/datenschutz-pruefung.mjs](../scripts/datenschutz-pruef
 | `kartenpakete.rs` | PMTiles lesen (selbst gebaute Mini-Dateien) |
 | `speicher.rs` | Summen stimmen, Jahre und Herkunft, geteilter Platz, Datenbank-Bereiche |
 
-Dazu kommen `npm run check` (Svelte- und TypeScript-Prüfung), `cargo clippy` und die Datenschutz-Prüfung. Eine automatische Prüfung auf GitHub (CI) gibt es noch nicht; die Prüfungen laufen lokal vor jedem Commit.
+Dazu kommen `npm run check` (Svelte- und TypeScript-Prüfung), `cargo clippy` und die Datenschutz-Prüfung. Die Prüfungen laufen lokal vor jedem Commit und auf GitHub nach jedem Push ([.github/workflows/pruefung.yml](../.github/workflows/pruefung.yml), Windows-Rechner):
+
+```mermaid
+flowchart LR
+    P["Push / Pull-Anfrage"] --> A["svelte-check"] --> B["Oberfläche bauen"] --> C["Datenschutz-Prüfung"] --> D["cargo clippy<br/>-D warnings"] --> E["cargo test"]
+    E -->|"nur main"| F["Installationsprogramm bauen<br/>(zum Herunterladen angehängt)"]
+```
+
+Die Zeitzone des Prüfrechners wird auf Deutschland gestellt, weil Kalender und „Heute vor X Jahren“ mit Kalendertagen rechnen.
 
 ---
 

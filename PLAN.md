@@ -235,6 +235,8 @@ Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren
 - [x] Schwarze Querstreifen auch in der Diashow behoben (gemeinsam mit der Großansicht in `bildlage.ts`).
 - [x] README neu: einfache Erklärungen mit Grafiken, ehrlicher Abschnitt zur Arbeit mit KI (inkl. Fehlern der KI);
       Technik-Details nach `docs/TECHNIK.md`.
+- [x] Prüfung auf GitHub nach jedem Push (`.github/workflows/pruefung.yml`, Windows): svelte-check, Bau,
+      Datenschutz-Prüfung, Clippy ohne Warnungen, alle Tests; auf `main` Installationsprogramm als Download.
 
 ## Später (nur vorbereitet)
 Ähnliche Fotos.

@@ -1,5 +1,7 @@
 # Fotothek
 
+[![Prüfung](https://github.com/ab36usol/Fotothek/actions/workflows/pruefung.yml/badge.svg)](https://github.com/ab36usol/Fotothek/actions/workflows/pruefung.yml)
+
 **Fotos einfach in Alben verwalten – ein Windows-Programm für Menschen mit wenig Computererfahrung, komplett ohne Internet.**
 
 ![Übersicht „Alle Fotos“](docs/bilder/01-uebersicht.png)
@@ -179,7 +181,15 @@ Entwickelt habe ich mit **Claude Code** und dem Modell **Claude Opus 5.5**. Die 
   - 169 Tests im Rust-Kern, mit selbst erzeugten Testbildern und -videos.
   - Typprüfung der Oberfläche (`svelte-check`) und `cargo clippy` ohne Warnungen.
   - Die Datenschutz-Prüfung.
-  - Alles läuft lokal vor jedem Commit; eine CI auf GitHub gibt es noch nicht.
+  - Alles läuft lokal vor jedem Commit und noch einmal auf GitHub nach jedem Push (siehe unten).
+- **Prüfung auf GitHub nach jedem Push** ([pruefung.yml](.github/workflows/pruefung.yml)): Auf einem frischen Windows-Rechner bei GitHub laufen nacheinander:
+  1. Typprüfung und Bau der Oberfläche,
+  2. die Datenschutz-Prüfung,
+  3. Clippy (Warnungen gelten als Fehler),
+  4. alle Tests,
+  5. auf `main` zum Schluss der Bau des Installationsprogramms, das dort zum Herunterladen bereitliegt.
+
+  Schlägt ein Schritt fehl, wird das Abzeichen oben rot.
 - **Bildschirm-Prüfung:** Neue Ansichten hat die KI mit Testdaten in einem unsichtbaren Browser geöffnet, Bildschirmfotos gemacht und diese begutachtet. So sind einige Darstellungsfehler aufgefallen, bevor ich sie gesehen habe.
 - **Aufräumen vor der Veröffentlichung:** Vor dem Hochladen wurde der Code gezielt nach Doppelungen durchsucht und vereinfacht (siehe unten).
 
@@ -229,7 +239,6 @@ Tests: `cd src-tauri; cargo test` · Installationsprogramm: `npm run tauri build
 - Nur für Windows 10/11. HEIC-Fotos und HEVC-Videos brauchen die kostenlosen Erweiterungen aus dem Microsoft Store.
 - Getestet auf wenigen Rechnern; das Abspielen aller Videoformate in WebView2 ist noch nicht überall erprobt.
 - Das Installationsprogramm ist nicht digital signiert. Windows SmartScreen warnt deshalb beim ersten Start.
-- Noch keine automatische Prüfung (CI) auf GitHub.
 - Der Code ist durchgehend deutsch benannt (`fotos_hinzufuegen`, `Papierkorb`), passend zur Oberfläche und Zielgruppe.
 
 **Vielleicht später:** ähnliche Fotos finden.

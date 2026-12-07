@@ -1,0 +1,107 @@
+# Prüfung nach jedem Push und bei jeder Pull-Anfrage – auf Windows, wie das Programm selbst.
+#  1. Oberfläche: Svelte-/TypeScript-Prüfung, Bau
+#  2. Datenschutz-Prüfung (keine Netzwerk-Bibliotheken, keine Internet-Adressen, strenge CSP …)
+#  3. Rust: Clippy ohne Warnungen, alle Tests
+#  4. Installationsprogramm bauen und zum Herunterladen anhängen (nur auf main)
+name: Prüfung
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefung-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  pruefen:
+    name: Prüfen und testen
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # Die Tests rechnen mit Kalendertagen – dieselbe Zeitzone wie auf dem Entwicklungsrechner
+      - name: Zeitzone Deutschland
+        run: tzutil /s "W. Europe Standard Time"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Rust (stable) mit Clippy
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Pakete installieren
+        run: npm ci
+
+      - name: Oberfläche prüfen (Svelte, TypeScript)
+        run: npm run check
+
+      - name: Oberfläche bauen
+        run: npm run build
+
+      - name: Datenschutz-Prüfung
+        run: npm run pruefen:datenschutz
+
+      - name: Clippy (keine Warnungen erlaubt)
+        working-directory: src-tauri
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test --locked
+
+  installationsprogramm:
+    name: Installationsprogramm bauen
+    needs: pruefen
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Rust (stable)
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Pakete installieren
+        run: npm ci
+
+      # Führt vorher selbst Bau und Datenschutz-Prüfung aus (beforeBuildCommand)
+      - name: Installationsprogramm bauen
+        run: npm run tauri build
+
+      - name: Installationsprogramm anhängen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fotothek-Installationsprogramm
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14

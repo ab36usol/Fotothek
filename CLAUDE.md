@@ -20,7 +20,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Strikte Content-Security-Policy in `tauri.conf.json`: nur `'self'`, `asset:`/`http://asset.localhost` und `ipc:`; kein `connect-src` nach außen.
 - Rust: **kein HTTP-Client**. Verbotene Crates im Abhängigkeitsbaum: `reqwest`, `ureq`, `hyper` (Client), `isahc`, `curl`, `surf`, `attohttpc`, `tauri-plugin-http`, `tauri-plugin-updater`, `sentry*` u. ä.
 - Frontend: keine externen URLs (`http://`, `https://`, `//cdn…`) im Quellcode außer in Kommentaren mit Ausnahme-Markierung.
-- Das Prüfskript `scripts/datenschutz-pruefung.mjs` muss vor jedem Commit/Release grün sein (`npm run pruefen:datenschutz`).
+- Das Prüfskript `scripts/datenschutz-pruefung.mjs` muss vor jedem Commit/Release grün sein (`npm run pruefen:datenschutz`). GitHub prüft nach jedem Push zusätzlich alles (`.github/workflows/pruefung.yml`: svelte-check, Bau, Datenschutz, `clippy -D warnings`, Tests, Installationsprogramm).
 - Neue Abhängigkeiten nur, wenn nötig; vorher prüfen, dass sie nichts Netzwerkfähiges mitbringen.
 
 ## 3. Speicherprinzip
