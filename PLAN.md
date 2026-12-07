@@ -230,6 +230,12 @@ Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren
       durch Verknüpfungen, Ring-Diagramm „Wofür“, Ring-Diagramm „Fotos nach Ordnern“ (Jahr/Herkunft, „Alle zeigen“),
       Balken für die Fotothek-Daten je Bereich; Tests.
 
+## Nachtrag – Veröffentlichung auf GitHub (Wunsch des Nutzers, 7.12.2026) ✅
+- [x] Code aufgeräumt: Doppelungen zusammengefasst (JPEG-Speichern, Baum-Suche, Fortschrittsbalken, Auswahlknöpfe), Clippy ohne Warnungen.
+- [x] Schwarze Querstreifen auch in der Diashow behoben (gemeinsam mit der Großansicht in `bildlage.ts`).
+- [x] README neu: einfache Erklärungen mit Grafiken, ehrlicher Abschnitt zur Arbeit mit KI (inkl. Fehlern der KI);
+      Technik-Details nach `docs/TECHNIK.md`.
+
 ## Später (nur vorbereitet)
 Ähnliche Fotos.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

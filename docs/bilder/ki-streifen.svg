@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 330" width="780" height="330" font-family="Segoe UI, Arial, sans-serif">
+  <title>Schwarze Querstreifen: gestrecktes Bild aus Kacheln mit Lücken (vorher) und Bild in Zielgröße (nachher)</title>
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b9bd5"/>
+      <stop offset="1" stop-color="#cfe3f5"/>
+    </linearGradient>
+    <g id="foto">
+      <rect width="300" height="180" fill="url(#himmel)"/>
+      <circle cx="232" cy="46" r="20" fill="#fbe7a1"/>
+      <polygon points="0,130 70,58 120,104 170,40 250,118 300,92 300,180 0,180" fill="#6b7a8f"/>
+      <polygon points="152,58 170,40 188,58 178,62 170,56 162,62" fill="#ffffff"/>
+      <rect y="140" width="300" height="40" fill="#5c9e4a"/>
+    </g>
+    <clipPath id="k1"><rect x="0" y="0" width="300" height="45"/></clipPath>
+    <clipPath id="k2"><rect x="0" y="45" width="300" height="45"/></clipPath>
+    <clipPath id="k3"><rect x="0" y="90" width="300" height="45"/></clipPath>
+    <clipPath id="k4"><rect x="0" y="135" width="300" height="45"/></clipPath>
+  </defs>
+
+  <rect width="780" height="330" fill="#ffffff"/>
+
+  <!-- Vorher -->
+  <text x="40" y="34" font-size="18" font-weight="700" fill="#1f2328">Vorher: Bild gestreckt</text>
+  <text x="40" y="56" font-size="14" fill="#57606a">Der Browser zeichnet in Kacheln –</text>
+  <text x="40" y="74" font-size="14" fill="#57606a">gestreckt passen sie nicht mehr genau.</text>
+  <rect x="40" y="92" width="300" height="186" fill="#000000"/>
+  <g transform="translate(40 92)">
+    <use href="#foto" clip-path="url(#k1)"/>
+    <g transform="translate(0 2)"><use href="#foto" clip-path="url(#k2)"/></g>
+    <g transform="translate(0 4)"><use href="#foto" clip-path="url(#k3)"/></g>
+    <g transform="translate(0 6)"><use href="#foto" clip-path="url(#k4)"/></g>
+  </g>
+  <g font-size="13" fill="#b42318">
+    <text x="348" y="142">← Lücke</text>
+    <text x="348" y="189">← Lücke</text>
+    <text x="348" y="236">← Lücke</text>
+  </g>
+
+  <!-- Nachher -->
+  <text x="440" y="34" font-size="18" font-weight="700" fill="#1f2328">Nachher: in Zielgröße gezeichnet</text>
+  <text x="440" y="56" font-size="14" fill="#57606a">Größe auf ganze Bildpunkte gerundet –</text>
+  <text x="440" y="74" font-size="14" fill="#57606a">keine Lücken.</text>
+  <g transform="translate(440 92)">
+    <use href="#foto"/>
+  </g>
+  <text x="40" y="310" font-size="13" fill="#57606a">Die Lücken sind hier stark vergrößert; echt waren sie haarfein.</text>
+</svg>

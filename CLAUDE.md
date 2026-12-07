@@ -46,7 +46,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Installationsprogramm: NSIS-.exe, `installMode: currentUser` (ohne Adminrechte), Startmenü + Desktop-Verknüpfung; Deinstallation lässt den Fotos-Ordner unangetastet.
 - Großes Raster virtualisiert (flüssig bei 20.000+ Fotos).
 - Kernlogik (Hinzufügen, Duplikate, Alben, Papierkorb) hat automatische Tests mit selbst erzeugten Testbildern (`cargo test`).
-- Für später vorbereitet, aber noch NICHT bauen: „Heute vor X Jahren“, ähnliche Fotos.
+- Für später vorbereitet, aber noch NICHT bauen: ähnliche Fotos.
 
 ## 5. Arbeitsweise
 - Arbeit in Etappen laut `PLAN.md`. Nach jedem abgeschlossenen Schritt committen.
@@ -66,6 +66,8 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Kartenpakete (Detailkarten, nicht im Git): `node scripts/kartenpaket.mjs Deutschland --quelle <Protomaps-.pmtiles-Adresse> --ziel <Ordner>`, prüfen mit `--pruefen <Paket> --quelle <dieselbe Adresse>`. Die Pakete des Nutzers liegen in `D:\Bilder\Fotothek\Fotothek Karten\`. Nur das Werkzeug lädt etwas herunter, nie die Fotothek. Anleitung, Prüfsummen und Release-Vorlage: `docs/KARTENPAKETE.md`.
 - Bilder für die Oberfläche nur über das Protokoll `foto` (`v-<id>` Vorschau, `o-<id>` großes Bild – bearbeitet, falls bearbeitet –, `u-<id>` unbearbeitet fürs Bearbeiten), nie über Dateipfade. Nach dem Bearbeiten `bildGeaendert(id)` aufrufen (hängt `?s=…` an, die Antworten sind „immutable“).
 - Bearbeiten ohne Originalverlust (`bearbeitung.rs`, `src/lib/bearbeitung.ts`): Farbmatrix in Rust und TypeScript immer gleich halten.
+- Gemeinsame Bausteine nutzen statt Code zu kopieren: `Knopf`, `Wahlen` (große Auswahlknöpfe), `Balken` (Fortschritt), `Kuchen` (Ring-Diagramm), `src/lib/bildlage.ts` (Fotos in Zielgröße zeichnen – nie per CSS strecken, sonst Querstreifen), `vorschau::jpeg_speichern` (absturzsicheres JPEG-Speichern).
+- README ist die Übersicht für Besucher (einfach, ehrlich, mit Abschnitt zur Arbeit mit KI); Technik-Details stehen in `docs/TECHNIK.md`.
 
 ## Befehle
 - Entwicklung starten: `npm run tauri dev`
