@@ -44,28 +44,7 @@
 
   const t = $derived(falten(suche.trim()));
   /** Beim Suchen: flache Liste der Treffer (mit Weg), sonst der aufgeklappte Baum */
-  const zeilen = $derived.by(() => {
-    if (t === "") return baum.liste(offen).map((z) => ({ ...z, weg: null as string | null }));
-    return baum
-      .liste(null)
-      .filter((z) => falten(z.k.name).includes(t))
-      .sort((a, b) => Number(!falten(b.k.name).startsWith(t)) - Number(!falten(a.k.name).startsWith(t)))
-      .map((z) => {
-        const p = baum.pfad(z.k.id);
-        return {
-          ...z,
-          tiefe: 0,
-          hatKinder: false,
-          weg:
-            p.length > 1
-              ? p
-                  .slice(0, -1)
-                  .map((k) => k.name)
-                  .join(" › ")
-              : null,
-        };
-      });
-  });
+  const zeilen = $derived(baum.anzeigen(offen, t, falten));
 
   function wert(id: number): Wert {
     if (mit?.includes(id)) return "mit";

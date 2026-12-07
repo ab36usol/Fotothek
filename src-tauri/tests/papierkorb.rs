@@ -27,7 +27,7 @@ fn umgebung() -> Umgebung {
 
 fn foto(u: &Umgebung, name: &str, saat: u8) -> (i64, PathBuf) {
     let p = schreiben(&u.quelle, name, &jpeg_mit_exif(24, 16, saat, 1, "2024:07:01 10:00:00"));
-    let (_, ids) = hinzufuegen_mit_nummern(&u.bib, &[p.clone()], |_, _, _| {}, || {});
+    let (_, ids) = hinzufuegen_mit_nummern(&u.bib, std::slice::from_ref(&p), |_, _, _| {}, || {});
     (ids[0], p)
 }
 
@@ -115,7 +115,7 @@ fn erneut_hinzufuegen_holt_aus_dem_papierkorb() {
     let u = umgebung();
     let (a, original) = foto(&u, "a.jpg", 10);
     u.bib.in_papierkorb(&[a]).unwrap();
-    let (z, ids) = hinzufuegen_mit_nummern(&u.bib, &[original.clone()], |_, _, _| {}, || {});
+    let (z, ids) = hinzufuegen_mit_nummern(&u.bib, std::slice::from_ref(&original), |_, _, _| {}, || {});
     assert_eq!((z.schon_vorhanden, z.aus_papierkorb, ids[0]), (1, 1, a));
     assert_eq!(alle(&u), vec![a]);
 

@@ -2,6 +2,7 @@
   // Sichtbarer Fortschritt beim Sichern, beim Hinzufügen und beim Vorbereiten der Vorschaubilder.
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
+  import Balken from "./Balken.svelte";
 
   const eintrag = $derived.by(() => {
     const s = zustand.sicherung;
@@ -25,9 +26,7 @@
 {#if eintrag}
   <div class="fortschritt" role="status" aria-live="polite">
     <span class="text">{eintrag.text}</span>
-    <div class="balken" class:unbestimmt={eintrag.anteil === null}>
-      <div class="fuellung" style:width={eintrag.anteil === null ? "30%" : `${Math.round(eintrag.anteil * 100)}%`}></div>
-    </div>
+    <Balken anteil={eintrag.anteil} />
   </div>
 {/if}
 
@@ -43,31 +42,5 @@
   .text {
     font-weight: 700;
     white-space: nowrap;
-  }
-  .balken {
-    flex: 1;
-    height: 14px;
-    border-radius: 7px;
-    background: var(--hg);
-    border: 2px solid var(--linie);
-    overflow: hidden;
-    position: relative;
-  }
-  .fuellung {
-    height: 100%;
-    background: var(--akzent);
-    transition: width 0.3s;
-  }
-  .unbestimmt .fuellung {
-    position: absolute;
-    animation: hin-und-her 1.4s ease-in-out infinite alternate;
-  }
-  @keyframes hin-und-her {
-    from {
-      left: 0;
-    }
-    to {
-      left: 70%;
-    }
   }
 </style>

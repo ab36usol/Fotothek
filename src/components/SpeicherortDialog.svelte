@@ -11,6 +11,7 @@
   import { api } from "../lib/api";
   import { zustand, type Speicherort } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
+  import Balken from "./Balken.svelte";
 
   let { schritt }: { schritt: Speicherort } = $props();
 
@@ -52,9 +53,7 @@
     <p role="status" aria-live="polite">
       <strong>{schritt.gesamt === 0 ? T.speicherort.vorbereiten : T.speicherort.laeuft(schritt.erledigt, schritt.gesamt)}</strong>
     </p>
-    <div class="balken" class:unbestimmt={schritt.gesamt === 0}>
-      <div class="fuellung" style:width={schritt.gesamt === 0 ? "30%" : `${Math.round((schritt.erledigt / schritt.gesamt) * 100)}%`}></div>
-    </div>
+    <div class="balken-platz"><Balken anteil={schritt.gesamt === 0 ? null : schritt.erledigt / schritt.gesamt} hoehe={18} /></div>
     <p class="leise">{T.speicherort.nichtAusschalten}</p>
   {:else}
     <p><strong>{schritt.geoeffnet ? T.speicherort.fertigOeffnen : T.speicherort.fertigUmzug}</strong></p>
@@ -96,30 +95,8 @@
   .pfad :global(svg) {
     flex: none;
   }
-  .balken {
-    height: 18px;
+  .balken-platz {
+    display: flex;
     margin-bottom: 16px;
-    border-radius: 9px;
-    background: var(--hg);
-    border: 2px solid var(--linie);
-    overflow: hidden;
-    position: relative;
-  }
-  .fuellung {
-    height: 100%;
-    background: var(--akzent);
-    transition: width 0.3s;
-  }
-  .unbestimmt .fuellung {
-    position: absolute;
-    animation: hin-und-her 1.4s ease-in-out infinite alternate;
-  }
-  @keyframes hin-und-her {
-    from {
-      left: 0;
-    }
-    to {
-      left: 70%;
-    }
   }
 </style>

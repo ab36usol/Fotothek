@@ -228,8 +228,8 @@ fn hinzufuegen_liefert_auch_schon_vorhandene_fotos_fuer_das_album() {
     let u = umgebung();
     let p1 = schreiben(&u.quelle, "a.jpg", &jpeg_mit_exif(24, 16, 3, 1, "2017:01:01 10:00:00"));
     let p2 = schreiben(&u.quelle, "b.jpg", &jpeg_mit_exif(24, 16, 4, 1, "2017:01:02 10:00:00"));
-    let (_, erst) = hinzufuegen_mit_nummern(&u.bib, &[p1.clone()], |_, _, _| {}, || {});
-    let (z, alle) = hinzufuegen_mit_nummern(&u.bib, &[u.quelle.clone()], |_, _, _| {}, || {});
+    let (_, erst) = hinzufuegen_mit_nummern(&u.bib, std::slice::from_ref(&p1), |_, _, _| {}, || {});
+    let (z, alle) = hinzufuegen_mit_nummern(&u.bib, std::slice::from_ref(&u.quelle), |_, _, _| {}, || {});
     assert_eq!((z.hinzugefuegt, z.schon_vorhanden), (1, 1));
     assert_eq!(alle.len(), 2);
     assert!(alle.contains(&erst[0]), "das schon vorhandene Foto ist dabei");

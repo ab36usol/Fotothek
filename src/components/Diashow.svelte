@@ -20,6 +20,7 @@
   import { datumLang } from "../lib/datum";
   import { ortName } from "../lib/kamera";
   import { T } from "../lib/texte";
+  import { auslegen, einpassen, type Lage } from "../lib/bildlage";
 
   interface Props {
     /** Fotos in Reihenfolge der Ansicht */
@@ -43,7 +44,15 @@
   let stelle = $state(0);
 
   /** Zwei Ebenen zum Überblenden: die sichtbare und die darunter */
-  let ebenen = $state<{ adresse: string; id: number; nr: number }[]>([]);
+  let ebenen = $state<{ adresse: string; id: number; nr: number; nw: number; nh: number }[]>([]);
+  /** Größe der Fläche – das Foto wird genau in seiner Zielgröße gezeichnet (keine Querstreifen, siehe bildlage.ts) */
+  let bw = $state(0);
+  let bh = $state(0);
+
+  function lage(nw: number, nh: number): Lage | null {
+    const fit = einpassen(nw, nh, bw, bh);
+    return fit === null ? null : auslegen(nw * fit, nh * fit, bw, bh);
+  }
   let ebenenNr = 0;
   let fehler = $state(false);
   let ort = $state<string | null>(null);
@@ -111,7 +120,7 @@
     if (nr !== ladeNr) return;
     fehler = false;
     stelle = neueStelle;
-    ebenen = [...ebenen.slice(-1), { adresse, id: foto.id, nr: ++ebenenNr }];
+    ebenen = [...ebenen.slice(-1), { adresse, id: foto.id, nr: ++ebenenNr, nw: 0, nh: 0 }];
     ortLaden(foto.id);
     vorladen(neueStelle + 1);
     planen();
@@ -294,6 +303,8 @@
   class="diashow"
   class:ohne-zeiger={!steuerung}
   bind:this={wurzel}
+  bind:clientWidth={bw}
+  bind:clientHeight={bh}
   tabindex="-1"
   role="dialog"
   aria-modal="true"
@@ -304,7 +315,24 @@
   onpointerup={zeigerHoch}
 >
   {#each ebenen as e, i (e.nr)}
-    <img class="bild" class:oben={i === ebenen.length - 1} src={e.adresse} alt={aktuell ? datumLang(aktuell.zeit) : ""} draggable="false" />
+    {@const l = lage(e.nw, e.nh)}
+    <img
+      class="bild"
+      class:oben={i === ebenen.length - 1}
+      class:genau={l !== null}
+      style:width={l ? `${l.w}px` : null}
+      style:height={l ? `${l.h}px` : null}
+      style:left={l ? `${l.x}px` : null}
+      style:top={l ? `${l.y}px` : null}
+      src={e.adresse}
+      alt={aktuell ? datumLang(aktuell.zeit) : ""}
+      draggable="false"
+      onload={(ev) => {
+        const img = ev.currentTarget as HTMLImageElement;
+        e.nw = img.naturalWidth;
+        e.nh = img.naturalHeight;
+      }}
+    />
   {/each}
   {#if fehler}
     <p class="fehler">{T.grossansicht.nichtAnzeigbar}</p>
@@ -392,6 +420,10 @@
     image-orientation: from-image;
     opacity: 0;
     transition: opacity 1s ease;
+  }
+  .bild.genau {
+    inset: auto;
+    object-fit: fill;
   }
   .bild.oben {
     opacity: 1;

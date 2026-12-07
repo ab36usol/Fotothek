@@ -334,7 +334,7 @@ fn fortschritt_wird_gemeldet() {
     }
     let mut meldungen = Vec::new();
     let mut neu = 0;
-    hinzufuegen(&u.bib, &[u.quelle.clone()], |p, e, g| meldungen.push((p, e, g)), || neu += 1);
+    hinzufuegen(&u.bib, std::slice::from_ref(&u.quelle), |p, e, g| meldungen.push((p, e, g)), || neu += 1);
     assert_eq!(neu, 5);
     assert_eq!(meldungen.last().map(|m| (m.1, m.2)), Some((5, 5)));
 }

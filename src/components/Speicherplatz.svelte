@@ -7,11 +7,10 @@
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import Trash from "@lucide/svelte/icons/trash";
   import Hourglass from "@lucide/svelte/icons/hourglass";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
-  import Circle from "@lucide/svelte/icons/circle";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import ChevronUp from "@lucide/svelte/icons/chevron-up";
   import Knopf from "./Knopf.svelte";
+  import Wahlen from "./Wahlen.svelte";
   import Kuchen, { type Stueck } from "./Kuchen.svelte";
   import { api, type Speicherplatz, type SpeicherTeil } from "../lib/api";
   import { dateigroesse } from "../lib/kamera";
@@ -21,6 +20,7 @@
   const S = T.speicher;
   /** So viele Ordner bzw. Jahre bekommen eine eigene Farbe, der Rest wird grau zusammengefasst */
   const EINZELN = 6;
+  const GRUPPEN = ["jahr", "herkunft"] as const;
 
   let daten = $state<Speicherplatz | null>(null);
   let laedt = $state(false);
@@ -162,14 +162,12 @@
 
       <section>
         <h2>{S.ordnerTitel}</h2>
-        <div class="wahlen" role="radiogroup" aria-label={S.ordnerWahl}>
-          {#each [["jahr", S.nachJahr], ["herkunft", S.nachHerkunft]] as [g, text] (g)}
-            {@const an = gruppe === g}
-            <button type="button" class="wahl" class:an role="radio" aria-checked={an} onclick={() => gruppeSetzen(g as "jahr" | "herkunft")}>
-              {#if an}<CircleCheck size={26} aria-hidden={true} />{:else}<Circle size={26} aria-hidden={true} />{/if}
-              <span>{text}</span>
-            </button>
-          {/each}
+        <div class="wahl-platz">
+          <Wahlen beschriftung={S.ordnerWahl} werte={GRUPPEN} gewaehlt={gruppe} waehlen={gruppeSetzen} breite={200}>
+            {#snippet inhalt(g)}
+              <span class="fett">{g === "jahr" ? S.nachJahr : S.nachHerkunft}</span>
+            {/snippet}
+          </Wahlen>
         </div>
         <p class="leise">{gruppe === "jahr" ? S.nachJahrInfo : S.nachHerkunftInfo}</p>
         {#if gruppen.length === 0}
@@ -325,28 +323,12 @@
   .aktion {
     margin-top: 16px;
   }
-  .wahlen {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+  .wahl-platz {
+    max-width: 640px;
     margin-bottom: 12px;
   }
-  .wahl {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: var(--knopf-hoehe);
-    padding: 0 18px;
-    border-radius: var(--rundung);
-    border: 2px solid var(--linie);
-    background: var(--hg);
-    color: var(--text);
+  .fett {
     font-weight: 700;
-    cursor: pointer;
-  }
-  .wahl.an {
-    border-color: var(--akzent);
-    background: var(--akzent-hell);
   }
   .alle {
     width: 100%;

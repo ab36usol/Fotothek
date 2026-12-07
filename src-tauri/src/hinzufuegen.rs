@@ -13,6 +13,7 @@
 //!   4. Verknüpfung oder Kopie in library/.unfertig/ anlegen, Inhalt erneut prüfen (Kopie: fsync)
 //!   5. Kopie mit einem Schritt (rename) an den endgültigen Ort legen
 //!   6. Datenbank-Eintrag in einer Transaktion
+//!
 //! Bricht der Vorgang irgendwo ab, bleibt höchstens eine unfertige Kopie (wird beim Start gelöscht)
 //! oder eine fertige Datei ohne Eintrag (wird beim nächsten Hinzufügen desselben Fotos wiederverwendet).
 

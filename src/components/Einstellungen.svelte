@@ -1,7 +1,5 @@
 <script lang="ts">
   // Einstellungen: Aussehen, Speicherort, Sicherung, Detailkarten, Hilfe.
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
-  import Circle from "@lucide/svelte/icons/circle";
   import Monitor from "@lucide/svelte/icons/monitor";
   import Sun from "@lucide/svelte/icons/sun";
   import Moon from "@lucide/svelte/icons/moon";
@@ -21,6 +19,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import Knopf from "./Knopf.svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
+  import Wahlen from "./Wahlen.svelte";
   import { aussehen, THEMEN } from "../lib/aussehen.svelte";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
@@ -69,20 +68,16 @@
     <section>
       <h2>{T.einstellungen.farben}</h2>
       <p class="leise">{T.einstellungen.farbenText}</p>
-      <div class="wahlen" role="radiogroup" aria-label={T.einstellungen.farben}>
-        {#each THEMEN as t (t)}
-          {@const an = aussehen.thema === t}
+      <Wahlen beschriftung={T.einstellungen.farben} werte={THEMEN} gewaehlt={aussehen.thema} waehlen={(t) => aussehen.themaSetzen(t)}>
+        {#snippet inhalt(t)}
           {@const Symbol = THEMA_SYMBOL[t]}
-          <button type="button" class="wahl" class:an role="radio" aria-checked={an} onclick={() => aussehen.themaSetzen(t)}>
-            {#if an}<CircleCheck size={28} aria-hidden={true} />{:else}<Circle size={28} aria-hidden={true} />{/if}
-            <Symbol size={26} aria-hidden={true} />
-            <span class="text">
-              <span class="name">{T.einstellungen.themen[t]}</span>
-              <span class="info">{T.einstellungen.themenInfo[t]}</span>
-            </span>
-          </button>
-        {/each}
-      </div>
+          <Symbol size={26} aria-hidden={true} />
+          <span class="text">
+            <span class="name">{T.einstellungen.themen[t]}</span>
+            <span class="info">{T.einstellungen.themenInfo[t]}</span>
+          </span>
+        {/snippet}
+      </Wahlen>
     </section>
 
     <section>
@@ -192,19 +187,18 @@
     <section>
       <h2>{T.einstellungen.hinweise}</h2>
       <p class="leise">{T.einstellungen.kartenHinweisInfo}</p>
-      <div class="wahlen" role="radiogroup" aria-label={T.einstellungen.kartenHinweis}>
-        {#each [true, false] as wert (wert)}
-          {@const an = aussehen.kartenHinweis === wert}
+      <Wahlen
+        beschriftung={T.einstellungen.kartenHinweis}
+        werte={[true, false]}
+        gewaehlt={aussehen.kartenHinweis}
+        waehlen={(w) => aussehen.kartenHinweisSetzen(w)}
+      >
+        {#snippet inhalt(wert)}
           {@const Symbol = wert ? Info : EyeOff}
-          <button type="button" class="wahl" class:an role="radio" aria-checked={an} onclick={() => aussehen.kartenHinweisSetzen(wert)}>
-            {#if an}<CircleCheck size={28} aria-hidden={true} />{:else}<Circle size={28} aria-hidden={true} />{/if}
-            <Symbol size={26} aria-hidden={true} />
-            <span class="text">
-              <span class="name">{wert ? T.einstellungen.kartenHinweisAn : T.einstellungen.kartenHinweisAus}</span>
-            </span>
-          </button>
-        {/each}
-      </div>
+          <Symbol size={26} aria-hidden={true} />
+          <span class="name">{wert ? T.einstellungen.kartenHinweisAn : T.einstellungen.kartenHinweisAus}</span>
+        {/snippet}
+      </Wahlen>
     </section>
 
     <section>
@@ -239,33 +233,6 @@
   }
   .abstand {
     margin-top: 20px;
-  }
-  .wahlen {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 10px;
-  }
-  .wahl {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 64px;
-    padding: 8px 16px;
-    border: 2px solid var(--linie);
-    border-radius: 12px;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-  }
-  .wahl:hover {
-    background: var(--hg-flaeche);
-  }
-  .wahl.an {
-    border-color: var(--akzent);
-    background: var(--akzent-hell);
-  }
-  .wahl.an :global(svg:first-child) {
-    color: var(--akzent);
   }
   .text {
     display: flex;

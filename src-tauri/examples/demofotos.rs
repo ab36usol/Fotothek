@@ -57,8 +57,8 @@ fn main() {
     for (i, (make, model, lens, f, t, iso, fl, fl35, datum, sterne, worte, titel)) in fotos.iter().enumerate() {
         let tiff = exif_bauen(
             vec![
-                (0x010F, W::A(*make)),
-                (0x0110, W::A(*model)),
+                (0x010F, W::A(make)),
+                (0x0110, W::A(model)),
                 (0x0112, W::S(1)),
                 (0x0131, W::A("Adobe Lightroom Classic 14.1")),
                 (0x013B, W::A("Erika Muster")),
@@ -69,7 +69,7 @@ fn main() {
                 (0x829D, W::R(vec![*f])),
                 (0x8822, W::S(3)),
                 (0x8827, W::S(*iso)),
-                (0x9003, W::A(*datum)),
+                (0x9003, W::A(datum)),
                 (0x9011, W::A("+01:00")),
                 (0x9204, W::SR(-1, 3)),
                 (0x9207, W::S(5)),
@@ -79,7 +79,7 @@ fn main() {
                 (0xA403, W::S(0)),
                 (0xA001, W::S(1)),
                 (0xA431, W::A("2049123")),
-                (0xA434, W::A(*lens)),
+                (0xA434, W::A(lens)),
             ],
             vec![
                 (0x0001, W::A("N")),

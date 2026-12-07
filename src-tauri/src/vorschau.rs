@@ -28,22 +28,38 @@ pub fn erzeugen(quelle: &Path, format: Format, ausrichtung: u16, ziel: &Path) ->
         bild.apply_orientation(o);
     }
     let rgb = auf_weiss(bild);
+    jpeg_speichern(&rgb, ziel, QUALITAET)
+}
 
+/// Speichert ein JPEG absturzsicher: erst in eine neue Zwischendatei (nie eine vorhandene überschreiben – sie könnte
+/// eine Verknüpfung zu einem Original sein), dann umbenennen. Hat ein anderer Vorgang das Bild gerade schon
+/// gespeichert, ist das auch in Ordnung.
+pub(crate) fn jpeg_speichern(rgb: &RgbImage, ziel: &Path, qualitaet: u8) -> Result<(), String> {
     if let Some(ordner) = ziel.parent() {
         fs::create_dir_all(ordner).map_err(|e| e.to_string())?;
     }
-    let temp = ziel.with_extension("tmp");
-    {
-        let datei = File::create(&temp).map_err(|e| e.to_string())?;
+    // Eigener Name je Vorgang (zwei Anfragen gleichzeitig stören sich nicht)
+    let temp = ziel.with_extension(format!(
+        "{}.tmp",
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
+    ));
+    let geschrieben = (|| -> Result<(), String> {
+        let datei = fs::OpenOptions::new().write(true).create_new(true).open(&temp).map_err(|e| e.to_string())?;
         let mut w = BufWriter::new(datei);
-        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut w, QUALITAET)
-            .encode_image(&rgb)
-            .map_err(|e| e.to_string())?;
-    }
-    fs::rename(&temp, ziel).map_err(|e| {
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut w, qualitaet).encode_image(rgb).map_err(|e| e.to_string())?;
+        std::io::Write::flush(&mut w).map_err(|e| e.to_string())
+    })();
+    if let Err(e) = geschrieben {
         let _ = fs::remove_file(&temp);
-        e.to_string()
-    })
+        return Err(e);
+    }
+    if fs::rename(&temp, ziel).is_err() {
+        let _ = fs::remove_file(&temp);
+        if !ziel.is_file() {
+            return Err("Bild konnte nicht gespeichert werden".into());
+        }
+    }
+    Ok(())
 }
 
 /// Liest das Bild. JPEGs und iPhone-Fotos werden gleich beim Lesen verkleinert (bis zu 8× schneller).
@@ -88,31 +104,7 @@ pub fn grossbild(bib: &Bibliothek, f: &FotoDatei) -> Result<std::path::PathBuf, 
     }
     let bild = catch_unwind(AssertUnwindSafe(|| crate::bearbeitung::voll_dekodieren(f)))
         .map_err(|_| "Absturz beim Dekodieren".to_string())??;
-    let rgb = bild.to_rgb8();
-    if let Some(ordner) = ziel.parent() {
-        fs::create_dir_all(ordner).map_err(|e| e.to_string())?;
-    }
-    // Eigener Name je Vorgang (zwei Anfragen gleichzeitig stören sich nicht)
-    let temp = ziel.with_extension(format!(
-        "{}.tmp",
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
-    ));
-    let geschrieben = (|| -> Result<(), String> {
-        let datei = fs::OpenOptions::new().write(true).create_new(true).open(&temp).map_err(|e| e.to_string())?;
-        let mut w = BufWriter::new(datei);
-        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut w, 92).encode_image(&rgb).map_err(|e| e.to_string())?;
-        std::io::Write::flush(&mut w).map_err(|e| e.to_string())
-    })();
-    if let Err(e) = geschrieben {
-        let _ = fs::remove_file(&temp);
-        return Err(e);
-    }
-    if fs::rename(&temp, &ziel).is_err() {
-        let _ = fs::remove_file(&temp);
-        if !ziel.is_file() {
-            return Err("Großbild konnte nicht gespeichert werden".into());
-        }
-    }
+    jpeg_speichern(&bild.to_rgb8(), &ziel, 92)?;
     Ok(ziel)
 }
 

@@ -41,6 +41,7 @@
   import { api, originalAdresse, vorschauAdresse, type FotoDetails, type FotoKurz } from "../lib/api";
   import { datumLang, dauerText } from "../lib/datum";
   import { T } from "../lib/texte";
+  import { auslegen, einpassen } from "../lib/bildlage";
 
   interface Props {
     fotos: FotoKurz[];
@@ -162,20 +163,15 @@
 
   /** Größe des Fotos auf dem Bildschirm bei einer Vergrößerung (null, solange unbekannt) */
   function masse(z: number) {
-    if (!nw || !nh || !bw || !bh) return null;
-    const rand = vollbild ? 0 : 32;
-    const fit = Math.min(Math.max(bw - rand, 1) / nw, bh / nh);
-    return { w: nw * fit * z, h: nh * fit * z };
+    const fit = einpassen(nw, nh, bw, bh, vollbild ? 0 : 32);
+    return fit === null ? null : { w: nw * fit * z, h: nh * fit * z };
   }
 
-  /* Das Foto wird direkt in der gewünschten Größe gezeichnet (statt ein fertiges Bild per „scale“ zu strecken).
-     Gestreckte Bilder zeigen bei manchen Stufen feine Querstreifen zwischen den inneren Zeichen-Kacheln. */
+  /* Das Foto wird direkt in der gewünschten Größe gezeichnet, nicht gestreckt (sonst feine Querstreifen, siehe bildlage.ts) */
   const lage = $derived.by(() => {
     const m = masse(zoom);
     if (!m || !geladen) return null;
-    const w = Math.round(m.w);
-    const h = Math.round(m.h);
-    return { w, h, x: Math.round((bw - w) / 2 + vx), y: Math.round((bh - h) / 2 + vy) };
+    return auslegen(m.w, m.h, bw, bh, vx, vy);
   });
 
   /** Nicht weiter schieben, als das vergrößerte Foto reicht */

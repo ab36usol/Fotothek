@@ -13,6 +13,11 @@ export interface Zeile<K> {
   hatKinder: boolean;
 }
 
+/** Zeile mit dem Weg darüber („Tiere › Vögel“), nur bei Suchtreffern */
+export interface AnzeigeZeile<K> extends Zeile<K> {
+  weg: string | null;
+}
+
 export class Baum<K extends Knoten> {
   private kinderKarte = new Map<number | null, K[]>();
   private nach = new Map<number, K>();
@@ -87,5 +92,21 @@ export class Baum<K extends Knoten> {
     };
     zweig(this.kinder(null), 0);
     return aus;
+  }
+
+  /**
+   * Zum Anzeigen: ohne Suchtext der aufgeklappte Baum; mit Suchtext (schon mit `falten` vereinfacht) eine flache
+   * Liste der Treffer mit ihrem Weg – Treffer, die mit dem Suchtext anfangen, zuerst.
+   */
+  anzeigen(offen: Set<number>, t: string, falten: (s: string) => string): AnzeigeZeile<K>[] {
+    if (t === "") return this.liste(offen).map((z) => ({ ...z, weg: null }));
+    const vorne = (k: K) => falten(k.name).startsWith(t);
+    return this.liste(null)
+      .filter((z) => falten(z.k.name).includes(t))
+      .sort((a, b) => Number(vorne(b.k)) - Number(vorne(a.k)))
+      .map((z) => {
+        const oben = this.pfad(z.k.id).slice(0, -1);
+        return { ...z, tiefe: 0, hatKinder: false, weg: oben.length > 0 ? oben.map((k) => k.name).join(" › ") : null };
+      });
   }
 }

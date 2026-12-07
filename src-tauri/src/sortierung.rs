@@ -178,10 +178,6 @@ fn zahl(a: &f64, b: &f64) -> Ordering {
     a.partial_cmp(b).unwrap_or(Ordering::Equal)
 }
 
-fn text(a: &String, b: &String) -> Ordering {
-    natuerlich(a, b)
-}
-
 /// Sortiert die Fotos. `umgekehrt` dreht die Richtung (bei der eigenen Reihenfolge ohne Wirkung).
 pub fn sortieren(fotos: &mut [SortierFoto], nach: Sortierung, umgekehrt: bool) {
     let r = umgekehrt;
@@ -214,8 +210,8 @@ pub fn sortieren(fotos: &mut [SortierFoto], nach: Sortierung, umgekehrt: bool) {
             }
             // Beste zuerst; „abgelehnt“ (−1) ganz hinten vor „ohne Bewertung“
             Sortierung::Bewertung => mit_luecken(&a.bewertung, &b.bewertung, r, |x, y| y.cmp(x)),
-            Sortierung::Kamera => mit_luecken(&a.kamera, &b.kamera, r, text),
-            Sortierung::Objektiv => mit_luecken(&a.objektiv, &b.objektiv, r, text),
+            Sortierung::Kamera => mit_luecken(&a.kamera, &b.kamera, r, |x, y| natuerlich(x, y)),
+            Sortierung::Objektiv => mit_luecken(&a.objektiv, &b.objektiv, r, |x, y| natuerlich(x, y)),
             Sortierung::Brennweite => mit_luecken(&a.brennweite, &b.brennweite, r, zahl),
             Sortierung::Blende => mit_luecken(&a.blende, &b.blende, r, zahl),
             Sortierung::Belichtungszeit => mit_luecken(&a.belichtungszeit, &b.belichtungszeit, r, zahl),

@@ -21,29 +21,8 @@
   const mitKindern = $derived(zustand.schlagwoerter.filter((s) => baum.kinder(s.id).length > 0).map((s) => s.id));
   const allesOffen = $derived(mitKindern.length > 0 && mitKindern.every((id) => zustand.schlagwoerterOffen.has(id)));
 
-  const zeilen = $derived.by(() => {
-    if (t === "") return baum.liste(zustand.schlagwoerterOffen).map((z) => ({ ...z, weg: null as string | null }));
-    // Suchen: flache Liste der Treffer mit ihrem Weg („Tiere › Vögel ›“); Treffer am Anfang zuerst
-    return baum
-      .liste(null)
-      .filter((z) => falten(z.k.name).includes(t))
-      .sort((a, b) => Number(!falten(b.k.name).startsWith(t)) - Number(!falten(a.k.name).startsWith(t)))
-      .map((z) => {
-        const p = baum.pfad(z.k.id);
-        return {
-          ...z,
-          tiefe: 0,
-          hatKinder: false,
-          weg:
-            p.length > 1
-              ? p
-                  .slice(0, -1)
-                  .map((k) => k.name)
-                  .join(" › ")
-              : null,
-        };
-      });
-  });
+  /** Suchen: flache Liste der Treffer mit ihrem Weg („Tiere › Vögel“), sonst der aufgeklappte Baum */
+  const zeilen = $derived(baum.anzeigen(zustand.schlagwoerterOffen, t, falten));
 
   function alleUmschalten() {
     zustand.schlagwoerterOffen = allesOffen ? new Set() : new Set(mitKindern);

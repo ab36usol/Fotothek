@@ -13,9 +13,8 @@ use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
-use std::io::BufWriter;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::bibliothek::{Bibliothek, FotoDatei, VORSCHAU_ORDNER};
 use crate::bildinfo::Format;
@@ -289,34 +288,6 @@ pub fn voll_dekodieren(f: &FotoDatei) -> Result<DynamicImage, String> {
     Ok(bild)
 }
 
-fn jpeg_schreiben(rgb: &RgbImage, ziel: &Path, qualitaet: u8) -> Result<(), String> {
-    if let Some(ordner) = ziel.parent() {
-        fs::create_dir_all(ordner).map_err(|e| e.to_string())?;
-    }
-    // Eigener Name je Vorgang (zwei Anfragen gleichzeitig stören sich nicht)
-    let temp = ziel.with_extension(format!(
-        "{}.tmp",
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
-    ));
-    let geschrieben = (|| -> Result<(), String> {
-        let datei = fs::OpenOptions::new().write(true).create_new(true).open(&temp).map_err(|e| e.to_string())?;
-        let mut w = BufWriter::new(datei);
-        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut w, qualitaet).encode_image(rgb).map_err(|e| e.to_string())?;
-        std::io::Write::flush(&mut w).map_err(|e| e.to_string())
-    })();
-    if let Err(e) = geschrieben {
-        let _ = fs::remove_file(&temp);
-        return Err(e);
-    }
-    if fs::rename(&temp, ziel).is_err() {
-        let _ = fs::remove_file(&temp);
-        if !ziel.is_file() {
-            return Err("Bild konnte nicht gespeichert werden".into());
-        }
-    }
-    Ok(())
-}
-
 impl Bibliothek {
     /// Großes bearbeitetes Bild (im Vorschau-Ordner, jederzeit neu erzeugbar)
     pub fn bearbeitet_pfad(&self, sha256: &str, b: &Bearbeitung) -> PathBuf {
@@ -444,7 +415,7 @@ impl Bibliothek {
                     Ok(crate::vorschau::verkleinern(DynamicImage::ImageRgb8(rgb)).to_rgb8())
                 }))
                 .map_err(|_| "Absturz beim Bearbeiten".to_string())??;
-                jpeg_schreiben(&rgb, &ziel, 82)
+                crate::vorschau::jpeg_speichern(&rgb, &ziel, 82)
             }
         }
     }
@@ -457,7 +428,7 @@ impl Bibliothek {
         }
         let rgb = catch_unwind(AssertUnwindSafe(|| voll_dekodieren(f).map(|bild| anwenden(bild, b))))
             .map_err(|_| "Absturz beim Bearbeiten".to_string())??;
-        jpeg_schreiben(&rgb, &ziel, 92)?;
+        crate::vorschau::jpeg_speichern(&rgb, &ziel, 92)?;
         Ok(ziel)
     }
 }
