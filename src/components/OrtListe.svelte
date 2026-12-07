@@ -85,8 +85,8 @@
               type="button"
               class="klappe"
               aria-expanded={auf}
-              aria-label={auf ? T.schlagwoerter.zuklappen(k.stufe.name) : T.schlagwoerter.aufklappen(k.stufe.name)}
-              title={auf ? T.schlagwoerter.zuklappen(k.stufe.name) : T.schlagwoerter.aufklappen(k.stufe.name)}
+              aria-label={auf ? T.knoepfe.zuklappen(k.stufe.name) : T.knoepfe.aufklappen(k.stufe.name)}
+              title={auf ? T.knoepfe.zuklappen(k.stufe.name) : T.knoepfe.aufklappen(k.stufe.name)}
               onclick={() => umklappen(k.stufe.schluessel)}
             >
               {#if auf}<ChevronDown size={22} aria-hidden={true} />{:else}<ChevronRight size={22} aria-hidden={true} />{/if}

@@ -95,6 +95,9 @@ export const T = {
     neuesUnterSchlagwort: "Neues Unter-Schlagwort",
     alleAufklappen: "Alle aufklappen",
     alleZuklappen: "Alle zuklappen",
+    /** Ein Eintrag in einer aufklappbaren Liste (Alben, Orte) */
+    aufklappen: (name: string) => `„${name}“ aufklappen`,
+    zuklappen: (name: string) => `„${name}“ zuklappen`,
     inPapierkorb: "In den Papierkorb",
     zurueckholen: "Zurückholen",
     alleZurueckholen: "Alle zurückholen",

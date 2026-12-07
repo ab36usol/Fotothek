@@ -283,7 +283,7 @@ Jedes Schlagwort gibt es nur einmal. Wenn Sie ein Ober-Schlagwort löschen, blei
   Über den Fotos steht, welche Filter gerade gelten. Ein Klick auf einen davon entfernt ihn.
 - **Sortieren:** Unter **Alle Fotos** auf **Sortieren** klicken. Ordnet zum Beispiel nach Aufnahmedatum oder nach dem Zeitpunkt des Hinzufügens.
 
-![Suche nach „Meer“: passende Schlagwörter und Fotos](docs/bilder/07-suche.png)
+![Suche nach „Toskana“: alle Fotos, die dort aufgenommen wurden](docs/bilder/07-suche.png)
 
 ## 9. Fotos weitergeben und drucken
 

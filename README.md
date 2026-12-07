@@ -50,7 +50,7 @@
 | **Kameradaten** | Alle EXIF-, GPS- und XMP-Angaben mit deutschen Namen, Histogramm. Datum und Ort lassen sich von Hand korrigieren. |
 | **Bearbeiten** | Drehen, Gerade richten, Zuschneiden, Licht und Farbe. Das Original bleibt immer erhalten. |
 | **iPhone und Videos** | HEIC-Fotos sowie MOV/MP4-Videos mit Datum, Ort und Länge. Abspielen in der Großansicht. |
-| **Weitergeben** | Kopien für E-Mail (klein, mittel, voll; den Ort nur auf Wunsch). Drucken mit 1, 2 oder 4 Fotos je Seite. |
+| **Weitergeben** | Kopien für E-Mail (klein, mittel, voll; den Ort nur auf Wunsch). Drucken mit 1, 2, 4 oder 12 Fotos je Seite. |
 | **Sicher aufbewahren** | Papierkorb mit „Rückgängig“, Sicherung auf USB-Stick mit einem Klick, Umzug an einen anderen Ort, Übersicht über den Speicherplatz. |
 | **Bedienung** | Maus, Tastatur und Touch. Schrift normal/groß/sehr groß, hell/dunkel. Jede wichtige Aktion in höchstens zwei Klicks. |
 
@@ -58,14 +58,42 @@
 
 ## Bilder
 
+Alle Bilder zeigen den aktuellen Stand mit einer selbst erzeugten Beispiel-Bibliothek aus gemalten Szenen (keine echten Fotos).
+
+**Ansehen**
+
 | | |
 |---|---|
-| ![Begrüßung beim ersten Start](docs/bilder/02-begruessung.png) <br> **Begrüßung** beim ersten Start | ![Ordner hinzufügen: gleich als Album](docs/bilder/03-ordner.png) <br> **Ordner hinzufügen** – auf Wunsch gleich als Album |
-| ![Album mit Unteralben](docs/bilder/04-album.png) <br> **Album** mit Unteralben | ![Großansicht mit Kameradaten](docs/bilder/05-grossansicht.png) <br> **Großansicht** mit Kameradaten |
-| ![Schlagwörter vergeben](docs/bilder/06-schlagwoerter.png) <br> **Schlagwörter** mit Vorschlägen | ![Suche](docs/bilder/07-suche.png) <br> **Suche** über Alben, Schlagwörter und Fotos |
-| ![Einstellungen](docs/bilder/09-einstellungen.png) <br> **Einstellungen**: Schrift, Farben, Speicherort | ![Sicherung](docs/bilder/10-sicherung.png) <br> **Sicherung** auf eine externe Festplatte |
+| ![Begrüßung beim ersten Start](docs/bilder/02-begruessung.png) <br> **Begrüßung** beim ersten Start: die drei Wege, Fotos hinzuzufügen | ![Album mit Unteralben](docs/bilder/04-album.png) <br> **Album** mit Unteralben |
+| ![Großansicht mit Details](docs/bilder/05-grossansicht.png) <br> **Großansicht** mit Beschreibung, Ort und Kameradaten | ![Kalender, Monat Juli](docs/bilder/11-kalender.png) <br> **Kalender**: jeder Tag mit seinen Fotos |
 
-*Die Bilder zeigen eine selbst erzeugte Beispiel-Bibliothek mit gemalten Szenen. Sie stammen aus einem früheren Stand; Kalender, Karte, Diashow, Videos und Speicherplatz kamen danach dazu.*
+**Karte und Reisen**
+
+| | |
+|---|---|
+| ![Karte mit Fotos nach Ländern](docs/bilder/12-karte.png) <br> **Karte** ohne Internet: Fotos gebündelt nach Land, Region und Ort | ![Detailkarte mit Straßen](docs/bilder/13-karte-detail.png) <br> **Detailkarte** mit jeder Straße (als Datei dazugeholt) |
+| ![Reisevorschlag in den Alben](docs/bilder/15-reisevorschlag.png) <br> **Reisen erkannt**: Vorschlag, daraus ein Album zu machen | ![Reiseweg einer Reise](docs/bilder/14-reiseweg.png) <br> **Reiseweg** eines Albums auf der Karte |
+
+**Ordnen und Finden**
+
+| | |
+|---|---|
+| ![Schlagwörter für ein Foto](docs/bilder/06-schlagwoerter.png) <br> **Schlagwörter** vergeben, mit Vorschlägen | ![Schlagwörter als Baum](docs/bilder/16-schlagwortbaum.png) <br> **Schlagwörter in Ebenen** („Natur“ → „Meer“) |
+| ![Suche nach Toskana](docs/bilder/07-suche.png) <br> **Suche** nach Orten, Alben, Schlagwörtern, Monaten | ![Filter](docs/bilder/17-filter.png) <br> **Filter**: mit oder ohne bestimmte Schlagwörter und Alben |
+
+**Bearbeiten und Weitergeben**
+
+| | |
+|---|---|
+| ![Bearbeiten](docs/bilder/18-bearbeiten.png) <br> **Bearbeiten**: Licht, Farbe, Zuschneiden – das Original bleibt | ![Mehrere Fotos ausgewählt](docs/bilder/19-auswahl.png) <br> **Auswahl**: alle Aktionen als große Knöpfe mit Text |
+| ![Weitergeben](docs/bilder/20-weitergeben.png) <br> **Weitergeben**: Kopien in passender Größe, Ort nur auf Wunsch | ![Drucken](docs/bilder/21-drucken.png) <br> **Drucken** mit 1, 2, 4 oder 12 Fotos je Seite |
+
+**Sicher aufbewahren und Einstellungen**
+
+| | |
+|---|---|
+| ![Speicherplatz](docs/bilder/22-speicherplatz.png) <br> **Speicherplatz**: wofür wie viel Platz gebraucht wird | ![Sicherung und Detailkarten](docs/bilder/10-sicherung.png) <br> **Sicherung** mit einem Klick, Detailkarten verwalten |
+| ![Einstellungen](docs/bilder/09-einstellungen.png) <br> **Einstellungen**: Schriftgröße, hell oder dunkel | ![Dunkle Darstellung](docs/bilder/23-dunkel.png) <br> **Dunkle Darstellung** |
 
 ---
 

@@ -96,7 +96,7 @@
               type="button"
               class="klappe"
               aria-expanded={offen.has(z.k.id)}
-              aria-label={offen.has(z.k.id) ? T.schlagwoerter.zuklappen(z.k.name) : T.schlagwoerter.aufklappen(z.k.name)}
+              aria-label={offen.has(z.k.id) ? T.knoepfe.zuklappen(z.k.name) : T.knoepfe.aufklappen(z.k.name)}
               onclick={() => umklappen(z.k.id)}
             >
               {#if offen.has(z.k.id)}<ChevronDown size={24} aria-hidden={true} />{:else}<ChevronRight size={24} aria-hidden={true} />{/if}

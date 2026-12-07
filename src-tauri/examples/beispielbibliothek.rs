@@ -281,8 +281,17 @@ fn fest(s: String) -> &'static str {
     Box::leak(s.into_boxed_str())
 }
 
-/// Ein Ordner mit Szenen; `datum` = (Jahr, Monat, erster Tag)
-fn ordner_fuellen(ordner: &Path, szenen: &[Szene], datum: (u32, u32, u32), kamera: usize, z: &mut Zufall) {
+/// Grad als EXIF-Wert (Grad, Minuten, Sekunden)
+fn grad(wert: f64) -> W {
+    let w = wert.abs();
+    let g = w.floor();
+    let m = ((w - g) * 60.0).floor();
+    let sek = ((w - g) * 60.0 - m) * 60.0;
+    W::R(vec![(g as u32, 1), (m as u32, 1), ((sek * 100.0).round() as u32, 100)])
+}
+
+/// Ein Ordner mit Szenen; `datum` = (Jahr, Monat, erster Tag), `ort` = (Breite, Länge) mit etwas Streuung
+fn ordner_fuellen(ordner: &Path, szenen: &[Szene], datum: (u32, u32, u32), kamera: usize, ort: Option<(f64, f64)>, z: &mut Zufall) {
     std::fs::create_dir_all(ordner).unwrap();
     const KAMERAS: [(&str, &str, u32); 3] = [("Google", "Pixel 8", 25), ("Canon", "Canon EOS R6", 50), ("SONY", "ILCE-7M3", 85)];
     for (i, &s) in szenen.iter().enumerate() {
@@ -299,7 +308,13 @@ fn ordner_fuellen(ordner: &Path, szenen: &[Szene], datum: (u32, u32, u32), kamer
                 (0x920A, W::R(vec![(brennweite, 1)])),
                 (0xA405, W::S(brennweite as u16)),
             ],
-            vec![],
+            match ort {
+                Some((breite, laenge)) => {
+                    let (b, l) = (breite + z.von(-0.01, 0.01) as f64, laenge + z.von(-0.015, 0.015) as f64);
+                    vec![(0x0001, W::A(if b >= 0.0 { "N" } else { "S" })), (0x0002, grad(b)), (0x0003, W::A(if l >= 0.0 { "E" } else { "W" })), (0x0004, grad(l))]
+                }
+                None => vec![],
+            },
         );
         let daten = mit_exif(jpeg(&malen(s, 1500, 1000, z)), &tiff);
         std::fs::write(ordner.join(format!("IMG_{:04}.jpg", 1000 + i)), daten).unwrap();
@@ -313,14 +328,23 @@ fn main() {
     let mut z = Zufall(20261204);
     use Szene::*;
 
-    ordner_fuellen(&q.join("Urlaub Ostsee").join("Strand"), &[Strand, Strand, Abend, Strand, Strand, Abend, Strand], (2025, 7, 12), 0, &mut z);
-    ordner_fuellen(&q.join("Urlaub Ostsee").join("Hafen"), &[Hafen, Hafen, Hafen, Hafen, Abend], (2025, 7, 16), 1, &mut z);
-    ordner_fuellen(&q.join("Bergwanderung"), &[Berge, Berge, Berge, Garten, Berge, Berge, Berge, Berge], (2025, 9, 6), 1, &mut z);
-    ordner_fuellen(&q.join("Weihnachten"), &[Winter, Fest, Winter, Fest, Winter, Fest, Winter], (2025, 12, 23), 0, &mut z);
-    ordner_fuellen(&q.join("Garten"), &[Garten, Garten, Garten, Garten, Garten, Garten], (2026, 5, 10), 2, &mut z);
-    ordner_fuellen(&q.join("Städtereise Lübeck"), &[Stadt, Stadt, Hafen, Stadt, Stadt, Stadt], (2026, 10, 3), 2, &mut z);
+    // Orte (zu Hause: München); die Karte, Reisen und Orte in der Suche brauchen sie
+    let muenchen = Some((48.137, 11.575));
+    ordner_fuellen(&q.join("Urlaub Ostsee").join("Strand"), &[Strand, Strand, Abend, Strand, Strand, Abend, Strand], (2025, 7, 12), 0, Some((53.995, 10.78)), &mut z);
+    ordner_fuellen(&q.join("Urlaub Ostsee").join("Hafen"), &[Hafen, Hafen, Hafen, Hafen, Abend], (2025, 7, 16), 1, Some((53.962, 10.868)), &mut z);
+    ordner_fuellen(&q.join("Bergwanderung"), &[Berge, Berge, Berge, Garten, Berge, Berge, Berge, Berge], (2025, 9, 6), 1, Some((47.47, 11.06)), &mut z);
+    ordner_fuellen(&q.join("Weihnachten"), &[Winter, Fest, Winter, Fest, Winter, Fest, Winter], (2025, 12, 23), 0, muenchen, &mut z);
+    ordner_fuellen(&q.join("Garten"), &[Garten, Garten, Garten, Garten, Garten, Garten], (2026, 5, 10), 2, muenchen, &mut z);
+    ordner_fuellen(&q.join("Städtereise Lübeck"), &[Stadt, Stadt, Hafen, Stadt, Stadt, Stadt], (2026, 10, 3), 2, Some((53.866, 10.687)), &mut z);
     // Lose Fotos ohne Album
-    ordner_fuellen(&q.join("Handy"), &[Garten, Strand, Stadt, Winter, Berge, Fest], (2026, 11, 1), 0, &mut z);
+    ordner_fuellen(&q.join("Handy"), &[Garten, Strand, Stadt, Winter, Berge, Fest], (2026, 11, 1), 0, muenchen, &mut z);
+    // Eine Reise ohne Album – die Fotothek schlägt sie als Album vor
+    ordner_fuellen(&q.join("Toskana").join("Lucca"), &[Stadt, Stadt, Abend, Garten, Stadt, Stadt], (2024, 5, 14), 1, Some((43.843, 10.505)), &mut z);
+    ordner_fuellen(&q.join("Toskana").join("Florenz"), &[Stadt, Stadt, Stadt, Abend, Stadt], (2024, 5, 17), 1, Some((43.769, 11.255)), &mut z);
+    ordner_fuellen(&q.join("Toskana").join("Chianti"), &[Berge, Garten, Berge, Abend], (2024, 5, 19), 1, Some((43.47, 11.29)), &mut z);
+    // „Heute vor … Jahren“: Fotos vom 7. Dezember früherer Jahre
+    ordner_fuellen(&q.join("Advent 2025"), &[Winter, Fest, Winter], (2025, 12, 7), 0, muenchen, &mut z);
+    ordner_fuellen(&q.join("Advent 2023"), &[Fest, Winter], (2023, 12, 7), 2, muenchen, &mut z);
 
     let bib = Bibliothek::oeffnen(&ziel).unwrap();
     let alben_ordner: Vec<PathBuf> =
@@ -328,7 +352,8 @@ fn main() {
     let (zusammenfassung, zuordnung) = hinzufuegen_mit_dateien(&bib, &alben_ordner, |_, _, _| {}, || {});
     let plan = OrdnerAlben { ziel: OrdnerZiel::Neu { name: None }, unteralben: true };
     let erg = einsortieren(&bib, &alben_ordner, &zuordnung, &plan).unwrap();
-    let (_, lose) = hinzufuegen_mit_dateien(&bib, &[q.join("Handy")], |_, _, _| {}, || {});
+    let lose_ordner: Vec<PathBuf> = ["Handy", "Toskana", "Advent 2025", "Advent 2023"].iter().map(|n| q.join(n)).collect();
+    let (_, lose) = hinzufuegen_mit_dateien(&bib, &lose_ordner, |_, _, _| {}, || {});
     println!("{zusammenfassung:?}\n{erg:?}\nlose: {}", lose.len());
 
     // Herzen und Schlagwörter
@@ -354,6 +379,10 @@ fn main() {
     bib.schlagwort_anlegen("Enkel", Some(menschen)).unwrap();
     for (w, oben) in [(wort("Meer"), natur), (berge, natur), (blumen, natur), (wort("Familie"), menschen), (wort("Wandern"), unterwegs), (stadt, unterwegs)] {
         bib.schlagwort_verschieben(w, Some(oben)).unwrap();
+    }
+    // Eine eigene Beschreibung
+    if let Some(&id) = nummer("Strand", 0).first() {
+        bib.beschreibung_setzen(id, "Abendspaziergang am Strand – das Wasser war noch ganz warm.").unwrap();
     }
     println!("fertig: {}", ziel.display());
     let _ = (jpeg_mit_metadaten, jpeg_mit_exif, dateien_in);
