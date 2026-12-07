@@ -524,6 +524,9 @@ export const api = {
   bibliothekOeffnen: (ordner: string) => invoke<void>("bibliothek_oeffnen", { ordner }),
   neuStarten: () => invoke<void>("neu_starten"),
   startInfo: () => invoke<StartInfo>("start_info"),
+  /** Gewähltes App-Symbol – nur auf dem Handy, auf dem PC `null` */
+  appSymbolLesen: () => invoke<string | null>("app_symbol_lesen"),
+  appSymbolSetzen: (name: string) => invoke<void>("app_symbol_setzen", { name }),
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
   alleKameradaten: (id: number) => invoke<Feld[]>("alle_kameradaten", { id }),

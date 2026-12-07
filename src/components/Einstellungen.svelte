@@ -20,6 +20,8 @@
   import Knopf from "./Knopf.svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
   import Wahlen from "./Wahlen.svelte";
+  import AppSymbolBild from "./AppSymbolBild.svelte";
+  import { api } from "../lib/api";
   import { aussehen, THEMEN } from "../lib/aussehen.svelte";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
@@ -30,6 +32,24 @@
     zustand.einstellungenLaden();
     zustand.detailkartenLaden();
   });
+
+  // App-Symbol: nur auf dem Handy wählbar (auf dem PC liefert die Abfrage null → Abschnitt bleibt verborgen)
+  const APP_SYMBOLE = ["Sofortbild", "Fotostapel"] as const;
+  let appSymbol = $state<string | null>(null);
+  $effect(() => {
+    api.appSymbolLesen().then((s) => (appSymbol = s)).catch(() => (appSymbol = null));
+  });
+
+  async function appSymbolWaehlen(name: string) {
+    if (name === appSymbol) return;
+    try {
+      await api.appSymbolSetzen(name);
+      appSymbol = name;
+      zustand.melden([T.einstellungen.appSymbolGewechselt], "info", 10000);
+    } catch (e) {
+      zustand.fehlerMelden(e);
+    }
+  }
 
   async function karteWaehlen() {
     const auswahl = await open({
@@ -79,6 +99,22 @@
         {/snippet}
       </Wahlen>
     </section>
+
+    {#if appSymbol}
+      <section>
+        <h2>{T.einstellungen.appSymbol}</h2>
+        <p class="leise">{T.einstellungen.appSymbolText}</p>
+        <Wahlen beschriftung={T.einstellungen.appSymbol} werte={APP_SYMBOLE} gewaehlt={appSymbol} waehlen={appSymbolWaehlen}>
+          {#snippet inhalt(n)}
+            <AppSymbolBild name={n} groesse={48} />
+            <span class="text">
+              <span class="name">{T.einstellungen.appSymbole[n]}</span>
+              <span class="info">{T.einstellungen.appSymbolInfo[n]}</span>
+            </span>
+          {/snippet}
+        </Wahlen>
+      </section>
+    {/if}
 
     <section>
       <h2>{T.einstellungen.speicherort}</h2>

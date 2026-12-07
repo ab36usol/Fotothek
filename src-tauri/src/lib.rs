@@ -4,6 +4,7 @@
 //! keine Telemetrie und kein Auto-Update. Siehe CLAUDE.md und scripts/datenschutz-pruefung.mjs.
 
 pub mod alben;
+pub mod app_symbol;
 pub mod bibliothek;
 pub mod bildinfo;
 pub mod db;
@@ -161,6 +162,17 @@ fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
 #[derive(Serialize)]
 struct StartInfo {
     anzahl_fotos: i64,
+}
+
+/// Gewähltes App-Symbol (nur Handy); auf dem PC `null`.
+#[tauri::command]
+async fn app_symbol_lesen(app: AppHandle) -> Result<Option<String>, Fehler> {
+    app_symbol::lesen(&app)
+}
+
+#[tauri::command]
+async fn app_symbol_setzen(app: AppHandle, name: String) -> Result<(), Fehler> {
+    app_symbol::setzen(&app, &name)
 }
 
 #[tauri::command]
@@ -1042,6 +1054,7 @@ fn kachel_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>>
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(app_symbol::plugin())
         .register_asynchronous_uri_scheme_protocol("foto", |ctx, anfrage, antwort| {
             let app = ctx.app_handle().clone();
             let pfad = anfrage.uri().path().to_string();
@@ -1067,6 +1080,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             start_info,
+            app_symbol_lesen,
+            app_symbol_setzen,
             alle_fotos,
             foto_details,
             alle_kameradaten,

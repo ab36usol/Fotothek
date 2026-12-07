@@ -218,6 +218,12 @@ export const T = {
     } as Record<string, string>,
     speicherort: "Speicherort der Fotos",
     speicherortText: "Hier liegen Ihre Fotos und alles, was die Fotothek sich merkt:",
+    appSymbol: "App-Symbol",
+    appSymbolText: "Welches Bild soll die Fotothek auf Ihrem Startbildschirm haben?",
+    appSymbole: { Sofortbild: "Sofortbild", Fotostapel: "Fotostapel" } as Record<string, string>,
+    appSymbolInfo: { Sofortbild: "mit Sonnenuntergang und Herz", Fotostapel: "zwei Fotos mit Himmel und Wiese" } as Record<string, string>,
+    appSymbolGewechselt:
+      "Das App-Symbol wurde geändert. Falls die Fotothek auf dem Startbildschirm fehlt: in der App-Übersicht lange drücken und wieder hinziehen.",
     hinweise: "Hinweise",
     kartenHinweis: "Bedienhinweis auf der Karte",
     kartenHinweisInfo: "Ein Streifen oben auf der Karte kann erklären, wie man sie verschiebt und vergrößert.",
