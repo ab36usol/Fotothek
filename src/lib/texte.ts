@@ -165,6 +165,12 @@ export const T = {
     keineGefunden: "Auf dem Handy wurden keine Fotos gefunden.",
     anzahl: (n: number) => (n === 1 ? "1 Foto" : `${n.toLocaleString("de-DE")} Fotos`),
     uebernehmen: "Übernehmen",
+    /** Ordner, dessen neue Fotos von selbst in ein Album kommen */
+    alsAlbum: "Als Album",
+    imAlbum: (name: string) => `Album „${name}“ – neue Fotos kommen von selbst hinein`,
+    alsAlbumTitel: (name: string) => `„${name}“ als Album`,
+    alsAlbumText: "Neue Fotos aus diesem Ordner kommen dann von selbst in das Album.",
+    einsortieren: "Einsortieren",
     neu: (n: number) => (n === 1 ? "1 neues Foto vom Handy." : `${n.toLocaleString("de-DE")} neue Fotos vom Handy.`),
     nichtsNeues: "Keine neuen Fotos auf dem Handy.",
     fehlen: (n: number) =>

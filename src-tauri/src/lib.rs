@@ -398,18 +398,18 @@ struct HandyInfo {
     erlaubnis: String,
     /// Gewählte Ordner; `None`, solange noch nie gewählt wurde
     ordner: Option<Vec<String>>,
+    /// Ordner, die zu einem Album gehören (neue Fotos kommen von selbst hinein)
+    ordner_alben: Vec<an_ort::OrdnerAlbum>,
 }
 
 /// Stand auf dem Handy; `null` auf dem PC (dort gibt es diesen Teil nicht).
 #[tauri::command]
 async fn handy_info(app: AppHandle, zustand: State<'_, Zustand>) -> Result<Option<HandyInfo>, Fehler> {
     let Some(erlaubnis) = handy::erlaubnis(&app).await? else { return Ok(None) };
-    let ordner = zustand
-        .kern()?
-        .bib
-        .an_ort_ordner()?
-        .map(|l| l.into_iter().map(|p| p.to_string_lossy().into_owned()).collect());
-    Ok(Some(HandyInfo { erlaubnis, ordner }))
+    let kern = zustand.kern()?;
+    let ordner = kern.bib.an_ort_ordner()?.map(|l| l.into_iter().map(|p| p.to_string_lossy().into_owned()).collect());
+    let ordner_alben = kern.bib.ordner_alben()?;
+    Ok(Some(HandyInfo { erlaubnis, ordner, ordner_alben }))
 }
 
 #[tauri::command]

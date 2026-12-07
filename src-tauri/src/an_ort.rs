@@ -18,9 +18,14 @@
 //!     (`.trashed-…`) und halb gespeicherte Fotos ab (`.pending-…`).
 //!
 //! Welche Ordner durchgesehen werden, steht in der Einstellung `handy_ordner` (Liste der Pfade).
+//!
+//! Ordner als Album (Wunsch des Nutzers, 7.12.2026): Wird ein gewählter Ordner zum Album, merkt sich die Fotothek
+//! die Verbindung (Einstellung `handy_ordner_alben`). Neue oder hierher verschobene Fotos kommen beim Durchsehen
+//! von selbst in dieses Album (und seine Unteralben). Von Hand aus dem Album genommene Fotos kommen nicht zurück.
+//! Ordner abgewählt oder Album endgültig gelöscht → Verbindung weg.
 
 use rusqlite::{params, OptionalExtension};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -30,10 +35,24 @@ use crate::bibliothek::Bibliothek;
 use crate::fehler::Ergebnis;
 use crate::hinzufuegen::{self, Ablage, Ausgang, Phase};
 use crate::protokoll;
-use crate::ordner::{OrdnerAlben, OrdnerAlbenErgebnis};
+use crate::ordner::{OrdnerAlben, OrdnerAlbenErgebnis, OrdnerZiel};
 
 /// Einstellung: die gewählten Ordner (JSON-Liste der Pfade)
 pub const ORDNER: &str = "handy_ordner";
+
+/// Einstellung: welcher Ordner zu welchem Album gehört (JSON-Liste von `OrdnerAlbum`)
+pub const ORDNER_ALBEN: &str = "handy_ordner_alben";
+
+/// Ein Handy-Ordner, dessen neue Fotos von selbst in ein Album kommen.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct OrdnerAlbum {
+    pub ordner: String,
+    pub album: i64,
+    /// Anlegezeit des Albums – schützt davor, dass nach dem endgültigen Löschen ein anderes Album
+    /// mit derselben Nummer gemeint ist
+    pub erstellt_am: String,
+    pub unteralben: bool,
+}
 
 /// Einstellung: mit welchem Stand der Leser die Ordner zuletzt durchgesehen wurden.
 pub const LESER: &str = "handy_leser";
@@ -60,6 +79,8 @@ pub struct Abgleich {
     pub fehlen: usize,
     pub beschaedigt: usize,
     pub nicht_lesbar: usize,
+    /// Fotos, die von selbst in das Album ihres Ordners gekommen sind
+    pub in_alben: usize,
 }
 
 /// Größe und Änderungszeit – ändert sich eins davon, wird die Datei neu gelesen.
@@ -99,6 +120,8 @@ pub fn abgleichen(
     }
 
     let mut erg = Abgleich::default();
+    // Neue und verschobene Fotos (mit altem Ort) – für die Alben ihrer Ordner
+    let mut dazu: Vec<(PathBuf, i64, Option<String>)> = Vec::new();
     let gesamt = offen.len();
     for (i, (datei, schluessel, geaendert, alter_sha)) in offen.into_iter().enumerate() {
         melden(Phase::Kopieren, i, gesamt);
@@ -126,14 +149,16 @@ pub fn abgleichen(
         }
         if let Some(id) = bib.id_von_sha(&sha)? {
             // Schon in der Fotothek. War es an Ort und Stelle und liegt dort nicht mehr? → verschoben
-            if bib.an_ort_wiedergefunden(id, &schluessel)? {
+            if let Some(alt) = bib.an_ort_wiedergefunden(id, &schluessel)? {
                 erg.wiedergefunden += 1;
+                dazu.push((datei.clone(), id, Some(alt)));
             }
             continue;
         }
         match hinzufuegen::eine_datei(bib, &datei, Ablage::AnOrt, Some((sha, groesse))) {
-            Ausgang::Neu(_) => {
+            Ausgang::Neu(id) => {
                 erg.neu += 1;
+                dazu.push((datei.clone(), id, None));
                 neu_eingetragen();
             }
             Ausgang::SchonDa(_) | Ausgang::NichtUnterstuetzt | Ausgang::LiveFoto => {}
@@ -142,6 +167,7 @@ pub fn abgleichen(
         }
     }
     melden(Phase::Kopieren, gesamt, gesamt);
+    erg.in_alben = mitwachsen(bib, &dazu)?;
 
     // Fundstellen von Dateien, die es nicht mehr gibt, vergessen (Dateien in abgewählten Ordnern bleiben gemerkt)
     for schluessel in bekannt.keys().filter(|k| !gefunden.contains(*k)) {
@@ -157,7 +183,7 @@ pub fn abgleichen(
 /// Gewählte Handy-Ordner wie am PC in Alben einsortieren (nach dem Durchsehen aufrufen, damit alle Fotos da sind).
 /// Nur Verweise in der Datenbank – die Dateien bleiben, wo sie sind. Fotos im Papierkorb bleiben draußen.
 pub fn in_alben(bib: &Bibliothek, ordner: &[PathBuf], plan: &OrdnerAlben) -> Ergebnis<OrdnerAlbenErgebnis> {
-    let zuordnung: Vec<(PathBuf, i64)> = {
+    let alle: Vec<(PathBuf, i64)> = {
         let db = bib.db();
         let mut st = db.prepare(
             "SELECT datei, id FROM fotos WHERE im_papierkorb_seit IS NULL ORDER BY aufnahme_zeit, id",
@@ -167,12 +193,74 @@ pub fn in_alben(bib: &Bibliothek, ordner: &[PathBuf], plan: &OrdnerAlben) -> Erg
             .into_iter()
             .filter(|(d, _)| ist_an_ort(d))
             .map(|(d, id)| (PathBuf::from(d), id))
-            .filter(|(d, _)| ordner.iter().any(|o| d.starts_with(o)))
             .collect()
     };
-    let erg = crate::ordner::einsortieren(bib, ordner, &zuordnung, plan)?;
+    let mut erg = OrdnerAlbenErgebnis::default();
+    let mut verbunden = bib.ordner_alben()?;
+    for o in ordner.iter().filter(|o| o.is_dir()) {
+        // Bei mehreren Ordnern heißt jedes neue Album wie sein Ordner
+        let p = match &plan.ziel {
+            OrdnerZiel::Neu { .. } if ordner.len() > 1 => OrdnerAlben { ziel: OrdnerZiel::Neu { name: None }, ..plan.clone() },
+            _ => plan.clone(),
+        };
+        let zuordnung: Vec<(PathBuf, i64)> = alle.iter().filter(|(d, _)| d.starts_with(o)).cloned().collect();
+        let e = crate::ordner::einsortieren(bib, std::slice::from_ref(o), &zuordnung, &p)?;
+        erg.alben_neu += e.alben_neu;
+        erg.fotos += e.fotos;
+        erg.album = erg.album.or(e.album);
+        // Ab jetzt wächst das Album mit dem Ordner mit
+        if let Some(album) = e.album {
+            if let Some(erstellt_am) = bib.album_erstellt(album)? {
+                let ordner = o.to_string_lossy().into_owned();
+                verbunden.retain(|v| v.ordner != ordner);
+                verbunden.push(OrdnerAlbum { ordner, album, erstellt_am, unteralben: plan.unteralben });
+            }
+        }
+    }
+    bib.ordner_alben_setzen(&verbunden)?;
     protokoll::schreiben(&format!("Handy-Ordner in Alben: {erg:?}"));
     Ok(erg)
+}
+
+/// Neue und verschobene Fotos in die Alben ihrer Ordner legen. Rückgabe: wie viele Fotos in ein Album kamen.
+fn mitwachsen(bib: &Bibliothek, dazu: &[(PathBuf, i64, Option<String>)]) -> Ergebnis<usize> {
+    if dazu.is_empty() {
+        return Ok(0);
+    }
+    let verbunden = bib.ordner_alben()?;
+    let mut bleiben = Vec::new();
+    let mut fotos: HashSet<i64> = HashSet::new();
+    for v in verbunden.iter().cloned() {
+        match bib.album_erstellt_inkl_geloescht(v.album)? {
+            // Album endgültig weg (oder die Nummer gehört inzwischen einem anderen Album) → Verbindung vergessen
+            None => continue,
+            Some((erstellt, _)) if erstellt != v.erstellt_am => continue,
+            // Gerade gelöscht (noch rückgängig zu machen) → nichts einsortieren, Verbindung aber behalten
+            Some((_, true)) => {
+                bleiben.push(v);
+                continue;
+            }
+            Some((_, false)) => {}
+        }
+        let wurzel = PathBuf::from(&v.ordner);
+        // Innerhalb desselben Ordners verschoben: war schon dran – nicht erneut einsortieren
+        // (sonst käme ein von Hand herausgenommenes Foto zurück)
+        let zuordnung: Vec<(PathBuf, i64)> = dazu
+            .iter()
+            .filter(|(d, _, alt)| d.starts_with(&wurzel) && !alt.as_ref().is_some_and(|a| Path::new(a).starts_with(&wurzel)))
+            .map(|(d, id, _)| (d.clone(), *id))
+            .collect();
+        if !zuordnung.is_empty() {
+            let plan = OrdnerAlben { ziel: OrdnerZiel::Vorhanden { album: v.album }, unteralben: v.unteralben };
+            crate::ordner::einsortieren(bib, std::slice::from_ref(&wurzel), &zuordnung, &plan)?;
+            fotos.extend(zuordnung.iter().map(|(_, id)| *id));
+        }
+        bleiben.push(v);
+    }
+    if bleiben.len() != verbunden.len() {
+        bib.ordner_alben_setzen(&bleiben)?;
+    }
+    Ok(fotos.len())
 }
 
 impl Bibliothek {
@@ -189,8 +277,58 @@ impl Bibliothek {
         liste.dedup();
         let wert = serde_json::to_string(&liste).map_err(|e| crate::fehler::Fehler::Sonstiges(e.to_string()))?;
         self.einstellung_setzen(ORDNER, &wert)?;
+        // Abgewählte Ordner wachsen nicht mehr mit ihrem Album mit
+        let mut verbunden = self.ordner_alben()?;
+        let vorher = verbunden.len();
+        verbunden.retain(|v| liste.contains(&&v.ordner));
+        if verbunden.len() != vorher {
+            self.ordner_alben_setzen(&verbunden)?;
+        }
         protokoll::schreiben(&format!("Handy-Ordner gewählt: {}", liste.len()));
         Ok(())
+    }
+
+    /// Ordner, deren neue Fotos von selbst in ein Album kommen
+    pub fn ordner_alben(&self) -> Ergebnis<Vec<OrdnerAlbum>> {
+        Ok(self.einstellung(ORDNER_ALBEN)?.and_then(|w| serde_json::from_str(&w).ok()).unwrap_or_default())
+    }
+
+    /// Verbindungen zu Alben vergessen, die es nicht mehr gibt (nach dem endgültigen Löschen)
+    pub(crate) fn ordner_alben_aufraeumen(&self) -> Ergebnis<()> {
+        let verbunden = self.ordner_alben()?;
+        let mut bleiben = Vec::new();
+        for v in &verbunden {
+            if self.album_erstellt_inkl_geloescht(v.album)?.is_some_and(|(e, _)| e == v.erstellt_am) {
+                bleiben.push(v.clone());
+            }
+        }
+        if bleiben.len() != verbunden.len() {
+            self.ordner_alben_setzen(&bleiben)?;
+        }
+        Ok(())
+    }
+
+    fn ordner_alben_setzen(&self, liste: &[OrdnerAlbum]) -> Ergebnis<()> {
+        let wert = serde_json::to_string(liste).map_err(|e| crate::fehler::Fehler::Sonstiges(e.to_string()))?;
+        self.einstellung_setzen(ORDNER_ALBEN, &wert)
+    }
+
+    /// Anlegezeit eines (nicht gelöschten) Albums
+    fn album_erstellt(&self, album: i64) -> Ergebnis<Option<String>> {
+        Ok(self
+            .db()
+            .query_row("SELECT erstellt_am FROM alben WHERE id = ?1 AND geloescht_am IS NULL", [album], |r| r.get(0))
+            .optional()?)
+    }
+
+    /// Anlegezeit und „gerade gelöscht?“ eines Albums; `None`, wenn es das Album nicht (mehr) gibt
+    fn album_erstellt_inkl_geloescht(&self, album: i64) -> Ergebnis<Option<(String, bool)>> {
+        Ok(self
+            .db()
+            .query_row("SELECT erstellt_am, geloescht_am IS NOT NULL FROM alben WHERE id = ?1", [album], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .optional()?)
     }
 
     /// Alle Fundstellen: Pfad → (Fingerabdruck, Größe, Änderungszeit)
@@ -245,16 +383,16 @@ impl Bibliothek {
         Ok(())
     }
 
-    /// Liegt das Foto an Ort und Stelle und fehlt seine Datei, wird `neuer_ort` gemerkt. Rückgabe: umgemerkt?
-    fn an_ort_wiedergefunden(&self, id: i64, neuer_ort: &str) -> Ergebnis<bool> {
+    /// Liegt das Foto an Ort und Stelle und fehlt seine Datei, wird `neuer_ort` gemerkt. Rückgabe: der alte Ort, falls umgemerkt
+    fn an_ort_wiedergefunden(&self, id: i64, neuer_ort: &str) -> Ergebnis<Option<String>> {
         let db = self.db();
         let datei: String = db.query_row("SELECT datei FROM fotos WHERE id = ?1", [id], |r| r.get(0))?;
         if !ist_an_ort(&datei) || datei == neuer_ort || Path::new(&datei).exists() {
-            return Ok(false);
+            return Ok(None);
         }
         db.execute("UPDATE fotos SET datei = ?2 WHERE id = ?1", params![id, neuer_ort])?;
         protokoll::schreiben(&format!("Foto {id} wiedergefunden"));
-        Ok(true)
+        Ok(Some(datei))
     }
 
     /// Die Datei an `datei` hat jetzt anderen Inhalt (in der Galerie bearbeitet o. Ä.): Das Foto dort übernimmt

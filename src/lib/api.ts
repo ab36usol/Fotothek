@@ -445,6 +445,8 @@ export interface HandyInfo {
   erlaubnis: HandyErlaubnis;
   /** Gewählte Ordner; `null`, solange noch nie gewählt wurde */
   ordner: string[] | null;
+  /** Ordner, deren neue Fotos von selbst in ein Album kommen */
+  ordner_alben: { ordner: string; album: number; erstellt_am: string; unteralben: boolean }[];
 }
 
 export interface HandyOrdner {
@@ -462,6 +464,8 @@ export interface HandyAbgleich {
   fehlen: number;
   beschaedigt: number;
   nicht_lesbar: number;
+  /** Fotos, die von selbst in das Album ihres Ordners gekommen sind */
+  in_alben: number;
 }
 
 export interface HinzufuegenFortschritt {

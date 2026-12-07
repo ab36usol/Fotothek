@@ -315,3 +315,79 @@ fn neuer_leser_liest_uebergangene_dateien_noch_einmal() {
     // … aber nur einmal: danach wieder nur Neues
     assert_eq!(durchsehen(&u).neu, 0);
 }
+
+#[test]
+fn ordner_album_waechst_mit_neuen_fotos_mit() {
+    use fotothek_lib::ordner::{OrdnerAlben, OrdnerZiel};
+    let u = umgebung();
+    let urlaub = u.kamera.parent().unwrap().join("Urlaub");
+    fs::create_dir_all(urlaub.join("Tag1")).unwrap();
+    let k1 = foto(&u.kamera, "IMG_1.jpg", 10);
+    let u2 = foto(&urlaub, "IMG_2.jpg", 20);
+    foto(&urlaub.join("Tag1"), "IMG_3.jpg", 30);
+    let ordner = [u.kamera.clone(), urlaub.clone()];
+    let durch = || abgleichen(&u.bib, &ordner, |_, _, _| {}, || {}).unwrap();
+    let id_von = |p: &Path| alle(&u).into_iter().find(|&id| datei_von(&u, id) == p.to_string_lossy()).unwrap();
+    let anzahl = |album: i64| u.bib.album_fotos(album).unwrap().len();
+    let unteralbum = |eltern: i64, name: &str| {
+        u.bib.alben().unwrap().into_iter().find(|a| a.eltern == Some(eltern) && a.name == name).map(|a| a.id)
+    };
+    assert_eq!(durch().neu, 3);
+    let wahl: Vec<String> = ordner.iter().map(|o| o.to_string_lossy().into_owned()).collect();
+    u.bib.an_ort_ordner_setzen(&wahl).unwrap();
+
+    let plan = OrdnerAlben { ziel: OrdnerZiel::Neu { name: Some("Urlaub".into()) }, unteralben: true };
+    let album = fotothek_lib::an_ort::in_alben(&u.bib, std::slice::from_ref(&urlaub), &plan).unwrap().album.unwrap();
+    assert_eq!(anzahl(album), 1);
+    let tag1 = unteralbum(album, "Tag1").unwrap();
+    assert_eq!(anzahl(tag1), 1);
+    assert_eq!(u.bib.ordner_alben().unwrap().len(), 1, "Verbindung gemerkt");
+
+    // Neue Fotos im Ordner (auch in einem neuen Unterordner) kommen von selbst ins Album
+    foto(&urlaub, "IMG_4.jpg", 40);
+    fs::create_dir_all(urlaub.join("Tag2")).unwrap();
+    foto(&urlaub.join("Tag2"), "IMG_5.jpg", 50);
+    foto(&u.kamera, "IMG_6.jpg", 60);
+    let e = durch();
+    assert_eq!((e.neu, e.in_alben), (3, 2), "das Kamera-Foto bleibt draußen");
+    assert_eq!(anzahl(album), 2);
+    assert_eq!(anzahl(unteralbum(album, "Tag2").unwrap()), 1);
+
+    // Von Hand herausgenommen und im Ordner nur umgezogen → kommt nicht zurück
+    u.bib.aus_album_entfernen(album, &[id_von(&u2)]).unwrap();
+    let u2_neu = urlaub.join("Tag2").join("IMG_2.jpg");
+    fs::rename(&u2, &u2_neu).unwrap();
+    let e = durch();
+    assert_eq!((e.wiedergefunden, e.in_alben), (1, 0));
+    // Aus einem anderen Ordner hierher verschoben → kommt hinein
+    fs::rename(&k1, urlaub.join("IMG_1.jpg")).unwrap();
+    let e = durch();
+    assert_eq!((e.wiedergefunden, e.in_alben), (1, 1));
+    assert_eq!(anzahl(album), 2);
+
+    // Album gelöscht (noch rückgängig zu machen): nichts einsortieren, Verbindung bleibt
+    u.bib.album_loeschen(album).unwrap();
+    foto(&urlaub, "IMG_7.jpg", 70);
+    assert_eq!(durch().in_alben, 0);
+    assert_eq!(u.bib.ordner_alben().unwrap().len(), 1);
+    u.bib.album_wiederherstellen(album).unwrap();
+    foto(&urlaub, "IMG_8.jpg", 80);
+    assert_eq!(durch().in_alben, 1);
+
+    // Endgültig gelöscht → Verbindung weg, auch wenn ein neues Album dieselbe Nummer bekommt
+    u.bib.album_loeschen(album).unwrap();
+    u.bib.geloeschte_alben_entfernen().unwrap();
+    let (neu, _) = u.bib.album_finden_oder_anlegen(None, "Anderes").unwrap();
+    foto(&urlaub, "IMG_9.jpg", 90);
+    assert_eq!(durch().in_alben, 0);
+    assert_eq!(anzahl(neu), 0);
+    assert!(u.bib.ordner_alben().unwrap().is_empty());
+
+    // Abgewählter Ordner: Verbindung weg
+    let album2 = fotothek_lib::an_ort::in_alben(&u.bib, std::slice::from_ref(&urlaub), &plan).unwrap().album.unwrap();
+    assert!(album2 > 0);
+    u.bib.an_ort_ordner_setzen(&wahl[..1]).unwrap();
+    assert!(u.bib.ordner_alben().unwrap().is_empty());
+    // Dateien wurden nur gelesen
+    assert_eq!(dateien_in_bibliothek(&u), 0);
+}

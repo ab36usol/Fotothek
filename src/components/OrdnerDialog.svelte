@@ -52,10 +52,15 @@
   </button>
 {/snippet}
 
-<Dialog titel={eins ? T.ordner.titelEins(frage.ordner[0].name) : T.ordner.titelMehrere(frage.ordner.length)} onabbrechen={() => frage.antwort(null)} breit>
+<Dialog
+  titel={frage.nurAlbum ? T.handy.alsAlbumTitel(frage.ordner[0].name) : eins ? T.ordner.titelEins(frage.ordner[0].name) : T.ordner.titelMehrere(frage.ordner.length)} onabbrechen={() => frage.antwort(null)} breit>
   <form id="ordnerformular" onsubmit={hinzufuegen}>
     <p>{T.ordner.gefunden(fotos, unterordner)}</p>
-    <h3>{T.ordner.frage}</h3>
+    {#if frage.nurAlbum}
+      <p>{T.handy.alsAlbumText}</p>
+    {:else}
+      <h3>{T.ordner.frage}</h3>
+    {/if}
     <div class="optionen" role="radiogroup" aria-label={T.ordner.frage}>
       {@render option("neu", T.ordner.neu)}
       {#if wahl === "neu"}
@@ -94,9 +99,11 @@
         </div>
       {/if}
 
-      {@render option("ohne", T.ordner.ohne)}
-      {#if wahl === "ohne"}
-        <div class="unter"><p class="leise">{T.ordner.ohneText}</p></div>
+      {#if !frage.nurAlbum}
+        {@render option("ohne", T.ordner.ohne)}
+        {#if wahl === "ohne"}
+          <div class="unter"><p class="leise">{T.ordner.ohneText}</p></div>
+        {/if}
       {/if}
     </div>
 
@@ -113,7 +120,7 @@
   {#snippet knoepfe()}
     <Knopf symbol={X} text={T.knoepfe.abbrechen} onclick={() => frage.antwort(null)} />
     <button type="submit" form="ordnerformular" class="formular-knopf" disabled={!bereit}>
-      <Check size={24} strokeWidth={2.2} aria-hidden={true} /><span>{T.knoepfe.hinzufuegen}</span>
+      <Check size={24} strokeWidth={2.2} aria-hidden={true} /><span>{frage.nurAlbum ? T.handy.einsortieren : T.knoepfe.hinzufuegen}</span>
     </button>
   {/snippet}
 </Dialog>

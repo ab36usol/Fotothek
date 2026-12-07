@@ -128,6 +128,8 @@ export interface AlbumWahl {
 /** Rückfrage beim Hinzufügen von Ordnern: in ein Album? (null = abgebrochen, "ohne" = ohne Album) */
 export interface OrdnerFrage {
   ordner: OrdnerInfo[];
+  /** Handy: ein schon gewählter Ordner soll (nachträglich) ein Album werden – ohne „nur hinzufügen“ */
+  nurAlbum?: boolean;
   antwort: (plan: OrdnerAlben | "ohne" | null) => void;
 }
 
@@ -2004,6 +2006,32 @@ class Zustand {
     if (plan) await this.handyOrdnerInAlben(ordner, plan);
   }
 
+  /** Einen schon gewählten Handy-Ordner nachträglich zum Album machen; danach wächst das Album mit dem Ordner mit. */
+  async handyOrdnerAlsAlbum(pfad: string) {
+    let ordner: OrdnerInfo[] = [];
+    try {
+      ordner = (await api.ordnerAnsehen([pfad])).filter((o) => o.fotos > 0).map((o) => ({ ...o, name: ordnerName(o.pfad) }));
+    } catch (e) {
+      console.error(e);
+    }
+    if (ordner.length === 0) {
+      this.melden([T.handy.keineGefunden], "info", 6000);
+      return;
+    }
+    const antwort = await new Promise<OrdnerAlben | "ohne" | null>((ok) => {
+      this.ordnerFrage = {
+        ordner,
+        nurAlbum: true,
+        antwort: (a) => {
+          this.ordnerFrage = null;
+          ok(a);
+        },
+      };
+    });
+    if (antwort === null || antwort === "ohne") return;
+    await this.handyOrdnerInAlben(ordner, antwort);
+  }
+
   /** Nach dem Durchsehen: Handy-Ordner in Alben einsortieren (nur Verweise, die Fotos bleiben, wo sie sind) */
   private async handyOrdnerInAlben(ordner: OrdnerInfo[], plan: OrdnerAlben) {
     let erstes: number | null = null;
@@ -2021,6 +2049,7 @@ class Zustand {
       return;
     }
     await this.albenAktualisieren();
+    await this.handyLaden(); // Verbindung Ordner → Album
     if (fotos === 0) return;
     if (ordner.length > 1 && plan.ziel.art === "neu") this.melden([T.ordner.inAlben], "erfolg", 8000);
     else if (erstes !== null) {
@@ -2048,6 +2077,7 @@ class Zustand {
         await this.abfrageLaden();
         if (e.aufgefrischt > 0) this.fotoStand++;
       }
+      if (e.in_alben > 0) await this.albenAktualisieren();
       const zeilen: string[] = [];
       if (e.neu > 0) zeilen.push(T.handy.neu(e.neu));
       else if (vonHand) zeilen.push(T.handy.nichtsNeues);

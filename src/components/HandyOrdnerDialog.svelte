@@ -3,6 +3,8 @@
   import Check from "@lucide/svelte/icons/check";
   import X from "@lucide/svelte/icons/x";
   import Folder from "@lucide/svelte/icons/folder";
+  import BookPlus from "@lucide/svelte/icons/book-plus";
+  import BookImage from "@lucide/svelte/icons/book-image";
   import Dialog from "./Dialog.svelte";
   import Knopf from "./Knopf.svelte";
   import { api, type HandyOrdner } from "../lib/api";
@@ -42,9 +44,32 @@
     zustand.handyOrdnerDialog = false;
   }
 
+  /** Gewählte Ordner, die schon so gespeichert sind (nur die können zum Album werden) */
+  const gespeichert = $derived(new Set(zustand.handy?.ordner ?? []));
+  /** Ordner → Name seines Albums (nur Alben, die es noch gibt) */
+  const albumVon = $derived(
+    new Map(
+      (zustand.handy?.ordner_alben ?? []).flatMap((v) => {
+        const a = zustand.alben.find((x) => x.id === v.album && x.erstellt_am === v.erstellt_am);
+        return a ? [[v.ordner, a.name] as const] : [];
+      }),
+    ),
+  );
+
+  function geaendert() {
+    return gewaehlt.size !== gespeichert.size || [...gewaehlt].some((p) => !gespeichert.has(p));
+  }
+
   async function uebernehmen() {
     schliessen();
     await zustand.handyOrdnerSetzen([...gewaehlt]);
+  }
+
+  async function alsAlbum(pfad: string) {
+    schliessen();
+    // Andere Änderungen an der Auswahl nicht verlieren
+    if (geaendert()) await zustand.handyOrdnerSetzen([...gewaehlt]);
+    await zustand.handyOrdnerAlsAlbum(pfad);
   }
 </script>
 
@@ -57,8 +82,8 @@
   {:else}
     <ul class="liste">
       {#each liste as o (o.pfad)}
-        <li>
-          <label class:an={gewaehlt.has(o.pfad)}>
+        <li class:an={gewaehlt.has(o.pfad)}>
+          <label>
             <input type="checkbox" checked={gewaehlt.has(o.pfad)} onchange={() => umschalten(o.pfad)} />
             <Folder size={28} aria-hidden={true} />
             <span class="name">{ordnerName(o.pfad, o.name)}</span>
@@ -66,6 +91,16 @@
               <span class="anzahl">{T.handy.anzahl(o.anzahl)}</span>
             {/if}
           </label>
+          {#if gewaehlt.has(o.pfad) && gespeichert.has(o.pfad)}
+            {@const album = albumVon.get(o.pfad)}
+            {#if album !== undefined}
+              <p class="album"><BookImage size={22} aria-hidden={true} /><span>{T.handy.imAlbum(album)}</span></p>
+            {:else}
+              <div class="album">
+                <Knopf symbol={BookPlus} text={T.handy.alsAlbum} art="leise" onclick={() => alsAlbum(o.pfad)} />
+              </div>
+            {/if}
+          {/if}
         </li>
       {/each}
     </ul>
@@ -89,6 +124,14 @@
     flex-direction: column;
     gap: 6px;
   }
+  li {
+    border: 2px solid var(--linie);
+    border-radius: 12px;
+  }
+  li.an {
+    border-color: var(--akzent);
+    background: var(--akzent-hell);
+  }
   label {
     display: flex;
     align-items: center;
@@ -96,21 +139,25 @@
     margin: 0;
     min-height: 64px;
     padding: 6px 14px;
-    border: 2px solid var(--linie);
-    border-radius: 12px;
+    border-radius: 10px;
     font-weight: 400;
     cursor: pointer;
   }
-  label:hover {
+  li:not(.an) label:hover {
     background: var(--hg-flaeche);
   }
-  label.an {
-    border-color: var(--akzent);
-    background: var(--akzent-hell);
-  }
-  label :global(svg) {
+  label :global(svg),
+  .album :global(svg) {
     flex: none;
     color: var(--akzent);
+  }
+  .album {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0 14px 10px 56px;
+    color: var(--text-leise);
   }
   .name {
     flex: 1;
