@@ -256,12 +256,14 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       NDK 30.0.16248370, platform-tools/adb), Gradle-Ablage (`gradle`). Benutzer-Umgebungsvariablen `JAVA_HOME`,
       `ANDROID_HOME`, `NDK_HOME`, `GRADLE_USER_HOME`, `Path` += platform-tools. Rust-Ziel `aarch64-linux-android`
       (Pixel 8a). Offen beim Nutzer: Entwickleroptionen und „USB-Debugging“ am Handy einschalten.
-- [ ] **A1 Gerüst – die Fotothek startet auf dem Handy:**
+- [ ] **A1 Gerüst – die Fotothek startet auf dem Handy:** *(gebaut am 7.12.2026: Rust ohne Fehler, Entwickler-App 69 MB;
+      Windows unverändert, 169 Tests grün – fehlt nur noch der Start auf dem Handy)*
       `crate-type = ["staticlib", "cdylib", "rlib"]`, `#[cfg_attr(mobile, tauri::mobile_entry_point)]` vor `run()`,
       `npm run tauri android init` (erzeugt `src-tauri/gen/android`, kommt ins Git).
       Windows-Teile, die auf Android nicht bauen, abschalten (Ersatz folgt in A3–A6).
       Ergebnis: leere Fotothek startet auf dem Handy; Windows unverändert.
-- [ ] **A2 Datenschutz auf Android:**
+- [ ] **A2 Datenschutz auf Android:** *(Prüfung I im Skript fertig; Internet-Erlaubnis nur in `src/debug`;
+      `reqwest`/`hyper` nutzt Tauri nur in der Entwickler-Version – offen: zusammengesetztes Manifest der fertigen App prüfen)*
       Die fertige App bekommt **keine Internet-Berechtigung** (in `AndroidManifest.xml` für den Release-Bau entfernen) –
       ohne sie lässt Android keine Verbindung zu. Nur beim Entwickeln (`tauri android dev`) braucht die App die
       Verbindung zum Entwicklungs-Server auf dem PC.
