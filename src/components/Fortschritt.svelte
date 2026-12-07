@@ -48,4 +48,18 @@
     font-weight: 700;
     white-space: nowrap;
   }
+  /* Handy hochkant: Text darf umbrechen, der Balken steht darunter */
+  @media (max-width: 700px) {
+    .fortschritt {
+      flex-wrap: wrap;
+      gap: 6px 16px;
+    }
+    .text {
+      white-space: normal;
+      flex: 1 1 100%;
+    }
+    .fortschritt > :global(:last-child) {
+      flex: 1 1 100%;
+    }
+  }
 </style>

@@ -896,7 +896,8 @@
           {#if untertitel}<span class="unter">{untertitel}</span>{/if}
         </div>
       </div>
-      <div class="aktionen">
+      <!-- Handy: nur Symbole (Wunsch des Nutzers) – so passt die Reihe ohne Wischen -->
+      <div class="aktionen" class:nur-symbole={zustand.handy}>
         {#if bildschirm.schmal && zustand.ansicht.art === "suche" && zielAlbum === null && !auswahlModus}
           <Knopf symbol={Search} text={T.navigation.sucheAendern} onclick={sucheAendern} />
         {/if}
@@ -1826,6 +1827,21 @@
     }
     .aktionen:empty {
       display: none;
+    }
+    /* Text bleibt für Vorlesehilfen, ist aber nicht zu sehen */
+    .aktionen.nur-symbole :global(.knopf) {
+      position: relative;
+      min-width: 52px;
+      justify-content: center;
+      padding: 0 12px;
+    }
+    .aktionen.nur-symbole :global(.knopf > span) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .leer h2 {
       font-size: calc(24px * var(--schrift-faktor));
