@@ -20,6 +20,7 @@ const MIGRATIONEN: &[&str] = &[
     include_str!("migrationen/0010_bearbeitung.sql"),
     include_str!("migrationen/0011_beschreibung_winkel.sql"),
     include_str!("migrationen/0012_videos.sql"),
+    include_str!("migrationen/0013_an_ort.sql"),
 ];
 
 pub fn schema_version_aktuell() -> u32 {

@@ -1,0 +1,220 @@
+//! Tests für Fotos „an Ort und Stelle“ (Handy): aufnehmen ohne Kopie, schnell erneut durchsehen,
+//! verschoben/verändert/gelöscht erkennen – und vor allem: Die Dateien werden nie angefasst.
+
+mod gemeinsam;
+
+use fotothek_lib::an_ort::{abgleichen, Abgleich};
+use fotothek_lib::bibliothek::Bibliothek;
+use gemeinsam::*;
+use std::fs;
+use std::path::{Path, PathBuf};
+use tempfile::TempDir;
+
+struct Umgebung {
+    _o: TempDir,
+    /// „Handy“: Kamera-Ordner
+    kamera: PathBuf,
+    bib: Bibliothek,
+}
+
+fn umgebung() -> Umgebung {
+    let o = tempfile::tempdir().unwrap();
+    let kamera = o.path().join("DCIM").join("Camera");
+    fs::create_dir_all(&kamera).unwrap();
+    let bib = Bibliothek::oeffnen(&o.path().join("Fotothek")).unwrap();
+    Umgebung { _o: o, kamera, bib }
+}
+
+fn foto(ordner: &Path, name: &str, saat: u8) -> PathBuf {
+    schreiben(ordner, name, &jpeg_mit_exif(24, 16, saat, 1, "2025:07:01 10:00:00"))
+}
+
+fn durchsehen(u: &Umgebung) -> Abgleich {
+    abgleichen(&u.bib, std::slice::from_ref(&u.kamera), |_, _, _| {}, || {}).unwrap()
+}
+
+fn alle(u: &Umgebung) -> Vec<i64> {
+    u.bib.alle_fotos().unwrap().into_iter().map(|f| f.id).collect()
+}
+
+fn datei_von(u: &Umgebung, id: i64) -> String {
+    u.bib.db().query_row("SELECT datei FROM fotos WHERE id = ?1", [id], |r| r.get(0)).unwrap()
+}
+
+/// Alle Dateien im Fotoordner der Bibliothek (dort darf bei Handy-Fotos nichts landen)
+fn dateien_in_bibliothek(u: &Umgebung) -> usize {
+    let ordner = u.bib.wurzel().join("library");
+    if !ordner.exists() {
+        return 0;
+    }
+    walkdir::WalkDir::new(ordner).into_iter().flatten().filter(|e| e.file_type().is_file()).count()
+}
+
+#[test]
+fn nimmt_fotos_auf_ohne_zu_kopieren() {
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    let b = foto(&u.kamera, "IMG_2.jpg", 20);
+    let vorher_a = fs::read(&a).unwrap();
+
+    let erg = durchsehen(&u);
+    assert_eq!(erg.neu, 2);
+    let ids = alle(&u);
+    assert_eq!(ids.len(), 2);
+
+    // Die Fotothek merkt sich nur den Ort – keine Kopie, kein doppelter Platz
+    assert_eq!(dateien_in_bibliothek(&u), 0);
+    let orte: Vec<String> = ids.iter().map(|&id| datei_von(&u, id)).collect();
+    assert!(orte.contains(&a.to_string_lossy().into_owned()));
+    assert!(orte.contains(&b.to_string_lossy().into_owned()));
+    // Großansicht/Vorschau lesen die Datei an ihrem Ort
+    for &id in &ids {
+        assert!(u.bib.foto_datei(id).unwrap().datei.starts_with(&u.kamera));
+    }
+    // Original unverändert
+    assert_eq!(fs::read(&a).unwrap(), vorher_a);
+}
+
+#[test]
+fn erneutes_durchsehen_liest_nur_neues() {
+    let u = umgebung();
+    foto(&u.kamera, "IMG_1.jpg", 10);
+    assert_eq!(durchsehen(&u).neu, 1);
+
+    // Nichts Neues: nichts wird gelesen
+    let mut gelesen = 0;
+    abgleichen(&u.bib, std::slice::from_ref(&u.kamera), |p, _, g| {
+        if p == fotothek_lib::hinzufuegen::Phase::Kopieren {
+            gelesen = g;
+        }
+    }, || {})
+    .unwrap();
+    assert_eq!(gelesen, 0);
+
+    foto(&u.kamera, "IMG_2.jpg", 20);
+    let erg = durchsehen(&u);
+    assert_eq!(erg.neu, 1);
+    assert_eq!(alle(&u).len(), 2);
+}
+
+#[test]
+fn doppelte_nur_einmal() {
+    let u = umgebung();
+    let whatsapp = u.kamera.parent().unwrap().parent().unwrap().join("WhatsApp");
+    fs::create_dir_all(&whatsapp).unwrap();
+    foto(&u.kamera, "IMG_1.jpg", 10);
+    foto(&whatsapp, "IMG-WA0001.jpg", 10); // gleicher Inhalt
+    let erg = abgleichen(&u.bib, &[u.kamera.clone(), whatsapp], |_, _, _| {}, || {}).unwrap();
+    assert_eq!(erg.neu, 1);
+    assert_eq!(alle(&u).len(), 1);
+}
+
+#[test]
+fn verschobenes_foto_wird_wiedergefunden_und_behaelt_alben() {
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    durchsehen(&u);
+    let id = alle(&u)[0];
+    let album = u.bib.album_anlegen("Urlaub").unwrap();
+    u.bib.zu_alben_hinzufuegen(&[album], &[id]).unwrap();
+    u.bib.favorit_setzen(&[id], true).unwrap();
+
+    // In der Galerie in einen anderen Ordner verschoben
+    let neu_ordner = u.kamera.join("Urlaub");
+    fs::create_dir_all(&neu_ordner).unwrap();
+    let neu = neu_ordner.join("IMG_1.jpg");
+    fs::rename(&a, &neu).unwrap();
+
+    let erg = durchsehen(&u);
+    assert_eq!(erg.wiedergefunden, 1);
+    assert_eq!(erg.neu, 0);
+    assert_eq!(erg.fehlen, 0);
+    assert_eq!(alle(&u), vec![id], "dasselbe Foto, kein neues");
+    assert_eq!(datei_von(&u, id), neu.to_string_lossy());
+    assert_eq!(u.bib.album_fotos(album).unwrap().len(), 1);
+}
+
+#[test]
+fn geloeschte_datei_fehlt_aber_foto_bleibt() {
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    durchsehen(&u);
+    let id = alle(&u)[0];
+    let album = u.bib.album_anlegen("Urlaub").unwrap();
+    u.bib.zu_alben_hinzufuegen(&[album], &[id]).unwrap();
+
+    fs::remove_file(&a).unwrap(); // in der Galerie gelöscht
+    let erg = durchsehen(&u);
+    assert_eq!(erg.fehlen, 1);
+    assert_eq!(alle(&u), vec![id], "Alben usw. bleiben erhalten");
+    assert_eq!(u.bib.fundstellen().unwrap().len(), 0, "Fundstelle vergessen");
+}
+
+#[test]
+fn papierkorb_leeren_loescht_nie_die_datei_und_blendet_aus() {
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    let b = foto(&u.kamera, "IMG_2.jpg", 20);
+    durchsehen(&u);
+    let id_a = alle(&u).into_iter().find(|&id| datei_von(&u, id) == a.to_string_lossy()).unwrap();
+    let vorher = fs::read(&a).unwrap();
+
+    u.bib.in_papierkorb(&[id_a]).unwrap();
+    let erg = u.bib.papierkorb_leeren(None).unwrap();
+    assert_eq!(erg.geloescht, 1);
+    assert_eq!(erg.fehlgeschlagen, 0);
+
+    // Die Datei auf dem Handy ist unangetastet
+    assert_eq!(fs::read(&a).unwrap(), vorher);
+    assert!(b.exists());
+    assert_eq!(alle(&u).len(), 1);
+
+    // … und kommt beim nächsten Durchsehen nicht wieder – auch nicht an anderem Ort
+    assert_eq!(durchsehen(&u).neu, 0);
+    let kopie_ordner = u.kamera.join("Kopie");
+    fs::create_dir_all(&kopie_ordner).unwrap();
+    fs::copy(&a, kopie_ordner.join("IMG_1.jpg")).unwrap();
+    assert_eq!(durchsehen(&u).neu, 0);
+    assert_eq!(alle(&u).len(), 1);
+}
+
+#[test]
+fn veraenderter_inhalt_wird_aufgefrischt() {
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    durchsehen(&u);
+    let id = alle(&u)[0];
+    u.bib.favorit_setzen(&[id], true).unwrap();
+    let sha_vorher: String = u.bib.db().query_row("SELECT sha256 FROM fotos WHERE id = ?1", [id], |r| r.get(0)).unwrap();
+
+    // In der Galerie bearbeitet und an gleicher Stelle gespeichert (andere Größe)
+    fs::write(&a, jpeg_mit_exif(40, 30, 99, 1, "2025:07:01 10:00:00")).unwrap();
+    let erg = durchsehen(&u);
+    assert_eq!(erg.aufgefrischt, 1);
+    assert_eq!(erg.neu, 0);
+    assert_eq!(alle(&u), vec![id], "dasselbe Foto mit Herz");
+    let (sha, breite, vorschau): (String, u32, i64) = u
+        .bib
+        .db()
+        .query_row("SELECT sha256, breite, vorschau FROM fotos WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap();
+    assert_ne!(sha, sha_vorher);
+    assert_eq!(breite, 40);
+    assert_eq!(vorschau, 0, "Vorschau wird neu erzeugt");
+}
+
+#[test]
+fn bibliotheks_fotos_bleiben_unberuehrt() {
+    // Ein Foto, das schon (als Kopie) in der Bibliothek liegt, wird beim Durchsehen nicht doppelt aufgenommen
+    let u = umgebung();
+    let pc = u.kamera.parent().unwrap().parent().unwrap().join("PC");
+    fs::create_dir_all(&pc).unwrap();
+    let p = foto(&pc, "alt.jpg", 10);
+    fotothek_lib::hinzufuegen::hinzufuegen(&u.bib, &[p], |_, _, _| {}, || {});
+    foto(&u.kamera, "IMG_1.jpg", 10);
+    let erg = durchsehen(&u);
+    assert_eq!(erg.neu, 0);
+    assert_eq!(erg.wiedergefunden, 0);
+    assert_eq!(alle(&u).len(), 1);
+    assert!(datei_von(&u, alle(&u)[0]).starts_with("library/"));
+}

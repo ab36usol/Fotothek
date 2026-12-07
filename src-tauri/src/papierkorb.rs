@@ -2,6 +2,8 @@
 //! Zurückholen stellt alles wieder her (Alben, Schlagwörter, Herz bleiben die ganze Zeit erhalten).
 //! Erst „Papierkorb leeren“ löscht endgültig – und zwar nur die Datei in der Bibliothek:
 //! War sie eine Verknüpfung (Hardlink), verschwindet nur dieser Name, das Original bleibt unberührt.
+//! Fotos an Ort und Stelle (Handy, `an_ort.rs`): Die Datei wird NIE gelöscht – das Foto verschwindet nur aus der
+//! Fotothek und wird ausgeblendet, damit es beim nächsten Durchsehen nicht wiederkommt.
 
 use rusqlite::params;
 use serde::Serialize;
@@ -99,8 +101,18 @@ impl Bibliothek {
         let nur: Option<HashSet<i64>> = nur.map(|n| n.iter().copied().collect());
         let mut erg = LeerenErgebnis::default();
         let mut weg = Vec::new();
+        let mut ausblenden = Vec::new();
         for (id, datei, sha) in kandidaten {
             if nur.as_ref().is_some_and(|n| !n.contains(&id)) {
+                continue;
+            }
+            if crate::an_ort::ist_an_ort(&datei) {
+                // Handy-Foto: Datei bleibt, wo sie ist – nur die Fotothek vergisst das Foto
+                let _ = entfernen(&self.vorschau_pfad(&sha));
+                let _ = entfernen(&self.grossbild_pfad(&sha));
+                self.bearbeitete_bilder_loeschen(&sha);
+                ausblenden.push(sha);
+                weg.push(id);
                 continue;
             }
             if !sicherer_relativer_pfad(&datei) {
@@ -130,6 +142,9 @@ impl Bibliothek {
             for id in &weg {
                 erg.geloescht += st.execute([id])?;
             }
+        }
+        for sha in &ausblenden {
+            Bibliothek::ausblenden(&tx, sha)?;
         }
         crate::schlagwoerter::verwaiste_entfernen(&tx)?;
         tx.commit()?;

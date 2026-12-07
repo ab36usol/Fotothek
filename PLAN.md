@@ -286,6 +286,12 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       - Doppelte-Erkennung (SHA-256) bleibt; Vorschaubilder und die Datenbank liegen im App-Speicher.
       - Tests für den neuen Weg (Fotos „an Ort und Stelle“ in der Datenbank, Wiederfinden, Fehlen).
       - Handy: Google Pixel 8a (64 Bit, aktuelles Android) – HEIC und Videos kann Android selbst öffnen.
+      - [x] **A3a Kern** ✅ (7.12.2026): `an_ort.rs` – Fotos an Ort und Stelle (`fotos.datei` = absoluter Pfad),
+            Abgleich der gewählten Ordner (`fundstellen`: nur Neues/Verändertes wird gelesen), verschoben → wiedergefunden,
+            an gleicher Stelle verändert → aufgefrischt, gelöscht → bleibt mit Alben („fehlt“), Papierkorb leeren löscht nie
+            die Datei und blendet aus (`ausgeblendet`), Umzug lässt solche Fotos, wo sie sind. Migration 13. 8 Tests.
+      - [ ] **A3b Android**: Erlaubnis für Fotos und Videos, Ordnerwahl (Kamera vorgewählt), Abgleich beim Start
+            und auf Knopfdruck mit Fortschritt, Begrüßung auf dem Handy, „Fotos hinzufügen“ auf dem Handy.
 - [ ] **A4 Handy-Oberfläche** (gleiche Svelte-Dateien, Anpassung nach Bildschirmbreite):
       Leiste links wird auf schmalen Bildschirmen zur Leiste unten (Symbol und Text);
       Knopfreihen umbrechen statt in Menüs zu verschwinden;

@@ -53,9 +53,18 @@ pub enum Phase {
     Kopieren,
 }
 
+/// Wie eine Datei in die Fotothek kommt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Ablage {
+    /// Verknüpfung oder Kopie in `library/…` (PC)
+    Uebernehmen,
+    /// Datei bleibt, wo sie ist; die Fotothek merkt sich nur den Ort (Handy, siehe `an_ort.rs`)
+    AnOrt,
+}
+
 /// Ergebnis für eine einzelne Datei.
 #[derive(Debug, PartialEq, Eq)]
-enum Ausgang {
+pub(crate) enum Ausgang {
     Neu(i64),
     SchonDa(i64),
     Beschaedigt,
@@ -155,7 +164,7 @@ pub fn hinzufuegen_mit_dateien(
 
     for (i, datei) in dateien.iter().enumerate() {
         melden(Phase::Kopieren, i, gesamt);
-        match eine_datei(bib, datei) {
+        match eine_datei(bib, datei, Ablage::Uebernehmen, None) {
             Ausgang::Neu(id) => {
                 z.hinzugefuegt += 1;
                 if crate::video::ist_hevc(datei) && !*hevc_ok.get_or_insert_with(|| crate::video::abspielbar(datei)) {
@@ -192,7 +201,8 @@ pub fn hinzufuegen_mit_dateien(
     (z, nummern)
 }
 
-fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
+/// Eine Datei verarbeiten. `fingerabdruck`: schon berechnet (SHA-256, Größe), sonst wird er hier gelesen.
+pub(crate) fn eine_datei(bib: &Bibliothek, quelle: &Path, ablage: Ablage, fingerabdruck: Option<(String, u64)>) -> Ausgang {
     // 1. Format am Inhalt erkennen
     let kopf = match bildinfo::kopf_lesen(quelle) {
         Ok(k) => k,
@@ -228,7 +238,7 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
     }
 
     // 2. Fingerabdruck → Duplikat?
-    let (sha, groesse) = match sha256_datei(quelle) {
+    let (sha, groesse) = match fingerabdruck.map(Ok).unwrap_or_else(|| sha256_datei(quelle)) {
         Ok(x) => x,
         Err(e) => {
             protokoll::schreiben(&format!("Nicht lesbar {}: {e}", quelle.display()));
@@ -265,17 +275,29 @@ fn eine_datei(bib: &Bibliothek, quelle: &Path) -> Ausgang {
         None => (bildinfo::zeit_text(&bildinfo::datei_zeit(quelle)), false),
     };
     let endung = format.endung();
-    let relativ = Bibliothek::ablage_relativ(&zeit, &sha, endung);
-    let ziel = bib.absolut(&relativ);
-
-    // 4. + 5. Kopieren und ablegen
-    if let Err(e) = ablegen(bib, quelle, &ziel, &sha, groesse) {
-        protokoll::schreiben(&format!("Kopieren fehlgeschlagen {}: {e}", quelle.display()));
-        return match e {
-            Fehler::Datei(io) if ist_platte_voll(&io) => Ausgang::PlatteVoll,
-            _ => Ausgang::NichtLesbar,
-        };
-    }
+    let relativ = match ablage {
+        Ablage::Uebernehmen => {
+            let relativ = Bibliothek::ablage_relativ(&zeit, &sha, endung);
+            let ziel = bib.absolut(&relativ);
+            // 4. + 5. Kopieren und ablegen
+            if let Err(e) = ablegen(bib, quelle, &ziel, &sha, groesse) {
+                protokoll::schreiben(&format!("Kopieren fehlgeschlagen {}: {e}", quelle.display()));
+                return match e {
+                    Fehler::Datei(io) if ist_platte_voll(&io) => Ausgang::PlatteVoll,
+                    _ => Ausgang::NichtLesbar,
+                };
+            }
+            relativ
+        }
+        // An Ort und Stelle: nichts kopieren, nur den (absoluten) Ort merken
+        Ablage::AnOrt => match std::path::absolute(quelle) {
+            Ok(p) if crate::an_ort::ist_an_ort(&p.to_string_lossy()) => p.to_string_lossy().into_owned(),
+            _ => {
+                protokoll::schreiben(&format!("Kein fester Ort: {}", quelle.display()));
+                return Ausgang::NichtLesbar;
+            }
+        },
+    };
 
     // 6. Eintragen
     let name = quelle.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();

@@ -4,6 +4,7 @@
 //! keine Telemetrie und kein Auto-Update. Siehe CLAUDE.md und scripts/datenschutz-pruefung.mjs.
 
 pub mod alben;
+pub mod an_ort;
 pub mod app_symbol;
 pub mod bibliothek;
 pub mod bildinfo;
