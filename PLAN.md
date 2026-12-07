@@ -314,6 +314,10 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       README, ANLEITUNG (Handy-Abschnitt), TECHNIK, DATENSCHUTZ und CLAUDE.md
       („Windows- und Android-Programm“) ergänzen. Danach: Zusammenführen mit `main` – nur mit OK des Nutzers.
 
+- [x] **Nachtrag App-Symbol** ✅ (Wunsch des Nutzers, 7.12.2026): neues Symbol „Sofortbild mit Herz“ für PC und Handy
+      (aus 6 Vorschlägen gewählt); auf dem Handy in den Einstellungen umschaltbar zwischen „Sofortbild“ und „Fotostapel“
+      (activity-alias + `SymbolPlugin.kt`), auf dem Pixel 8a ausprobiert. Auf dem PC nur „Sofortbild“.
+
 **Ehrlich vorab**
 - PC und Handy sind zwei getrennte Fotosammlungen; ohne Internet gibt es keinen automatischen Abgleich.
   Ein Austausch per Kabel oder Sicherung wäre eine spätere, eigene Etappe.
