@@ -251,10 +251,11 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
 - Datenschutz gilt unverändert: die Android-App darf nie ins Internet (siehe A2).
 - Bedienung wie bisher: Symbol und Text, große Trefferflächen, keine versteckten Menüs, alles auf Deutsch.
 
-- [ ] **A0 Werkzeuge** (nur mit OK des Nutzers – großer Download, etwa 10 GB):
-      Android Studio (SDK, NDK, Java), Umgebungsvariablen `JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`;
-      Rust-Ziele `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android`.
-      Handy: Entwickleroptionen und „USB-Debugging“ einschalten, per Kabel verbinden.
+- [x] **A0 Werkzeuge** ✅ (7.12.2026) – ohne Android Studio, nur was zum Bauen nötig ist, alles auf `D:\Android`
+      (auf C: ist wenig Platz): Java 17 (`jdk-17`), Android-SDK (`Sdk`: Plattform 36, Build-Tools 36.1.0,
+      NDK 30.0.16248370, platform-tools/adb), Gradle-Ablage (`gradle`). Benutzer-Umgebungsvariablen `JAVA_HOME`,
+      `ANDROID_HOME`, `NDK_HOME`, `GRADLE_USER_HOME`, `Path` += platform-tools. Rust-Ziel `aarch64-linux-android`
+      (Pixel 8a). Offen beim Nutzer: Entwickleroptionen und „USB-Debugging“ am Handy einschalten.
 - [ ] **A1 Gerüst – die Fotothek startet auf dem Handy:**
       `crate-type = ["staticlib", "cdylib", "rlib"]`, `#[cfg_attr(mobile, tauri::mobile_entry_point)]` vor `run()`,
       `npm run tauri android init` (erzeugt `src-tauri/gen/android`, kommt ins Git).
