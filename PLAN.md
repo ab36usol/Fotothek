@@ -266,16 +266,20 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       Verbindung zum Entwicklungs-Server auf dem PC.
       Prüfskript erweitern: Release-Manifest ohne `INTERNET`; Abhängigkeitsbaum für Android prüfen
       (`cargo tree --target aarch64-linux-android`) und Netzwerk-Bausteine darin erklären oder ausschließen.
-- [ ] **A3 Speicherort und Fotos holen** – *Entscheidung des Nutzers nötig, bevor es losgeht:*
-      Auf Android gibt es keine Verknüpfungen (Hardlinks) zu den Handy-Fotos. Möglichkeiten:
-      - (a) Alles kopieren wie bisher → braucht auf dem Handy doppelten Platz.
-      - (b) Handy-Fotos dort lassen, wo sie sind, und nur lesen; die Fotothek merkt sich Alben, Herzen usw.
-        → kein doppelter Platz. Wird ein Foto in der Galerie gelöscht, fehlt es auch in der Fotothek.
-        „Papierkorb leeren“ entfernt nur aus der Fotothek, nie aus der Galerie.
-      - Vorschlag: (b) für die Fotos des Handys, (a) für Fotos von anderswo (z. B. aus WhatsApp-Ordnern).
-      Hinzufügen über die Foto-Auswahl von Android statt Ziehen ins Fenster; „Ordner hinzufügen“ über die
-      Ordnerwahl von Android. Doppelte-Erkennung (SHA-256) und absturzsicheres Speichern bleiben gleich.
-      Bibliothek im App-Speicher; Tests für den neuen Weg.
+- [ ] **A3 Speicherort und Fotos holen** – *Entscheidung des Nutzers (7.12.2026): Handy-Fotos nur lesen.*
+      Auf Android gibt es keine Verknüpfungen (Hardlinks) zu den Handy-Fotos. Deshalb:
+      - Die Fotos bleiben, wo sie sind (Kamera-Ordner, WhatsApp …), und sind weiter in der normalen Galerie-App zu sehen.
+        Die Fotothek liest sie nur und merkt sich Alben, Herzen, Schlagwörter, Beschreibung, Bearbeitung –
+        **kein doppelter Platz**. Fast alle wichtigen Fotos sind schon auf dem Handy.
+      - Die Fotothek verändert, verschiebt oder löscht nie ein Foto des Handys. „Papierkorb leeren“ entfernt nur aus der
+        Fotothek, nie aus der Galerie.
+      - Wird ein Foto in der Galerie gelöscht oder verschoben, erkennt die Fotothek das beim nächsten Durchsehen
+        (am Inhalt, SHA-256): verschoben → wiedergefunden, gelöscht → freundlicher Hinweis, Alben-Einträge bleiben erhalten.
+      - Lesen über die Foto-Berechtigung von Android (Fotos und Videos), Auswahl „welche Ordner“
+        (z. B. nur Kamera); neue Handy-Fotos beim Start finden.
+      - Doppelte-Erkennung (SHA-256) bleibt; Vorschaubilder und die Datenbank liegen im App-Speicher.
+      - Tests für den neuen Weg (Fotos „an Ort und Stelle“ in der Datenbank, Wiederfinden, Fehlen).
+      - Handy: Google Pixel 8a (64 Bit, aktuelles Android) – HEIC und Videos kann Android selbst öffnen.
 - [ ] **A4 Handy-Oberfläche** (gleiche Svelte-Dateien, Anpassung nach Bildschirmbreite):
       Leiste links wird auf schmalen Bildschirmen zur Leiste unten (Symbol und Text);
       Knopfreihen umbrechen statt in Menüs zu verschwinden;
