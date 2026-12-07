@@ -351,8 +351,36 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
 
 **Ehrlich vorab**
 - PC und Handy sind zwei getrennte Fotosammlungen; ohne Internet gibt es keinen automatischen Abgleich.
-  Ein Austausch per Kabel oder Sicherung wäre eine spätere, eigene Etappe.
+  Austausch der Angaben (Alben, Herzen, Schlagwörter …) ohne Internet: siehe Etappe Ü.
 - Größter Aufwand: A3 (Android erlaubt keinen freien Dateizugriff) und A4 (kleiner Bildschirm).
+
+## Etappe Ü – Angaben zwischen Geräten übertragen (Wunsch des Nutzers, 7.12.2026)
+Alben, Herzen, Schlagwörter usw. von einer Fotothek in eine andere bringen – **nur die Angaben, ohne Fotos**.
+Gilt für PC und Handy in alle Richtungen (Handy → PC, PC → Handy, PC → PC, Handy → Handy). Nach A6 (braucht dessen
+Ordnerwahl/„Teilen“ auf dem Handy); auf `android` bauen, damit beide Fassungen es gleich haben.
+
+- [ ] **Ü1 Angaben speichern („Angaben weitergeben“):** eine kleine Datei (z. B. `Fotothek-Angaben-2026-12-07.fotothek`,
+      innen JSON, mit Formatversion) – keine Fotos, keine Dateipfade, keine Vorschaubilder. Je Foto der Fingerabdruck
+      des Inhalts (SHA-256) plus: Herz, Schlagwörter (mit Ober-/Unter-Schlagwort), Alben (mit Unteralben und
+      Reihenfolge), Beschreibung, Datum und Ort von Hand, Bearbeitung, jeweils mit Zeitpunkt der letzten Änderung.
+      Am PC: Ordner/USB-Stick wählen; am Handy: Ordnerwahl von Android oder „Teilen“ (z. B. per Kabel auf den PC).
+- [ ] **Ü2 Angaben einlesen – zusammenführen, nie überschreiben:**
+      - Fotos werden am Inhalt erkannt (gleicher Fingerabdruck), egal wo und unter welchem Namen sie liegen.
+        Angaben zu Fotos, die es hier nicht gibt, werden übersprungen (verschickte, verkleinerte Kopien sind
+        andere Fotos – ehrlich in der Meldung sagen).
+      - Alben: gleicher Name → zusammenlegen (Fotos dazu), neue Alben anlegen; Unteralben ebenso.
+      - Herzen und Schlagwörter: addieren – es geht nichts verloren, nichts wird entfernt.
+      - Beschreibung, Datum/Ort von Hand, Bearbeitung: Steht hier nichts → übernehmen; beide verschieden →
+        die jüngere Änderung gewinnt.
+      - Papierkorb und Löschen werden **nicht** übertragen (ein Gerät kann beim anderen nie Fotos löschen);
+        Fotos im Papierkorb bekommen keine Angaben dazu.
+      - Alles in einer Transaktion; vorher kurze Rückfrage mit Vorschau („Für 1.230 Ihrer Fotos sind Angaben
+        dabei: 3 neue Alben, 85 Herzen …“), danach freundliche Zusammenfassung; „Rückgängig“ für ein paar Sekunden
+        (Stand vorher merken). Zweimal dieselbe Datei einlesen ändert nichts mehr.
+- [ ] **Ü3 Oberfläche und Tests:** in den Einstellungen ein Bereich „Mit anderem Gerät abgleichen“ mit zwei großen
+      Knöpfen „Angaben weitergeben“ / „Angaben übernehmen“; Texte in `texte.ts`. Tests mit selbst erzeugten
+      Testbildern: zwei Bibliotheken, gleiche Fotos an verschiedenen Orten, Konflikte, doppeltes Einlesen,
+      kaputte/fremde Datei, Datei aus neuerer Fotothek-Version (freundlich ablehnen).
 
 ## Später (nur vorbereitet)
 Ähnliche Fotos.
