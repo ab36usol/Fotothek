@@ -298,3 +298,20 @@ fn ordner_wird_wie_am_pc_zum_album() {
     assert_eq!(dateien_in_bibliothek(&u), 0);
     assert_eq!(fs::read(&a).unwrap(), vorher);
 }
+
+#[test]
+fn neuer_leser_liest_uebergangene_dateien_noch_einmal() {
+    use fotothek_lib::an_ort::{LESER, LESER_STAND};
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    foto(&u.kamera, "IMG_2.jpg", 20);
+    assert_eq!(durchsehen(&u).neu, 2);
+    // So, als hätte ein älterer Leser IMG_1 nicht aufnehmen können (z. B. HEIC vor Etappe A5):
+    // Fundstelle gemerkt, aber kein Foto
+    u.bib.db().execute("DELETE FROM fotos WHERE datei = ?1", [a.to_string_lossy()]).unwrap();
+    u.bib.einstellung_setzen(LESER, "1").unwrap();
+    assert_eq!(durchsehen(&u).neu, 1, "übergangene Datei wird mit dem neuen Leser nachgeholt");
+    assert_eq!(u.bib.einstellung(LESER).unwrap().as_deref(), Some(LESER_STAND));
+    // … aber nur einmal: danach wieder nur Neues
+    assert_eq!(durchsehen(&u).neu, 0);
+}

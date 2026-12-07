@@ -322,10 +322,13 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
             Wunsch des Nutzers). Bearbeiten: Erklärsatz nur mit Bedienhinweisen. Weitergeben/Drucken, Sicherung,
             Speicherort und Detailkarten auf dem Handy ausgeblendet bis A6. Querformat (niedrig ≤ 500 px): Leiste unten
             wie hochkant, Ränder für die Kamera-Aussparung seitlich.
-- [ ] **A5 iPhone-Fotos und Videos auf Android:**
-      HEIC über die eingebaute Bild-Entschlüsselung von Android (ab Android 9),
-      Standbild und Länge von Videos über Android statt Windows Media Foundation;
-      kleines eigenes Tauri-Plugin (Kotlin) oder direkt über das NDK – vorher abwägen.
+- [x] **A5 iPhone-Fotos und Videos auf Android:** ✅
+      Kleines eigenes Kotlin-Plugin `BilderPlugin.kt` + `handy_bilder.rs` (statt NDK: weniger Code, gleiche Wege
+      wie Android selbst). HEIC über `BitmapFactory` (ab Android 9, davor „fehlt“ wie die Windows-Erweiterung),
+      Video-Standbild über `MediaMetadataRetriever` (Android dreht schon – wird zurückgenommen, damit Vorschau und
+      Großansicht wie unter Windows drehen). Pixel als Rohdaten über eine Datei im Cache der App (sofort gelöscht).
+      `wic.rs`/`video.rs` binden es als `innen` ein – Aufrufer unverändert. Länge der Videos liest `video.rs`
+      ohnehin selbst. Früher übergangene Handy-Dateien werden einmalig neu gelesen (`handy_leser`-Stand 2).
 - [ ] **A6 Weitergeben, Drucken, Sicherung, Karten:**
       - Weitergeben über „Teilen“ von Android (WhatsApp, E-Mail …), weiterhin mit Größe und „Ort mitgeben“.
       - Drucken über den Druckdienst von Android.

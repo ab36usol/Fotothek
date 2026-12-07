@@ -11,6 +11,8 @@ pub mod bildinfo;
 pub mod db;
 pub mod fehler;
 pub mod handy;
+#[cfg(target_os = "android")]
+pub mod handy_bilder;
 pub mod heif;
 pub mod hinzufuegen;
 pub mod kalender;
@@ -1165,10 +1167,14 @@ fn kachel_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>>
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(app_symbol::plugin())
-        .plugin(handy::plugin())
+        .plugin(handy::plugin());
+    // Handy: HEIC-Fotos und Video-Standbilder über Android (am PC macht das Windows)
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(handy_bilder::plugin());
+    builder
         .register_asynchronous_uri_scheme_protocol("foto", |ctx, anfrage, antwort| {
             let app = ctx.app_handle().clone();
             let pfad = anfrage.uri().path().to_string();

@@ -35,6 +35,12 @@ use crate::ordner::{OrdnerAlben, OrdnerAlbenErgebnis};
 /// Einstellung: die gewählten Ordner (JSON-Liste der Pfade)
 pub const ORDNER: &str = "handy_ordner";
 
+/// Einstellung: mit welchem Stand der Leser die Ordner zuletzt durchgesehen wurden.
+pub const LESER: &str = "handy_leser";
+/// Erhöhen, wenn die Fotothek neue Formate lesen kann (2 = HEIC und Video-Standbilder auf dem Handy, Etappe A5):
+/// Dateien, die bisher nicht aufgenommen werden konnten, werden dann einmal neu gelesen.
+pub const LESER_STAND: &str = "2";
+
 /// Liegt das Foto an Ort und Stelle (absoluter Pfad) statt in `library/…`?
 pub fn ist_an_ort(datei: &str) -> bool {
     Path::new(datei).is_absolute()
@@ -72,6 +78,7 @@ pub fn abgleichen(
     mut neu_eingetragen: impl FnMut(),
 ) -> Ergebnis<Abgleich> {
     melden(Phase::Suchen, 0, 0);
+    bib.uebergangene_vergessen()?;
     let dateien = hinzufuegen::dateien_sammeln(ordner, bib.wurzel());
     let bekannt = bib.fundstellen()?;
     let mut gefunden = HashSet::new();
@@ -205,6 +212,22 @@ impl Bibliothek {
 
     fn fundstelle_entfernen(&self, datei: &str) -> Ergebnis<()> {
         self.db().execute("DELETE FROM fundstellen WHERE datei = ?1", [datei])?;
+        Ok(())
+    }
+
+    /// Neuer Leser-Stand: Fundstellen von Dateien vergessen, die nicht in der Fotothek sind (und nicht ausgeblendet),
+    /// damit sie beim Durchsehen noch einmal gelesen werden – einmal je Stand.
+    fn uebergangene_vergessen(&self) -> Ergebnis<()> {
+        if self.einstellung(LESER)?.as_deref() == Some(LESER_STAND) {
+            return Ok(());
+        }
+        let n = self.db().execute(
+            "DELETE FROM fundstellen
+             WHERE sha256 NOT IN (SELECT sha256 FROM fotos) AND sha256 NOT IN (SELECT sha256 FROM ausgeblendet)",
+            [],
+        )?;
+        self.einstellung_setzen(LESER, LESER_STAND)?;
+        protokoll::schreiben(&format!("Handy-Leser Stand {LESER_STAND}: {n} übergangene Dateien werden neu gelesen"));
         Ok(())
     }
 
