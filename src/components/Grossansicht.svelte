@@ -254,25 +254,15 @@
     wurzel?.focus();
   }
 
-  // Handy quer: gleich ins Vollbild (Wunsch des Nutzers); wieder hochkant endet es – aber nur, wenn es von selbst kam.
-  // Wer im Querformat das Vollbild selbst beendet, bleibt draußen, bis er das Handy wieder dreht.
-  let vollbildVonSelbst = false;
+  // Handy (Wunsch des Nutzers): Fotos öffnen immer im Vollbild, hochkant wie quer. Die Ansicht mit Infos und Knöpfen
+  // gibt es nur hochkant – Finger zusammenziehen bei ganzem Foto; quer geht es von selbst wieder ins Vollbild.
+  const quer = window.matchMedia("(orientation: landscape)");
   $effect(() => {
     if (!zustand.handy) return;
-    const quer = window.matchMedia("(orientation: landscape)");
-    const pruefen = () =>
-      untrack(() => {
-        if (quer.matches && !vollbild) {
-          vollbildVonSelbst = true;
-          vollbildSetzen(true);
-        } else if (!quer.matches && vollbild && vollbildVonSelbst) {
-          vollbildVonSelbst = false;
-          vollbildSetzen(false);
-        }
-      });
-    pruefen();
-    quer.addEventListener("change", pruefen);
-    return () => quer.removeEventListener("change", pruefen);
+    untrack(() => vollbildSetzen(true));
+    const gedreht = () => untrack(() => quer.matches && !vollbild && vollbildSetzen(true));
+    quer.addEventListener("change", gedreht);
+    return () => quer.removeEventListener("change", gedreht);
   });
 
   // Handy gesperrt oder App kurz verlassen: Android blendet die Leisten wieder ein – beim Zurückkommen erneut ausblenden
@@ -356,8 +346,9 @@
     else if (e.key === "ArrowLeft") zurueck();
     else if (e.key === "ArrowRight") weiter();
     else if (e.key === "Escape") {
-      if (vollbild) vollbildSetzen(false);
-      else onschliessen();
+      // Handy (Zurück-Taste): Vollbild ist dort der Normalfall – also gleich schließen
+      if (vollbild && !zustand.handy) vollbildSetzen(false);
+      else schliessen();
     } else if (e.key === "f" || e.key === "F" || e.key === "F11") vollbildSetzen(!vollbild);
     else if ((e.key === "i" || e.key === "I") && !vollbild) detailsUmschalten();
     else if (e.key === "h" || e.key === "H") herz();
@@ -448,11 +439,9 @@
   function zeigerHoch(e: PointerEvent) {
     if (!zeiger.delete(e.pointerId)) return;
     if (pinch) {
-      // Finger zusammenziehen, obwohl das ganze Foto schon zu sehen ist: Vollbild beenden (statt eines Knopfes)
-      if (vollbild && pinch.zoom <= 1 && pinch.verhaeltnis < 0.75) {
-        vollbildVonSelbst = false;
-        vollbildSetzen(false);
-      }
+      // Finger zusammenziehen, obwohl das ganze Foto schon zu sehen ist: Vollbild beenden (statt eines Knopfes);
+      // auf dem Handy nur hochkant – quer gibt es nur das Vollbild
+      if (vollbild && pinch.zoom <= 1 && pinch.verhaeltnis < 0.75 && !(zustand.handy && quer.matches)) vollbildSetzen(false);
       if (zeiger.size < 2) pinch = null;
       startX = null;
       return;
@@ -492,7 +481,7 @@
   }}
   class:vollbild
   class:steuerung
-  class:ohne-knoepfe={zustand.handy}
+  class:handy={zustand.handy}
 >
   <div class="oben">
     {#if vollbild}
@@ -1023,8 +1012,31 @@
     padding: 0;
   }
   /* Handy: im Vollbild weder Knöpfe noch Tipps – beenden mit Finger zusammenziehen oder Zurück (Wunsch des Nutzers) */
-  .vollbild.ohne-knoepfe .oben {
+  .vollbild.handy .oben {
     display: none;
+  }
+  /* Handy, Ansicht mit Infos: nur Symbole (der Text bleibt für Vorlesehilfen), etwas Abstand zur Gestenleiste */
+  .handy .oben .knopf,
+  .handy .info-knoepfe .knopf {
+    position: relative;
+    min-width: 52px;
+    justify-content: center;
+    padding: 0 12px;
+  }
+  .handy .oben .knopf > span,
+  .handy .info-knoepfe .knopf > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .handy .oben .position {
+    display: none;
+  }
+  .grossansicht.handy:not(.vollbild) {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 14px);
   }
   .vollbild .oben {
     position: absolute;

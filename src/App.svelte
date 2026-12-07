@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { open } from "@tauri-apps/plugin-dialog";
   import ImagePlus from "@lucide/svelte/icons/image-plus";
@@ -220,6 +220,17 @@
   // ---------------------------------------------------------------- Auswahl
   const auswahlAnzahl = $derived(zustand.auswahl?.size ?? 0);
   const alleGewaehlt = $derived(auswahlAnzahl > 0 && auswahlAnzahl === zustand.sichtbareFotos.length);
+
+  // Handy (Wunsch des Nutzers): Ist das letzte Foto abgewählt, endet die Auswahl von selbst.
+  // Nicht beim Auswählen für ein Album – dort beginnt man ja mit keinem Foto.
+  let warGewaehlt = false;
+  $effect(() => {
+    const n = auswahlAnzahl;
+    if (zustand.handy && zustand.auswahl !== null && zustand.auswahlFuer === null && warGewaehlt && n === 0) {
+      untrack(() => zustand.auswahlBeenden());
+    }
+    warGewaehlt = n > 0;
+  });
 
   function auswahlStarten() {
     letzteAuswahl = null;
@@ -1737,7 +1748,7 @@
       display: flex;
       flex: none;
       gap: 4px;
-      padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+      padding: 6px max(6px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
       background: var(--hg-flaeche);
       border-top: 2px solid var(--linie);
     }

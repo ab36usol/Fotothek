@@ -16,6 +16,7 @@
   import { vorschauAdresse, type FotoKurz } from "../lib/api";
   import { zerlegen, monatsTitel, tagesTitel, datumKurz, dauerText } from "../lib/datum";
   import { T } from "../lib/texte";
+  import { zustand } from "../lib/zustand.svelte";
 
   interface Props {
     fotos: FotoKurz[];
@@ -501,11 +502,12 @@
                   {#if gewaehlt}<Check size={26} strokeWidth={3.2} />{/if}
                 </span>
               {/if}
-              {#if f.fav && (!onherz || auswahl !== null || sortieren)}
+              <!-- Handy: Herzen nur in der Einzelansicht (Wunsch des Nutzers) -->
+              {#if !zustand.handy && f.fav && (!onherz || auswahl !== null || sortieren)}
                 <span class="herz an still" aria-hidden="true"><Heart size={24} fill="currentColor" /></span>
               {/if}
             </button>
-            {#if onherz && auswahl === null && !sortieren}
+            {#if onherz && auswahl === null && !sortieren && !zustand.handy}
               <button
                 type="button"
                 class="herz"
