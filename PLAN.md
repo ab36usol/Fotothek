@@ -290,8 +290,15 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
             Abgleich der gewählten Ordner (`fundstellen`: nur Neues/Verändertes wird gelesen), verschoben → wiedergefunden,
             an gleicher Stelle verändert → aufgefrischt, gelöscht → bleibt mit Alben („fehlt“), Papierkorb leeren löscht nie
             die Datei und blendet aus (`ausgeblendet`), Umzug lässt solche Fotos, wo sie sind. Migration 13. 8 Tests.
-      - [ ] **A3b Android**: Erlaubnis für Fotos und Videos, Ordnerwahl (Kamera vorgewählt), Abgleich beim Start
-            und auf Knopfdruck mit Fortschritt, Begrüßung auf dem Handy, „Fotos hinzufügen“ auf dem Handy.
+      - [x] **A3b Android** ✅ (7.12.2026): `FotosPlugin.kt` + `handy.rs` – Erlaubnis nur zum Lesen (Fotos, Videos,
+            Aufnahmeorte; Datenschutz-Prüfung verbietet Schreib-Erlaubnisse), Ordnerliste aus dem Foto-Verzeichnis
+            von Android, „Kamera“ vorgewählt (Einstellung `handy_ordner`), Abgleich beim Start, beim Zurückkehren in
+            die App und auf Knopfdruck, Fortschritt nur wenn wirklich gelesen wird; Androids Papierkorb (`.trashed-…`)
+            zählt nicht. Einstellungen › „Fotos auf dem Handy“, Begrüßung Schritt 2 auf dem Handy, Fenster „Ordner wählen“.
+            Auf dem Pixel 8a: 3.445 Fotos/Videos aus „Kamera“ in gut 3 Minuten (Entwickler-Version), nichts kopiert,
+            keine Fehler; erneutes Durchsehen 2,8 s.
+      - [ ] **A3c**: „Fotos hinzufügen“/„Ordner hinzufügen“ auf dem Handy (Foto-Auswahl von Android liefert
+            `content://`-Adressen) – auf dem Handy stattdessen zur Ordnerwahl führen; zusammen mit A4 (Oberfläche).
 - [ ] **A4 Handy-Oberfläche** (gleiche Svelte-Dateien, Anpassung nach Bildschirmbreite):
       Leiste links wird auf schmalen Bildschirmen zur Leiste unten (Symbol und Text);
       Knopfreihen umbrechen statt in Menüs zu verschwinden;

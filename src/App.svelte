@@ -290,6 +290,7 @@
       zustand.ortDialog ||
       zustand.filterDialog ||
       zustand.ordnerFrage ||
+      zustand.handyOrdnerDialog ||
       zustand.begruessung ||
       zustand.speicherort !== null ||
       zustand.grossansicht !== null

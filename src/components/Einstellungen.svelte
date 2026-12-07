@@ -16,11 +16,17 @@
   import ChartPie from "@lucide/svelte/icons/chart-pie";
   import Info from "@lucide/svelte/icons/info";
   import EyeOff from "@lucide/svelte/icons/eye-off";
+  import Images from "@lucide/svelte/icons/images";
+  import Folder from "@lucide/svelte/icons/folder";
+  import FolderCog from "@lucide/svelte/icons/folder-cog";
+  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
+  import Settings from "@lucide/svelte/icons/settings";
   import { open } from "@tauri-apps/plugin-dialog";
   import Knopf from "./Knopf.svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
   import Wahlen from "./Wahlen.svelte";
   import AppSymbolBild from "./AppSymbolBild.svelte";
+  import { ordnerName } from "../lib/handy";
   import { api } from "../lib/api";
   import { aussehen, THEMEN } from "../lib/aussehen.svelte";
   import { zustand } from "../lib/zustand.svelte";
@@ -46,6 +52,26 @@
       await api.appSymbolSetzen(name);
       appSymbol = name;
       zustand.melden([T.einstellungen.appSymbolGewechselt], "info", 10000);
+    } catch (e) {
+      zustand.fehlerMelden(e);
+    }
+  }
+
+  // Fotos auf dem Handy: Lehnt man ab, fragt Android irgendwann nicht mehr – dann helfen nur die Handy-Einstellungen
+  let handyAbgelehnt = $state(false);
+  $effect(() => {
+    zustand.handyLaden();
+  });
+
+  async function handyFreigeben() {
+    const vorher = zustand.handy?.erlaubnis;
+    const erlaubnis = await zustand.handyFreigeben();
+    handyAbgelehnt = erlaubnis === vorher && erlaubnis !== "alle";
+  }
+
+  async function handyEinstellungen() {
+    try {
+      await api.handyEinstellungenOeffnen();
     } catch (e) {
       zustand.fehlerMelden(e);
     }
@@ -113,6 +139,52 @@
             </span>
           {/snippet}
         </Wahlen>
+      </section>
+    {/if}
+
+    {#if zustand.handy}
+      {@const h = zustand.handy}
+      <section>
+        <h2>{T.handy.titel}</h2>
+        <p class="leise">{T.handy.text}</p>
+        {#if h.erlaubnis !== "alle"}
+          <p class="hinweis">{h.erlaubnis === "keine" ? T.handy.keineErlaubnis : T.handy.teilweise}</p>
+          {#if handyAbgelehnt}
+            <p class="hinweis">{T.handy.abgelehnt}</p>
+          {/if}
+          <div class="reihe">
+            <Knopf
+              symbol={Images}
+              text={h.erlaubnis === "keine" ? T.handy.freigeben : T.handy.allesFreigeben}
+              art="haupt"
+              onclick={handyFreigeben}
+            />
+            {#if handyAbgelehnt}
+              <Knopf symbol={Settings} text={T.handy.handyEinstellungen} onclick={handyEinstellungen} />
+            {/if}
+          </div>
+        {/if}
+        {#if h.erlaubnis !== "keine"}
+          {#if h.ordner && h.ordner.length > 0}
+            <p>{T.handy.gewaehlt}</p>
+            <ul class="handy-ordner">
+              {#each h.ordner as o (o)}
+                <li><Folder size={26} aria-hidden={true} /><span>{ordnerName(o)}</span></li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="hinweis">{T.handy.keineOrdner}</p>
+          {/if}
+          <div class="reihe">
+            <Knopf symbol={FolderCog} text={T.handy.ordnerWaehlen} onclick={() => (zustand.handyOrdnerDialog = true)} />
+            <Knopf
+              symbol={RefreshCw}
+              text={zustand.handyLaeuft ? T.fortschritt.handySuchen : T.handy.jetztSehen}
+              deaktiviert={!h.ordner?.length || zustand.hinzufuegen !== null || zustand.sicherung !== null}
+              onclick={() => zustand.handyAbgleichen(true)}
+            />
+          </div>
+        {/if}
       </section>
     {/if}
 
@@ -369,5 +441,29 @@
     border-radius: 12px;
     background: var(--akzent-hell);
     font-weight: 700;
+  }
+  .reihe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .handy-ordner {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .handy-ordner li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+  }
+  .handy-ordner :global(svg) {
+    flex: none;
+    color: var(--akzent);
   }
 </style>

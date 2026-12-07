@@ -11,6 +11,11 @@
       return { text: T.fortschritt.sichern(s.erledigt, s.gesamt), anteil: s.erledigt / s.gesamt };
     }
     const h = zustand.hinzufuegen;
+    if (h && zustand.handyLaeuft) {
+      // Durchsehen der Handy-Ordner: nur zeigen, wenn wirklich etwas gelesen wird (sonst flackert es bei jedem Start)
+      if (h.phase === "suchen" || h.gesamt === 0) return null;
+      return { text: T.fortschritt.handyLesen(h.erledigt, h.gesamt), anteil: h.erledigt / h.gesamt };
+    }
     if (h) {
       if (h.phase === "suchen" || h.gesamt === 0) return { text: T.fortschritt.suchen, anteil: null };
       return { text: T.fortschritt.hinzufuegen(h.erledigt, h.gesamt), anteil: h.erledigt / h.gesamt };

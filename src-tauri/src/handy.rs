@@ -1,0 +1,118 @@
+//! Fotos auf dem Handy (nur Android): Erlaubnis erfragen und Ordner mit Fotos auflisten.
+//! Die Android-Seite steht in `gen/android/app/src/main/java/de/fotothek/app/FotosPlugin.kt`;
+//! das Durchsehen der gewählten Ordner macht `an_ort::abgleichen` (gleich auf PC und Handy).
+//! Auf dem PC liefert `erlaubnis` `None` – dort gibt es diesen Teil der Oberfläche nicht.
+
+use serde::{Deserialize, Serialize};
+use tauri::plugin::{Builder, TauriPlugin};
+use tauri::{AppHandle, Runtime};
+
+use crate::fehler::Fehler;
+
+/// Ein Ordner mit Fotos auf dem Handy (z. B. „Camera“)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HandyOrdner {
+    pub pfad: String,
+    pub name: String,
+    pub anzahl: u32,
+}
+
+#[cfg(target_os = "android")]
+struct Fotos<R: Runtime>(tauri::plugin::PluginHandle<R>);
+
+pub fn plugin<R: Runtime>() -> TauriPlugin<R> {
+    Builder::new("handy-fotos")
+        .setup(|_app, _api| {
+            #[cfg(target_os = "android")]
+            {
+                use tauri::Manager;
+                let griff = _api.register_android_plugin("de.fotothek.app", "FotosPlugin")?;
+                _app.manage(Fotos(griff));
+            }
+            Ok(())
+        })
+        .build()
+}
+
+#[cfg(target_os = "android")]
+async fn aufrufen<R: Runtime, T: serde::de::DeserializeOwned>(
+    app: &AppHandle<R>,
+    befehl: &str,
+    daten: serde_json::Value,
+) -> Result<T, Fehler> {
+    use tauri::Manager;
+    let griff = app.state::<Fotos<R>>();
+    griff.0.run_mobile_plugin_async(befehl, daten).await.map_err(|e| Fehler::Sonstiges(e.to_string()))
+}
+
+#[derive(Deserialize)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+struct Erlaubnis {
+    erlaubnis: String,
+}
+
+/// "alle", "teilweise" oder "keine"; `None` auf dem PC.
+pub async fn erlaubnis<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String>, Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        let a: Erlaubnis = aufrufen(app, "erlaubnis", serde_json::Value::Null).await?;
+        Ok(Some(a.erlaubnis))
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(None)
+    }
+}
+
+/// Fragt (falls nötig) nach der Erlaubnis und gibt den neuen Stand zurück.
+pub async fn erfragen<R: Runtime>(app: &AppHandle<R>) -> Result<String, Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        let a: Erlaubnis = aufrufen(app, "erfragen", serde_json::Value::Null).await?;
+        crate::protokoll::schreiben(&format!("Handy-Fotos: Erlaubnis {}", a.erlaubnis));
+        Ok(a.erlaubnis)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err(nur_handy())
+    }
+}
+
+/// Seite der Fotothek in den Handy-Einstellungen öffnen (wenn Android nicht mehr selbst fragt).
+pub async fn einstellungen_oeffnen<R: Runtime>(app: &AppHandle<R>) -> Result<(), Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        let _: serde_json::Value = aufrufen(app, "einstellungenOeffnen", serde_json::Value::Null).await?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err(nur_handy())
+    }
+}
+
+/// Alle Ordner mit Fotos oder Videos, die meisten zuerst.
+pub async fn ordner<R: Runtime>(app: &AppHandle<R>) -> Result<Vec<HandyOrdner>, Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        #[derive(Deserialize)]
+        struct Antwort {
+            ordner: Vec<HandyOrdner>,
+        }
+        let a: Antwort = aufrufen(app, "ordner", serde_json::Value::Null).await?;
+        Ok(a.ordner)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err(nur_handy())
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn nur_handy() -> Fehler {
+    Fehler::Sonstiges("Nur auf dem Handy".into())
+}

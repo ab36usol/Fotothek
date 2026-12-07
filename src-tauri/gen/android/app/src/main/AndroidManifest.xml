@@ -3,7 +3,16 @@
     <!-- Datenschutz: keine Internet-Erlaubnis. Ohne sie lässt Android keine Verbindung zu.
          Nur die Entwickler-Version (src/debug) darf mit dem Entwicklungs-Server auf dem PC sprechen. -->
 
+    <!-- Fotos auf dem Handy nur LESEN (an Ort und Stelle, siehe FotosPlugin.kt). Keine Schreib-Erlaubnis. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Sonst entfernt Android die Aufnahmeorte aus den Fotos (Karte) -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+
     <application
+        android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.fotothek"

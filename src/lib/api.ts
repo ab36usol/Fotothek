@@ -435,6 +435,32 @@ export interface OrdnerAlbenErgebnis {
   fotos: number;
 }
 
+/** Fotos auf dem Handy (nur Android) */
+export type HandyErlaubnis = "alle" | "teilweise" | "keine";
+
+export interface HandyInfo {
+  erlaubnis: HandyErlaubnis;
+  /** Gewählte Ordner; `null`, solange noch nie gewählt wurde */
+  ordner: string[] | null;
+}
+
+export interface HandyOrdner {
+  pfad: string;
+  /** Name laut Android, z. B. „Camera“ */
+  name: string;
+  anzahl: number;
+}
+
+export interface HandyAbgleich {
+  neu: number;
+  wiedergefunden: number;
+  aufgefrischt: number;
+  aufgefrischte: number[];
+  fehlen: number;
+  beschaedigt: number;
+  nicht_lesbar: number;
+}
+
 export interface HinzufuegenFortschritt {
   phase: "suchen" | "kopieren";
   erledigt: number;
@@ -527,6 +553,13 @@ export const api = {
   /** Gewähltes App-Symbol – nur auf dem Handy, auf dem PC `null` */
   appSymbolLesen: () => invoke<string | null>("app_symbol_lesen"),
   appSymbolSetzen: (name: string) => invoke<void>("app_symbol_setzen", { name }),
+  /** `null` auf dem PC */
+  handyInfo: () => invoke<HandyInfo | null>("handy_info"),
+  handyErlaubnisErfragen: () => invoke<HandyErlaubnis>("handy_erlaubnis_erfragen"),
+  handyEinstellungenOeffnen: () => invoke<void>("handy_einstellungen_oeffnen"),
+  handyOrdnerListe: () => invoke<HandyOrdner[]>("handy_ordner_liste"),
+  handyOrdnerSetzen: (ordner: string[]) => invoke<void>("handy_ordner_setzen", { ordner }),
+  handyAbgleichen: () => invoke<HandyAbgleich>("handy_abgleichen"),
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
   alleKameradaten: (id: number) => invoke<Feld[]>("alle_kameradaten", { id }),

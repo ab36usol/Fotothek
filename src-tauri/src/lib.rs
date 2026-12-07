@@ -10,6 +10,7 @@ pub mod bibliothek;
 pub mod bildinfo;
 pub mod db;
 pub mod fehler;
+pub mod handy;
 pub mod heif;
 pub mod hinzufuegen;
 pub mod kalender;
@@ -382,6 +383,88 @@ async fn fotos_hinzufuegen(
             _ => None,
         };
         Ok(HinzufuegenAntwort { zusammenfassung, album, ordner })
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+// ---------- Fotos auf dem Handy (an Ort und Stelle) ----------
+
+#[derive(Serialize)]
+struct HandyInfo {
+    /// "alle", "teilweise" oder "keine"
+    erlaubnis: String,
+    /// Gewählte Ordner; `None`, solange noch nie gewählt wurde
+    ordner: Option<Vec<String>>,
+}
+
+/// Stand auf dem Handy; `null` auf dem PC (dort gibt es diesen Teil nicht).
+#[tauri::command]
+async fn handy_info(app: AppHandle, zustand: State<'_, Zustand>) -> Result<Option<HandyInfo>, Fehler> {
+    let Some(erlaubnis) = handy::erlaubnis(&app).await? else { return Ok(None) };
+    let ordner = zustand
+        .kern()?
+        .bib
+        .an_ort_ordner()?
+        .map(|l| l.into_iter().map(|p| p.to_string_lossy().into_owned()).collect());
+    Ok(Some(HandyInfo { erlaubnis, ordner }))
+}
+
+#[tauri::command]
+async fn handy_erlaubnis_erfragen(app: AppHandle) -> Result<String, Fehler> {
+    handy::erfragen(&app).await
+}
+
+#[tauri::command]
+async fn handy_einstellungen_oeffnen(app: AppHandle) -> Result<(), Fehler> {
+    handy::einstellungen_oeffnen(&app).await
+}
+
+#[tauri::command]
+async fn handy_ordner_liste(app: AppHandle) -> Result<Vec<handy::HandyOrdner>, Fehler> {
+    handy::ordner(&app).await
+}
+
+#[tauri::command]
+fn handy_ordner_setzen(zustand: State<'_, Zustand>, ordner: Vec<String>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.an_ort_ordner_setzen(&ordner)
+}
+
+/// Die gewählten Ordner nach neuen, verschobenen, veränderten und gelöschten Fotos durchsehen.
+/// Fortschritt wie beim Hinzufügen („hinzufuegen-fortschritt“).
+#[tauri::command]
+async fn handy_abgleichen(app: AppHandle, zustand: State<'_, Zustand>) -> Result<an_ort::Abgleich, Fehler> {
+    let k = zustand.kern()?;
+    let bib = k.bib.clone();
+    let dienst = k.vorschau.clone();
+    let sperre = k.hinzufuegen_sperre.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let ordner = bib.an_ort_ordner()?.unwrap_or_default();
+        if ordner.is_empty() {
+            return Ok(an_ort::Abgleich::default());
+        }
+        let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
+        let mut zuletzt = Instant::now() - Duration::from_secs(1);
+        let erg = an_ort::abgleichen(
+            &bib,
+            &ordner,
+            |phase, erledigt, gesamt| {
+                if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
+                    zuletzt = Instant::now();
+                    let _ = app.emit("hinzufuegen-fortschritt", HinzufuegenFortschritt { phase, erledigt, gesamt });
+                }
+            },
+            || dienst.wecken(),
+        )?;
+        if erg.aufgefrischt > 0 {
+            metadaten::nachtragen(&bib);
+        }
+        if erg.neu + erg.aufgefrischt > 0 {
+            if let Err(e) = bib.orte_nachtragen() {
+                protokoll::schreiben(&format!("Orte bestimmen: {e}"));
+            }
+        }
+        Ok(erg)
     })
     .await
     .map_err(|e| Fehler::Sonstiges(e.to_string()))?
@@ -1056,6 +1139,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(app_symbol::plugin())
+        .plugin(handy::plugin())
         .register_asynchronous_uri_scheme_protocol("foto", |ctx, anfrage, antwort| {
             let app = ctx.app_handle().clone();
             let pfad = anfrage.uri().path().to_string();
@@ -1083,6 +1167,12 @@ pub fn run() {
             start_info,
             app_symbol_lesen,
             app_symbol_setzen,
+            handy_info,
+            handy_erlaubnis_erfragen,
+            handy_einstellungen_oeffnen,
+            handy_ordner_liste,
+            handy_ordner_setzen,
+            handy_abgleichen,
             alle_fotos,
             foto_details,
             alle_kameradaten,

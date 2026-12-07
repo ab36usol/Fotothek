@@ -11,6 +11,8 @@ import {
   type FehlerKennung,
   type Filter,
   type FotoKurz,
+  type HandyErlaubnis,
+  type HandyInfo,
   type FruehererTag,
   type Reise,
   type WegPunkt,
@@ -177,6 +179,13 @@ class Zustand {
   sicherung = $state<{ erledigt: number; gesamt: number } | null>(null);
   /** Speicherort ändern (Fenster mit Rückfrage, Fortschritt, Neustart) */
   speicherort = $state<Speicherort | null>(null);
+  /** Fotos auf dem Handy: Erlaubnis und gewählte Ordner; null auf dem PC */
+  handy = $state<HandyInfo | null>(null);
+  /** Das laufende Hinzufügen ist das Durchsehen der Handy-Ordner */
+  handyLaeuft = $state(false);
+  private handyZuletzt = 0;
+  /** Fenster „Welche Ordner soll die Fotothek zeigen?“ */
+  handyOrdnerDialog = $state(false);
 
   /** Index in `sichtbareFotos` für die Großansicht, oder null */
   grossansicht = $state<number | null>(null);
@@ -447,6 +456,14 @@ class Zustand {
       await this.abfrageLaden(); // falls „Alle Fotos“ anders sortiert ist
       this.geladen = true;
       api.speicherkartenBeobachten().catch((e) => console.error(e));
+      await this.handyLaden();
+      if (this.handy) {
+        this.handyAbgleichen();
+        // Zurück in der App (z. B. nach einem neuen Foto mit der Kamera): nach Neuem sehen
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && Date.now() - this.handyZuletzt > 30_000) this.handyAbgleichen();
+        });
+      }
       setTimeout(() => this.sicherungErinnern(), 4000);
     } catch (e) {
       console.error(e);
@@ -1896,11 +1913,7 @@ class Zustand {
       return;
     }
     this.hinzufuegen = null;
-    await this.listeLaden();
-    // Neue Fotos können Schlagwörter aus der Datei mitbringen
-    await this.schlagwoerterLaden().catch((e) => console.error(e));
-    if (imKalender(this.ansicht)) await this.kalenderLaden();
-    if (this.ansicht.art === "karte") await this.kartenLaden();
+    await this.nachHinzufuegenLaden();
     if (ergebnis.aus_papierkorb > 0) {
       this.albenStand++;
       await this.albenLaden().catch((e) => console.error(e));
@@ -1913,6 +1926,86 @@ class Zustand {
       if (album !== null && this.auswahlFuer === album) this.auswahlBeenden();
     }
     this.ergebnisMelden(ergebnis, album, plan?.ziel.art === "neu" && ordnerAnzahl > 1);
+  }
+
+  /** Nach neuen oder veränderten Fotos alles neu laden, was davon abhängt */
+  private async nachHinzufuegenLaden() {
+    await this.listeLaden();
+    // Neue Fotos können Schlagwörter aus der Datei mitbringen
+    await this.schlagwoerterLaden().catch((e) => console.error(e));
+    if (imKalender(this.ansicht)) await this.kalenderLaden();
+    if (this.ansicht.art === "karte") await this.kartenLaden();
+  }
+
+  // ---------------------------------------------------------------- Fotos auf dem Handy
+
+  async handyLaden() {
+    try {
+      this.handy = await api.handyInfo();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  /** Nach der Erlaubnis fragen; beim ersten Mal wird der Kamera-Ordner gewählt. */
+  async handyFreigeben(): Promise<HandyErlaubnis> {
+    let erlaubnis: HandyErlaubnis = "keine";
+    try {
+      erlaubnis = await api.handyErlaubnisErfragen();
+      if (erlaubnis !== "keine" && this.handy?.ordner == null) {
+        const liste = await api.handyOrdnerListe();
+        const kamera = liste.filter((o) => /\/DCIM\/Camera$/i.test(o.pfad));
+        await api.handyOrdnerSetzen(kamera.map((o) => o.pfad));
+      }
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+    await this.handyLaden();
+    if (erlaubnis !== "keine") this.handyAbgleichen();
+    return erlaubnis;
+  }
+
+  async handyOrdnerSetzen(pfade: string[]) {
+    try {
+      await api.handyOrdnerSetzen(pfade);
+    } catch (e) {
+      this.fehlerMelden(e);
+      return;
+    }
+    await this.handyLaden();
+    await this.handyAbgleichen(true);
+  }
+
+  /** Die gewählten Ordner durchsehen. `vonHand`: auf Knopfdruck – dann auch melden, wenn es nichts Neues gibt. */
+  async handyAbgleichen(vonHand = false) {
+    const h = this.handy;
+    if (!h || h.erlaubnis === "keine" || !h.ordner?.length) return;
+    if (this.hinzufuegen !== null || this.sicherung !== null || this.speicherort !== null) return;
+    this.handyLaeuft = true;
+    this.hinzufuegen = { phase: "suchen", erledigt: 0, gesamt: 0 };
+    try {
+      const e = await api.handyAbgleichen();
+      this.handyZuletzt = Date.now();
+      for (const id of e.aufgefrischte) bildGeaendert(id);
+      if (e.neu + e.wiedergefunden + e.aufgefrischt > 0) {
+        await this.nachHinzufuegenLaden();
+        await this.abfrageLaden();
+        if (e.aufgefrischt > 0) this.fotoStand++;
+      }
+      const zeilen: string[] = [];
+      if (e.neu > 0) zeilen.push(T.handy.neu(e.neu));
+      else if (vonHand) zeilen.push(T.handy.nichtsNeues);
+      if (vonHand && e.fehlen > 0) zeilen.push(T.handy.fehlen(e.fehlen));
+      if (e.beschaedigt > 0) zeilen.push(T.ergebnis.beschaedigt(e.beschaedigt));
+      if (e.nicht_lesbar > 0) zeilen.push(T.ergebnis.nichtLesbar(e.nicht_lesbar));
+      if (zeilen.length > 0) this.melden(zeilen, e.neu > 0 ? "erfolg" : "info", 8000);
+    } catch (e) {
+      console.error(e);
+      if (vonHand) this.melden([T.fehler.allgemein], "warnung", 0);
+    } finally {
+      this.hinzufuegen = null;
+      this.handyLaeuft = false;
+    }
   }
 
   /** `jeOrdnerEinAlbum`: mehrere Ordner wurden zu eigenen Alben */

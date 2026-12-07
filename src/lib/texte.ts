@@ -131,6 +131,58 @@ export const T = {
     sichernStart: "Sicherung wird vorbereitet …",
     sichern: (erledigt: number, gesamt: number) =>
       `Fotos werden gesichert … ${erledigt.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+    handySuchen: "Neue Fotos auf dem Handy werden gesucht …",
+    handyLesen: (erledigt: number, gesamt: number) =>
+      `Neue Fotos vom Handy werden gelesen … ${erledigt.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+  },
+
+  /** Fotos auf dem Handy (nur Android): bleiben, wo sie sind, und werden nur gelesen */
+  handy: {
+    titel: "Fotos auf dem Handy",
+    text: "Die Fotothek zeigt die Fotos aus den gewählten Ordnern. Die Fotos bleiben, wo sie sind, und sind weiter in der Galerie zu sehen. Die Fotothek verändert oder löscht dort nie etwas und braucht keinen zusätzlichen Platz.",
+    keineErlaubnis: "Die Fotothek darf Ihre Fotos noch nicht sehen.",
+    teilweise:
+      "Sie haben nur einzelne Fotos freigegeben. Damit die Fotothek alle Fotos zeigen kann, tippen Sie auf „Alle Fotos freigeben“ und wählen dann „Vollen Zugriff erlauben“.",
+    freigeben: "Fotos freigeben",
+    allesFreigeben: "Alle Fotos freigeben",
+    abgelehnt:
+      "Das Handy fragt nicht noch einmal nach. Öffnen Sie die Handy-Einstellungen der Fotothek und wählen Sie dort unter „Berechtigungen“ › „Fotos und Videos“ den vollen Zugriff.",
+    handyEinstellungen: "Handy-Einstellungen öffnen",
+    gewaehlt: "Diese Ordner werden gezeigt:",
+    keineOrdner: "Noch kein Ordner gewählt – die Fotothek zeigt keine Fotos vom Handy.",
+    ordnerWaehlen: "Ordner wählen",
+    jetztSehen: "Nach neuen Fotos sehen",
+    dialogTitel: "Welche Ordner soll die Fotothek zeigen?",
+    dialogText: "Tippen Sie die Ordner an, deren Fotos Sie sehen möchten. Die Fotos bleiben, wo sie sind.",
+    ordnerLaden: "Ordner werden gesucht …",
+    keineGefunden: "Auf dem Handy wurden keine Fotos gefunden.",
+    anzahl: (n: number) => (n === 1 ? "1 Foto" : `${n.toLocaleString("de-DE")} Fotos`),
+    uebernehmen: "Übernehmen",
+    neu: (n: number) => (n === 1 ? "1 neues Foto vom Handy." : `${n.toLocaleString("de-DE")} neue Fotos vom Handy.`),
+    nichtsNeues: "Keine neuen Fotos auf dem Handy.",
+    fehlen: (n: number) =>
+      n === 1
+        ? "1 Foto gibt es auf dem Handy nicht mehr. Es bleibt mit seinen Alben in der Fotothek."
+        : `${n.toLocaleString("de-DE")} Fotos gibt es auf dem Handy nicht mehr. Sie bleiben mit ihren Alben in der Fotothek.`,
+    /** Bekannte Ordnernamen von Android auf Deutsch */
+    ordnerNamen: {
+      Camera: "Kamera",
+      DCIM: "Kamera",
+      Screenshots: "Bildschirmfotos",
+      Download: "Downloads",
+      Pictures: "Bilder",
+      Movies: "Filme",
+      Restored: "Wiederhergestellt",
+      "WhatsApp Images": "WhatsApp-Bilder",
+      "WhatsApp Video": "WhatsApp-Videos",
+      "WhatsApp Animated Gifs": "WhatsApp-Animationen",
+    } as Record<string, string>,
+    // Begrüßung auf dem Handy (statt der Wege für den PC)
+    begruessungTitel: "Ihre Fotos auf dem Handy",
+    begruessungText:
+      "Die Fotothek zeigt die Fotos, die schon auf Ihrem Handy sind – ohne sie zu kopieren. Sie bleiben auch in der Galerie. Dafür fragt das Handy gleich um Erlaubnis – bitte „Vollen Zugriff erlauben“ wählen.",
+    begruessungFertig: "Freigegeben. Die Fotothek zeigt die Fotos aus „Kamera“. Weitere Ordner können Sie später unter „Einstellungen“ wählen.",
+    begruessungOhne: "Ohne Erlaubnis bleibt die Fotothek leer. Sie können die Fotos auch später unter „Einstellungen“ freigeben.",
   },
 
   ergebnis: {
@@ -366,6 +418,7 @@ export const T = {
     titel3: "Ihre Fotos bleiben bei Ihnen",
     text3:
       "Die Fotothek verbindet sich nie mit dem Internet. Niemand außer Ihnen sieht Ihre Fotos. Sie liegen in diesem Ordner:",
+    text3handy: "Die Fotothek verbindet sich nie mit dem Internet. Niemand außer Ihnen sieht Ihre Fotos.",
     text3schrift: "Ist Ihnen die Schrift zu klein? Hier können Sie sie gleich größer stellen (auch später unter „Einstellungen“):",
   },
 

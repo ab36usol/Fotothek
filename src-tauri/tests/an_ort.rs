@@ -191,6 +191,7 @@ fn veraenderter_inhalt_wird_aufgefrischt() {
     fs::write(&a, jpeg_mit_exif(40, 30, 99, 1, "2025:07:01 10:00:00")).unwrap();
     let erg = durchsehen(&u);
     assert_eq!(erg.aufgefrischt, 1);
+    assert_eq!(erg.aufgefrischte, vec![id]);
     assert_eq!(erg.neu, 0);
     assert_eq!(alle(&u), vec![id], "dasselbe Foto mit Herz");
     let (sha, breite, vorschau): (String, u32, i64) = u
@@ -217,4 +218,32 @@ fn bibliotheks_fotos_bleiben_unberuehrt() {
     assert_eq!(erg.wiedergefunden, 0);
     assert_eq!(alle(&u).len(), 1);
     assert!(datei_von(&u, alle(&u)[0]).starts_with("library/"));
+}
+
+#[test]
+fn androids_papierkorb_zaehlt_nicht() {
+    // Android legt gelöschte Fotos als „.trashed-…“ in denselben Ordner – sie dürfen nicht (wieder) auftauchen
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    foto(&u.kamera, ".pending-1700000000-IMG_3.jpg", 30);
+    assert_eq!(durchsehen(&u).neu, 1);
+    let id = alle(&u)[0];
+
+    fs::rename(&a, u.kamera.join(".trashed-1700000000-IMG_1.jpg")).unwrap();
+    let erg = durchsehen(&u);
+    assert_eq!(erg.wiedergefunden, 0, "nicht im Papierkorb der Galerie „wiederfinden“");
+    assert_eq!(erg.neu, 0);
+    assert_eq!(erg.fehlen, 1);
+    assert_eq!(datei_von(&u, id), a.to_string_lossy());
+}
+
+#[test]
+fn gewaehlte_ordner_werden_gemerkt() {
+    let u = umgebung();
+    assert_eq!(u.bib.an_ort_ordner().unwrap(), None, "noch nie gewählt");
+    let k = u.kamera.to_string_lossy().into_owned();
+    u.bib.an_ort_ordner_setzen(&[k.clone(), k.clone(), "nicht/absolut".into()]).unwrap();
+    assert_eq!(u.bib.an_ort_ordner().unwrap(), Some(vec![u.kamera.clone()]));
+    u.bib.an_ort_ordner_setzen(&[]).unwrap();
+    assert_eq!(u.bib.an_ort_ordner().unwrap(), Some(vec![]), "bewusst keine Ordner");
 }

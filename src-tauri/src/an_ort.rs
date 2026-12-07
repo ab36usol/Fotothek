@@ -14,6 +14,10 @@
 //!   - Foto verschoben (alter Ort fehlt, gleicher Inhalt an neuem Ort) → neuer Ort wird gemerkt; Alben usw. bleiben.
 //!   - Inhalt an gleicher Stelle geändert (z. B. in der Galerie bearbeitet) → Foto wird aufgefrischt, Alben usw. bleiben.
 //!   - Datei gelöscht → das Foto bleibt mit Alben usw. in der Fotothek; gezählt als „fehlt“.
+//!   - Versteckte Dateien (Name beginnt mit „.“) zählen nicht: So legt Android Fotos in seinen Papierkorb
+//!     (`.trashed-…`) und halb gespeicherte Fotos ab (`.pending-…`).
+//!
+//! Welche Ordner durchgesehen werden, steht in der Einstellung `handy_ordner` (Liste der Pfade).
 
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
@@ -26,6 +30,9 @@ use crate::bibliothek::Bibliothek;
 use crate::fehler::Ergebnis;
 use crate::hinzufuegen::{self, Ablage, Ausgang, Phase};
 use crate::protokoll;
+
+/// Einstellung: die gewählten Ordner (JSON-Liste der Pfade)
+pub const ORDNER: &str = "handy_ordner";
 
 /// Liegt das Foto an Ort und Stelle (absoluter Pfad) statt in `library/…`?
 pub fn ist_an_ort(datei: &str) -> bool {
@@ -40,6 +47,8 @@ pub struct Abgleich {
     pub wiedergefunden: usize,
     /// An gleicher Stelle verändert (z. B. in der Galerie bearbeitet) und aufgefrischt
     pub aufgefrischt: usize,
+    /// Nummern der aufgefrischten Fotos (die Oberfläche lädt ihre Bilder neu)
+    pub aufgefrischte: Vec<i64>,
     /// Fotos, deren Datei es nicht mehr gibt (bleiben mit Alben usw. in der Fotothek)
     pub fehlen: usize,
     pub beschaedigt: usize,
@@ -68,6 +77,9 @@ pub fn abgleichen(
     // Nur neue oder veränderte Dateien werden gelesen
     let mut offen = Vec::new();
     for d in dateien {
+        if d.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')) {
+            continue; // Androids Papierkorb (.trashed-…) und halb gespeicherte Fotos (.pending-…)
+        }
         let Some((groesse, geaendert)) = kennung(&d) else { continue };
         let schluessel = d.to_string_lossy().into_owned();
         let alt = bekannt.get(&schluessel);
@@ -94,8 +106,9 @@ pub fn abgleichen(
 
         // Inhalt an gleicher Stelle verändert → das Foto dort auffrischen
         if let Some(alt) = alter_sha.filter(|a| *a != sha) {
-            if bib.an_ort_auffrischen(&schluessel, &alt, &sha, groesse)? {
+            if let Some(id) = bib.an_ort_auffrischen(&schluessel, &alt, &sha, groesse)? {
                 erg.aufgefrischt += 1;
+                erg.aufgefrischte.push(id);
                 neu_eingetragen();
                 continue;
             }
@@ -134,6 +147,23 @@ pub fn abgleichen(
 }
 
 impl Bibliothek {
+    /// Die gewählten Ordner; `None`, solange noch nie gewählt wurde (dann schlägt die Oberfläche „Kamera“ vor).
+    pub fn an_ort_ordner(&self) -> Ergebnis<Option<Vec<PathBuf>>> {
+        Ok(self.einstellung(ORDNER)?.map(|w| {
+            serde_json::from_str::<Vec<String>>(&w).unwrap_or_default().into_iter().map(PathBuf::from).collect()
+        }))
+    }
+
+    pub fn an_ort_ordner_setzen(&self, ordner: &[String]) -> Ergebnis<()> {
+        let mut liste: Vec<&String> = ordner.iter().filter(|o| Path::new(o).is_absolute()).collect();
+        liste.sort();
+        liste.dedup();
+        let wert = serde_json::to_string(&liste).map_err(|e| crate::fehler::Fehler::Sonstiges(e.to_string()))?;
+        self.einstellung_setzen(ORDNER, &wert)?;
+        protokoll::schreiben(&format!("Handy-Ordner gewählt: {}", liste.len()));
+        Ok(())
+    }
+
     /// Alle Fundstellen: Pfad → (Fingerabdruck, Größe, Änderungszeit)
     pub fn fundstellen(&self) -> Ergebnis<HashMap<String, (String, u64, String)>> {
         let db = self.db();
@@ -183,17 +213,17 @@ impl Bibliothek {
     }
 
     /// Die Datei an `datei` hat jetzt anderen Inhalt (in der Galerie bearbeitet o. Ä.): Das Foto dort übernimmt
-    /// den neuen Inhalt, Alben, Herz, Schlagwörter usw. bleiben. Rückgabe: aufgefrischt?
-    fn an_ort_auffrischen(&self, datei: &str, alter_sha: &str, neuer_sha: &str, groesse: u64) -> Ergebnis<bool> {
+    /// den neuen Inhalt, Alben, Herz, Schlagwörter usw. bleiben. Rückgabe: Nummer des aufgefrischten Fotos
+    fn an_ort_auffrischen(&self, datei: &str, alter_sha: &str, neuer_sha: &str, groesse: u64) -> Ergebnis<Option<i64>> {
         let id: Option<i64> = {
             let db = self.db();
             db.query_row("SELECT id FROM fotos WHERE datei = ?1 AND sha256 = ?2", params![datei, alter_sha], |r| r.get(0))
                 .optional()?
         };
-        let Some(id) = id else { return Ok(false) };
+        let Some(id) = id else { return Ok(None) };
         // Gibt es den neuen Inhalt schon als eigenes Foto, bleibt alles, wie es ist
         if self.id_von_sha(neuer_sha)?.is_some() {
-            return Ok(false);
+            return Ok(None);
         }
         let info = crate::bildinfo::lesen(Path::new(datei)).ok();
         let mut db = self.db();
@@ -212,7 +242,7 @@ impl Bibliothek {
         tx.execute("DELETE FROM foto_kameradaten WHERE foto_id = ?1", [id])?;
         tx.commit()?;
         protokoll::schreiben(&format!("Foto {id} an Ort und Stelle verändert – aufgefrischt"));
-        Ok(true)
+        Ok(Some(id))
     }
 
     /// Wie viele Fotos an Ort und Stelle (nicht im Papierkorb) haben keine Datei mehr?

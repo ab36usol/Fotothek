@@ -270,17 +270,20 @@ const ANDROID_ZIEL = "aarch64-linux-android";
 const ANDROID_NUR_ENTWICKLUNG = new Set(["reqwest", "hyper", "hyper-util"]);
 const ANDROID = join(TAURI, "gen", "android", "app");
 
-pruefung("I) Android: keine Internet-Erlaubnis in der fertigen App, keine weiteren Netzwerk-Bibliotheken", (probleme, hinweise) => {
+pruefung("I) Android: keine Internet-Erlaubnis in der fertigen App, Fotos nur lesen, keine weiteren Netzwerk-Bibliotheken", (probleme, hinweise) => {
   if (!existsSync(ANDROID)) {
     hinweise.push("kein Android-Projekt (src-tauri/gen/android) – übersprungen");
     return;
   }
   const internet = /android\.permission\.(INTERNET|ACCESS_LOCAL_NETWORK|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_NETWORK_STATE)\b/;
+  // Handy-Fotos werden nur an Ort und Stelle gelesen – nie verändert oder gelöscht (Entscheidung des Nutzers, 7.12.2026)
+  const schreiben = /android\.permission\.(WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|MANAGE_MEDIA|MANAGE_DOCUMENTS)\b/;
   // Eigene Manifeste: nur die Entwickler-Version (src/debug) darf INTERNET haben
   for (const d of dateien(join(ANDROID, "src"), [".xml"]).filter((d) => d.endsWith("AndroidManifest.xml"))) {
     const nurEntwicklung = rel(d).includes("/src/debug/");
     const text = readFileSync(d, "utf8").replace(/<!--[\s\S]*?-->/g, "");
     if (!nurEntwicklung && internet.test(text)) probleme.push(`${rel(d)}: Netzwerk-Erlaubnis`);
+    if (schreiben.test(text)) probleme.push(`${rel(d)}: Erlaubnis, Dateien auf dem Handy zu verändern`);
     if (!nurEntwicklung && /usesCleartextTraffic\s*=\s*"true"/.test(text)) probleme.push(`${rel(d)}: unverschlüsselter Verkehr erlaubt`);
   }
   const haupt = readFileSync(join(ANDROID, "src", "main", "AndroidManifest.xml"), "utf8");
@@ -299,7 +302,9 @@ pruefung("I) Android: keine Internet-Erlaubnis in der fertigen App, keine weiter
     (d) => d.endsWith("AndroidManifest.xml") && /release/i.test(rel(d)) && /merged_manifest/.test(rel(d)),
   );
   for (const d of gebaut) {
-    if (internet.test(readFileSync(d, "utf8"))) probleme.push(`${rel(d)}: Netzwerk-Erlaubnis in der fertigen App`);
+    const text = readFileSync(d, "utf8");
+    if (internet.test(text)) probleme.push(`${rel(d)}: Netzwerk-Erlaubnis in der fertigen App`);
+    if (schreiben.test(text)) probleme.push(`${rel(d)}: Erlaubnis, Dateien auf dem Handy zu verändern`);
   }
   if (gebaut.length === 0) hinweise.push("fertige Android-App noch nicht gebaut – zusammengesetztes Manifest nicht geprüft");
   // Rust-Abhängigkeiten fürs Handy

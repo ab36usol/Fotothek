@@ -15,6 +15,7 @@
   import DruckDialog from "./DruckDialog.svelte";
   import FilterDialog from "./FilterDialog.svelte";
   import OrdnerDialog from "./OrdnerDialog.svelte";
+  import HandyOrdnerDialog from "./HandyOrdnerDialog.svelte";
   import Tag from "@lucide/svelte/icons/tag";
   import Search from "@lucide/svelte/icons/search";
   import { falten, zustand } from "../lib/zustand.svelte";
@@ -441,6 +442,10 @@
 
 {#if zustand.ordnerFrage}
   <OrdnerDialog frage={zustand.ordnerFrage} />
+{/if}
+
+{#if zustand.handyOrdnerDialog}
+  <HandyOrdnerDialog />
 {/if}
 
 <style>
