@@ -243,4 +243,17 @@ Tests: `cd src-tauri; cargo test` · Installationsprogramm: `npm run tauri build
 
 **Vielleicht später:** ähnliche Fotos finden.
 
+---
+
+## Lizenz
+
+Der Code der Fotothek steht unter der **[MIT-Lizenz](LICENSE)**: Jeder darf ihn nutzen, ändern und weitergeben, auch kommerziell, solange der Lizenzhinweis erhalten bleibt. Es gibt keine Gewährleistung.
+
+Mitgelieferte Bausteine und Daten behalten ihre eigenen Lizenzen. Alle sind mit einer offenen Weitergabe vereinbar:
+- Bibliotheken: überwiegend MIT, Apache-2.0, BSD und ISC; einige Rust-Bibliotheken aus Tauri stehen unter MPL-2.0 und sind unverändert.
+- Schrift Atkinson Hyperlegible: SIL Open Font License.
+- Weltkarte: Natural Earth, gemeinfrei.
+- Ortsnamen: GeoNames, CC BY 4.0, Namensnennung.
+- Optionale Detailkarten: © OpenStreetMap-Mitwirkende, ODbL.
+
 **Datenquellen:** Weltkarte [Natural Earth](https://www.naturalearthdata.com/) (gemeinfrei), Ortsnamen [GeoNames](https://www.geonames.org/) (CC BY 4.0), optionale Detailkarten © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende (ODbL). Einzelheiten in [docs/TECHNIK.md](docs/TECHNIK.md#datenquellen-und-bausteine).

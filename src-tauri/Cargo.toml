@@ -3,6 +3,7 @@ name = "fotothek"
 version = "0.1.0"
 description = "Fotothek – Fotos einfach in Alben verwalten"
 edition = "2021"
+license = "MIT"
 publish = false
 
 [lib]
