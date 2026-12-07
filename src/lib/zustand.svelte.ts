@@ -31,6 +31,7 @@ import {
 import { Baum } from "./baum";
 import { passt, type OrtStufe } from "./kartengruppen";
 import { T } from "./texte";
+import { ordnerName } from "./handy";
 
 export interface Meldung {
   id: number;
@@ -1966,7 +1967,32 @@ class Zustand {
     return erlaubnis;
   }
 
+  /** Ordner wählen. Für neu gewählte Ordner kommt – wie am PC – die Frage, ob die Fotos gleich in ein Album sollen. */
   async handyOrdnerSetzen(pfade: string[]) {
+    const vorher = new Set(this.handy?.ordner ?? []);
+    const neue = pfade.filter((p) => !vorher.has(p));
+    let ordner: OrdnerInfo[] = [];
+    let plan: OrdnerAlben | null = null;
+    if (neue.length > 0) {
+      try {
+        ordner = (await api.ordnerAnsehen(neue)).filter((o) => o.fotos > 0).map((o) => ({ ...o, name: ordnerName(o.pfad) }));
+      } catch (e) {
+        console.error(e);
+      }
+      if (ordner.length > 0) {
+        const antwort = await new Promise<OrdnerAlben | "ohne" | null>((ok) => {
+          this.ordnerFrage = {
+            ordner,
+            antwort: (a) => {
+              this.ordnerFrage = null;
+              ok(a);
+            },
+          };
+        });
+        if (antwort === null) return; // abgebrochen: Ordner bleiben wie vorher
+        if (antwort !== "ohne") plan = antwort;
+      }
+    }
     try {
       await api.handyOrdnerSetzen(pfade);
     } catch (e) {
@@ -1975,6 +2001,35 @@ class Zustand {
     }
     await this.handyLaden();
     await this.handyAbgleichen(true);
+    if (plan) await this.handyOrdnerInAlben(ordner, plan);
+  }
+
+  /** Nach dem Durchsehen: Handy-Ordner in Alben einsortieren (nur Verweise, die Fotos bleiben, wo sie sind) */
+  private async handyOrdnerInAlben(ordner: OrdnerInfo[], plan: OrdnerAlben) {
+    let erstes: number | null = null;
+    let fotos = 0;
+    try {
+      for (const o of ordner) {
+        // Bei mehreren Ordnern heißt jedes neue Album wie sein Ordner („Camera“ → „Kamera“)
+        const p: OrdnerAlben = plan.ziel.art === "neu" && ordner.length > 1 ? { ...plan, ziel: { art: "neu", name: o.name } } : plan;
+        const e = await api.handyOrdnerInAlben([o.pfad], p);
+        erstes ??= e.album;
+        fotos += e.fotos;
+      }
+    } catch (e) {
+      this.fehlerMelden(e);
+      return;
+    }
+    await this.albenAktualisieren();
+    if (fotos === 0) return;
+    if (ordner.length > 1 && plan.ziel.art === "neu") this.melden([T.ordner.inAlben], "erfolg", 8000);
+    else if (erstes !== null) {
+      const ziel = erstes;
+      this.melden([T.ordner.imAlbum(this.albumName(ziel), this.kinder(ziel).length > 0)], "erfolg", 8000, {
+        text: T.ordner.albumOeffnen,
+        ausfuehren: () => this.zeigen({ art: "album", id: ziel }),
+      });
+    }
   }
 
   /** Die gewählten Ordner durchsehen. `vonHand`: auf Knopfdruck – dann auch melden, wenn es nichts Neues gibt. */

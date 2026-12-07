@@ -190,7 +190,8 @@
     <p class="hinweis">{zustand.handy ? T.vonHand.keineKarteHandy : T.vonHand.keineKarte}</p>
   {:else if start}
     <KartenWahl {start} {ziel} onstelle={karteStellt} onfehler={() => (keineKarte = true)} />
-    <p class="klein">{T.vonHand.karteHinweis}</p>
+    <!-- Tipps zu Maus und Tasten nur am PC -->
+    {#if !zustand.handy}<p class="klein">{T.vonHand.karteHinweis}</p>{/if}
   {/if}
 
   {#snippet knoepfe()}

@@ -562,6 +562,7 @@ export const api = {
   handyEinstellungenOeffnen: () => invoke<void>("handy_einstellungen_oeffnen"),
   handyOrdnerListe: () => invoke<HandyOrdner[]>("handy_ordner_liste"),
   handyOrdnerSetzen: (ordner: string[]) => invoke<void>("handy_ordner_setzen", { ordner }),
+  handyOrdnerInAlben: (ordner: string[], plan: OrdnerAlben) => invoke<OrdnerAlbenErgebnis>("handy_ordner_in_alben", { ordner, plan }),
   handyAbgleichen: () => invoke<HandyAbgleich>("handy_abgleichen"),
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),

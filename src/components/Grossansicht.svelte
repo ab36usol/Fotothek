@@ -361,7 +361,8 @@
 
   // Zeiger: Wischen (Finger), Verschieben (vergrößert, Maus oder Finger), Zwei-Finger-Zoom, Doppeltippen
   const zeiger = new Map<number, { x: number; y: number }>();
-  let pinch: { abstand: number; zoom: number } | null = null;
+  /** `verhaeltnis`: jetziger Fingerabstand zum Anfang (< 1 = Finger zusammengezogen) */
+  let pinch: { abstand: number; zoom: number; verhaeltnis: number } | null = null;
   let ziehen: { x: number; y: number; vx: number; vy: number; bewegt: boolean } | null = null;
   let zieht = $state(false);
   let startX: number | null = null;
@@ -378,7 +379,7 @@
     if (e.pointerType === "mouse" && e.button !== 0) return;
     zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (zeiger.size === 2) {
-      pinch = { abstand: Math.max(1, zweiZeiger().abstand), zoom };
+      pinch = { abstand: Math.max(1, zweiZeiger().abstand), zoom, verhaeltnis: 1 };
       startX = null;
       ziehen = null;
       zieht = false;
@@ -401,7 +402,8 @@
     zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && zeiger.size >= 2) {
       const z = zweiZeiger();
-      zoomSetzen((pinch.zoom * z.abstand) / pinch.abstand, z.x, z.y);
+      pinch.verhaeltnis = z.abstand / pinch.abstand;
+      zoomSetzen(pinch.zoom * pinch.verhaeltnis, z.x, z.y);
     } else if (ziehen) {
       const dx = e.clientX - ziehen.x;
       const dy = e.clientY - ziehen.y;
@@ -437,6 +439,11 @@
   function zeigerHoch(e: PointerEvent) {
     if (!zeiger.delete(e.pointerId)) return;
     if (pinch) {
+      // Finger zusammenziehen, obwohl das ganze Foto schon zu sehen ist: Vollbild beenden (statt eines Knopfes)
+      if (vollbild && pinch.zoom <= 1 && pinch.verhaeltnis < 0.75) {
+        vollbildVonSelbst = false;
+        vollbildSetzen(false);
+      }
       if (zeiger.size < 2) pinch = null;
       startX = null;
       return;
@@ -476,6 +483,7 @@
   }}
   class:vollbild
   class:steuerung
+  class:ohne-knoepfe={zustand.handy}
 >
   <div class="oben">
     {#if vollbild}
@@ -496,7 +504,8 @@
             <Presentation size={26} aria-hidden={true} /><span>{T.diashow.abHier}</span>
           </button>
         {/if}
-        {#if !gezoomt && !istVideo}
+        <!-- Auf dem Handy vergrößert man mit zwei Fingern -->
+        {#if !gezoomt && !istVideo && !zustand.handy}
           <button type="button" class="knopf" title={T.grossansicht.zoomHinweis} onclick={() => zoomSetzen(SCHRITT)}>
             <ZoomIn size={26} aria-hidden={true} /><span>{T.grossansicht.vergroessern}</span>
           </button>
@@ -615,7 +624,7 @@
       </button>
     {/if}
 
-    {#if gezoomt}
+    {#if gezoomt && !zustand.handy}
       <div class="zoomleiste" role="group" aria-label={T.grossansicht.zoomBeschriftung}>
         <button type="button" class="knopf" onclick={() => zoomSetzen(zoom / SCHRITT)}>
           <ZoomOut size={24} aria-hidden={true} /><span>{T.grossansicht.kleiner}</span>
@@ -1003,6 +1012,10 @@
   /* Das Foto reicht bis an den Rand (auf dem Handy auch unter Kamera-Aussparung und Gestenleiste) */
   .grossansicht.vollbild {
     padding: 0;
+  }
+  /* Handy: im Vollbild weder Knöpfe noch Tipps – beenden mit Finger zusammenziehen oder Zurück (Wunsch des Nutzers) */
+  .vollbild.ohne-knoepfe .oben {
+    display: none;
   }
   .vollbild .oben {
     position: absolute;

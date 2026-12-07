@@ -415,7 +415,7 @@
             onpointerdown={() => ((richten = true), (vergleichen = false))}
           />
         </label>
-        {#if richten}<p class="klein">{B.geradeHinweis}</p>{/if}
+        {#if richten && aussehen.hinweise}<p class="klein">{B.geradeHinweis}</p>{/if}
       </section>
 
       <section>
@@ -429,7 +429,7 @@
           {/if}
         </div>
         {#if zuschneiden}
-          <p class="klein">{B.zuschneidenHinweis}</p>
+          {#if !zustand.handy}<p class="klein">{B.zuschneidenHinweis}</p>{/if}
           <p class="klein fett">{B.format}</p>
           <div class="reihe formate">
             {#each Object.keys(VERHAELTNISSE) as f (f)}

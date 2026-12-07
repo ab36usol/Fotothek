@@ -30,6 +30,7 @@ use crate::bibliothek::Bibliothek;
 use crate::fehler::Ergebnis;
 use crate::hinzufuegen::{self, Ablage, Ausgang, Phase};
 use crate::protokoll;
+use crate::ordner::{OrdnerAlben, OrdnerAlbenErgebnis};
 
 /// Einstellung: die gewählten Ordner (JSON-Liste der Pfade)
 pub const ORDNER: &str = "handy_ordner";
@@ -143,6 +144,27 @@ pub fn abgleichen(
     }
     erg.fehlen = bib.an_ort_fehlend()?;
     protokoll::schreiben(&format!("Handy-Fotos abgeglichen: {erg:?}"));
+    Ok(erg)
+}
+
+/// Gewählte Handy-Ordner wie am PC in Alben einsortieren (nach dem Durchsehen aufrufen, damit alle Fotos da sind).
+/// Nur Verweise in der Datenbank – die Dateien bleiben, wo sie sind. Fotos im Papierkorb bleiben draußen.
+pub fn in_alben(bib: &Bibliothek, ordner: &[PathBuf], plan: &OrdnerAlben) -> Ergebnis<OrdnerAlbenErgebnis> {
+    let zuordnung: Vec<(PathBuf, i64)> = {
+        let db = bib.db();
+        let mut st = db.prepare(
+            "SELECT datei, id FROM fotos WHERE im_papierkorb_seit IS NULL ORDER BY aufnahme_zeit, id",
+        )?;
+        let z = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+        z.collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .filter(|(d, _)| ist_an_ort(d))
+            .map(|(d, id)| (PathBuf::from(d), id))
+            .filter(|(d, _)| ordner.iter().any(|o| d.starts_with(o)))
+            .collect()
+    };
+    let erg = crate::ordner::einsortieren(bib, ordner, &zuordnung, plan)?;
+    protokoll::schreiben(&format!("Handy-Ordner in Alben: {erg:?}"));
     Ok(erg)
 }
 

@@ -269,3 +269,32 @@ fn speicherplatz_zaehlt_handy_fotos_extra() {
     assert_eq!(s.nach_herkunft.len(), 1);
     assert_eq!(s.nach_herkunft[0].name, "Camera");
 }
+
+#[test]
+fn ordner_wird_wie_am_pc_zum_album() {
+    use fotothek_lib::ordner::{OrdnerAlben, OrdnerZiel};
+    let u = umgebung();
+    let a = foto(&u.kamera, "IMG_1.jpg", 10);
+    foto(&u.kamera, "IMG_2.jpg", 20);
+    let urlaub = u.kamera.parent().unwrap().join("Urlaub");
+    fs::create_dir_all(&urlaub).unwrap();
+    foto(&urlaub, "IMG_3.jpg", 30);
+    abgleichen(&u.bib, &[u.kamera.clone(), urlaub.clone()], |_, _, _| {}, || {}).unwrap();
+    let vorher = fs::read(&a).unwrap();
+    // Ein Foto im Papierkorb kommt nicht ins Album
+    let id_a = alle(&u).into_iter().find(|&id| datei_von(&u, id) == a.to_string_lossy()).unwrap();
+    u.bib.in_papierkorb(&[id_a]).unwrap();
+
+    let plan = OrdnerAlben { ziel: OrdnerZiel::Neu { name: Some("Kamera".into()) }, unteralben: true };
+    let erg = fotothek_lib::an_ort::in_alben(&u.bib, std::slice::from_ref(&u.kamera), &plan).unwrap();
+    assert_eq!(erg.alben_neu, 1);
+    assert_eq!(erg.fotos, 1, "nur das Foto aus „Camera“, ohne Papierkorb");
+    let album = erg.album.unwrap();
+    let alben = u.bib.alben().unwrap();
+    assert_eq!(alben.iter().find(|x| x.id == album).unwrap().name, "Kamera");
+    assert_eq!(u.bib.album_fotos(album).unwrap().len(), 1);
+
+    // Nur Verweise: nichts kopiert, Datei unverändert
+    assert_eq!(dateien_in_bibliothek(&u), 0);
+    assert_eq!(fs::read(&a).unwrap(), vorher);
+}

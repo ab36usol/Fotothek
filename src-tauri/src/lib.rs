@@ -420,6 +420,20 @@ async fn handy_einstellungen_oeffnen(app: AppHandle) -> Result<(), Fehler> {
     handy::einstellungen_oeffnen(&app).await
 }
 
+/// Gewählte Handy-Ordner in Alben einsortieren (wie „Ordner hinzufügen“ am PC)
+#[tauri::command]
+async fn handy_ordner_in_alben(
+    zustand: State<'_, Zustand>,
+    ordner: Vec<String>,
+    plan: ordner::OrdnerAlben,
+) -> Result<ordner::OrdnerAlbenErgebnis, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    let ordner: Vec<PathBuf> = ordner.into_iter().map(PathBuf::from).collect();
+    tauri::async_runtime::spawn_blocking(move || an_ort::in_alben(&bib, &ordner, &plan))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
 /// Vollbild für Großansicht und Diashow: am PC das Fenster, auf dem Handy ohne Uhrzeit- und Gestenleiste
 #[tauri::command]
 async fn vollbild(app: AppHandle, fenster: tauri::WebviewWindow, an: bool) -> Result<(), Fehler> {
@@ -1187,6 +1201,7 @@ pub fn run() {
             handy_einstellungen_oeffnen,
             handy_ordner_liste,
             vollbild,
+            handy_ordner_in_alben,
             handy_ordner_setzen,
             handy_abgleichen,
             alle_fotos,
