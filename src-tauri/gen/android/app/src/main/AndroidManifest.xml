@@ -8,6 +8,9 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.fotothek"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <!-- Datenschutz: Die Browser-Komponente (WebView) soll nie von sich aus mit Google sprechen -->
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
             android:launchMode="singleTask"

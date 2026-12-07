@@ -256,14 +256,17 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       NDK 30.0.16248370, platform-tools/adb), Gradle-Ablage (`gradle`). Benutzer-Umgebungsvariablen `JAVA_HOME`,
       `ANDROID_HOME`, `NDK_HOME`, `GRADLE_USER_HOME`, `Path` += platform-tools. Rust-Ziel `aarch64-linux-android`
       (Pixel 8a). Offen beim Nutzer: Entwickleroptionen und „USB-Debugging“ am Handy einschalten.
-- [ ] **A1 Gerüst – die Fotothek startet auf dem Handy:** *(gebaut am 7.12.2026: Rust ohne Fehler, Entwickler-App 69 MB;
-      Windows unverändert, 169 Tests grün – fehlt nur noch der Start auf dem Handy)*
-      `crate-type = ["staticlib", "cdylib", "rlib"]`, `#[cfg_attr(mobile, tauri::mobile_entry_point)]` vor `run()`,
-      `npm run tauri android init` (erzeugt `src-tauri/gen/android`, kommt ins Git).
-      Windows-Teile, die auf Android nicht bauen, abschalten (Ersatz folgt in A3–A6).
-      Ergebnis: leere Fotothek startet auf dem Handy; Windows unverändert.
+- [x] **A1 Gerüst – die Fotothek startet auf dem Handy** ✅ (7.12.2026): `crate-type` für Android, `mobile_entry_point`,
+      `tauri android init` (`src-tauri/gen/android` im Git). Rust baut ohne Änderung an der Logik (alle Windows-Teile hatten
+      schon Ersatz), Windows unverändert (169 Tests, Clippy grün). Läuft auf dem Pixel 8a (Android 16): Begrüßung,
+      dunkle Darstellung nach Handy-Einstellung, Datenbank angelegt.
+      Bibliothek liegt im App-Bereich `/storage/emulated/0/Android/data/de.fotothek.app/files/Pictures/Fotothek`
+      (nicht in der Galerie sichtbar). **Achtung für A3/A8:** Android löscht diesen Bereich beim Deinstallieren –
+      Alben, Herzen usw. müssen geschützt werden (Sicherung, „App-Daten behalten“ beim Deinstallieren anbieten).
+      Beobachtet: Foto-Auswahl von Android liefert `content://`-Adressen → „nicht lesbar“ (wird in A3 gelöst).
 - [ ] **A2 Datenschutz auf Android:** *(Prüfung I im Skript fertig; Internet-Erlaubnis nur in `src/debug`;
-      `reqwest`/`hyper` nutzt Tauri nur in der Entwickler-Version – offen: zusammengesetztes Manifest der fertigen App prüfen)*
+      `reqwest`/`hyper` nutzt Tauri nur in der Entwickler-Version; Safe Browsing und Nutzungsstatistik der WebView
+      ausgeschaltet – offen: zusammengesetztes Manifest der fertigen App prüfen)*
       Die fertige App bekommt **keine Internet-Berechtigung** (in `AndroidManifest.xml` für den Release-Bau entfernen) –
       ohne sie lässt Android keine Verbindung zu. Nur beim Entwickeln (`tauri android dev`) braucht die App die
       Verbindung zum Entwicklungs-Server auf dem PC.

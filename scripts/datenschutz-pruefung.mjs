@@ -283,6 +283,13 @@ pruefung("I) Android: keine Internet-Erlaubnis in der fertigen App, keine weiter
     if (!nurEntwicklung && internet.test(text)) probleme.push(`${rel(d)}: Netzwerk-Erlaubnis`);
     if (!nurEntwicklung && /usesCleartextTraffic\s*=\s*"true"/.test(text)) probleme.push(`${rel(d)}: unverschlüsselter Verkehr erlaubt`);
   }
+  const haupt = readFileSync(join(ANDROID, "src", "main", "AndroidManifest.xml"), "utf8");
+  if (!/android\.webkit\.WebView\.EnableSafeBrowsing"\s+android:value="false"/.test(haupt)) {
+    probleme.push("AndroidManifest.xml: Safe Browsing der WebView ist nicht ausgeschaltet");
+  }
+  if (!/android\.webkit\.WebView\.MetricsOptOut"\s+android:value="true"/.test(haupt)) {
+    probleme.push("AndroidManifest.xml: Nutzungsstatistik der WebView ist nicht ausgeschaltet");
+  }
   const gradle = readFileSync(join(ANDROID, "build.gradle.kts"), "utf8");
   if (!/defaultConfig\s*\{[^}]*manifestPlaceholders\["usesCleartextTraffic"\]\s*=\s*"false"/.test(gradle)) {
     probleme.push("build.gradle.kts: usesCleartextTraffic ist für die fertige App nicht ausgeschaltet");
