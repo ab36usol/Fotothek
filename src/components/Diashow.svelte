@@ -346,7 +346,7 @@
   {/if}
 
   {#if aktuell && beschreibung}
-    <p class="unterschrift" style:bottom="{steuerung ? steuerungHoehe + 40 : 28}px">{beschreibung}</p>
+    <p class="unterschrift" style:bottom="calc({steuerung ? steuerungHoehe + 40 : 28}px + env(safe-area-inset-bottom))">{beschreibung}</p>
   {/if}
 
   {#if aktuell}
@@ -467,8 +467,8 @@
   }
   .musik-fehler {
     position: absolute;
-    top: 20px;
-    right: 24px;
+    top: calc(20px + env(safe-area-inset-top));
+    right: calc(24px + env(safe-area-inset-right));
     max-width: min(520px, calc(100vw - 48px));
     margin: 0;
     padding: 10px 16px;
@@ -478,8 +478,8 @@
   }
   .text {
     position: absolute;
-    left: 24px;
-    top: 20px;
+    left: calc(24px + env(safe-area-inset-left));
+    top: calc(20px + env(safe-area-inset-top));
     display: flex;
     flex-wrap: wrap;
     gap: 8px 20px;
@@ -502,7 +502,7 @@
   .steuerung {
     position: absolute;
     left: 50%;
-    bottom: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
     display: flex;
     flex-wrap: wrap;

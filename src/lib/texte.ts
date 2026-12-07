@@ -45,6 +45,12 @@ export const T = {
     speicherplatz: "Speicherplatz",
     kalender: "Kalender",
     karte: "Karte",
+    // Handy: Leiste unten (kurze Namen) und „Mehr“ öffnet alle Bereiche samt Suche und Alben
+    untenBeschriftung: "Hauptbereiche",
+    fotosKurz: "Fotos",
+    mehr: "Mehr",
+    mehrTitel: "Alle Bereiche",
+    sucheAendern: "Suche ändern",
   },
 
   knoepfe: {
@@ -115,6 +121,7 @@ export const T = {
     titel: "Willkommen in Ihrer Fotothek",
     text: "Hier ist noch nichts. Fügen Sie Ihre ersten Fotos hinzu – zum Beispiel von einem USB-Stick oder aus Ihrem Bilder-Ordner.",
     ziehenHinweis: "Sie können Fotos auch einfach mit der Maus in dieses Fenster ziehen.",
+    textHandy: "Hier ist noch nichts. Geben Sie die Fotos auf Ihrem Handy frei – sie bleiben, wo sie sind, und brauchen keinen zusätzlichen Platz.",
   },
 
   ablegen: {
@@ -277,6 +284,10 @@ export const T = {
     appSymbolGewechselt:
       "Das App-Symbol wurde geändert. Falls die Fotothek auf dem Startbildschirm fehlt: in der App-Übersicht lange drücken und wieder hinziehen.",
     hinweise: "Hinweise",
+    hinweiseInfo: "Ein Streifen oben kann erklären, wie man auswählt, sortiert oder durch den Kalender blättert. Wer die Fotothek kennt, kann ihn ausschalten – das gibt mehr Platz für die Fotos.",
+    hinweiseBeschriftung: "Bedienhinweise",
+    hinweiseAn: "Bedienhinweise zeigen",
+    hinweiseAus: "Keine Bedienhinweise",
     kartenHinweis: "Bedienhinweis auf der Karte",
     kartenHinweisInfo: "Ein Streifen oben auf der Karte kann erklären, wie man sie verschiebt und vergrößert.",
     kartenHinweisAn: "Hinweis auf der Karte zeigen",

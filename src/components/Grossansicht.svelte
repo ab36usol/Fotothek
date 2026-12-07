@@ -645,25 +645,26 @@
           </div>
         {/if}
         {#if kurzzeile(details.kamera)}
-          <div class="zeile leise">
+          <div class="zeile leise nebensache">
             <Camera size={26} aria-hidden={true} />
             <span>{kurzzeile(details.kamera)}</span>
           </div>
         {/if}
         {#if details.alben.length > 0}
-          <div class="zeile leise">
+          <div class="zeile leise nebensache">
             <BookImage size={26} aria-hidden={true} />
             <span>{T.grossansicht.inAlben} {details.alben.map((a) => a.name).join(" · ")}</span>
           </div>
         {/if}
         {#if details.schlagwoerter.length > 0}
-          <div class="zeile leise">
+          <div class="zeile leise nebensache">
             <Tag size={26} aria-hidden={true} />
             <span>{T.grossansicht.schlagwoerter}: {details.schlagwoerter.map((s) => s.name).join(" · ")}</span>
           </div>
         {/if}
       {/if}
     </div>
+    <div class="info-knoepfe">
     {#if !imPapierkorb}
       <button type="button" class="knopf" onclick={schlagwoerter}>
         <Tags size={26} aria-hidden={true} /><span>{T.knoepfe.schlagwoerter}</span>
@@ -681,6 +682,7 @@
     <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
       <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>
     </button>
+    </div>
   </div>
 </div>
 
@@ -695,6 +697,8 @@
     color: #fff;
     outline: none;
     --linie: #6b7280;
+    /* Handy: Uhrzeit-Leiste, Kamera-Aussparung und Gestenleiste freihalten (auf dem PC 0) */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .oben {
     display: flex;
@@ -895,6 +899,75 @@
   .rechts-oben {
     justify-content: flex-end;
     margin-left: auto;
+  }
+  .info-knoepfe {
+    display: contents;
+  }
+
+  /* ---- Handy hochkant: Knöpfe in je einer Reihe zum Wischen, das Foto bekommt den Platz ---- */
+  @media (max-width: 700px) {
+    .oben,
+    .info-knoepfe {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      scrollbar-width: none;
+      gap: 8px;
+    }
+    .oben {
+      padding: 8px 10px;
+    }
+    .gruppe {
+      flex-wrap: nowrap;
+      flex: none;
+      gap: 8px;
+    }
+    .rechts-oben {
+      margin-left: 0;
+    }
+    .knopf {
+      flex: none;
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+    .position {
+      white-space: nowrap;
+      padding-right: 8px;
+    }
+    .pfeil {
+      top: auto;
+      bottom: 10px;
+      transform: none;
+      min-height: 48px;
+      padding: 0 10px;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .links {
+      left: 10px;
+    }
+    .rechts {
+      right: 10px;
+    }
+    .bild {
+      width: 100%;
+    }
+    .info {
+      flex-direction: column;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding: 8px 10px 10px;
+    }
+    .info-text {
+      flex: none;
+    }
+    .nebensache {
+      display: none;
+    }
+    .mitte {
+      flex-direction: column;
+    }
   }
 
   /* ---- Vollbild: nur das Foto, Knöpfe erscheinen kurz bei Mausbewegung/Tippen ---- */

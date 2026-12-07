@@ -64,7 +64,8 @@
     | { art: "monat" | "tag"; text: string; y: number; h: number; start: number; ende: number }
     | { art: "fotos"; start: number; ende: number; y: number; h: number };
 
-  const RAND = 16;
+  /** Schmale Bildschirme (Handy): weniger Rand, kleinere Kacheln – meist 3 Fotos nebeneinander */
+  const SCHMAL = 600;
   const ABSTAND = 6;
   const OBEN = 8; // Abstand der ersten Zeile
   const UEBERHANG = 600; // Pixel, die über/unter dem Sichtbereich vorbereitet werden
@@ -78,14 +79,17 @@
   /** Oberkante der ersten Zeile */
   const oben = $derived(OBEN + (kopf ? kopfHoehe : 0));
 
-  const spalten = $derived(Math.max(2, Math.floor((breite - 2 * RAND + ABSTAND) / (168 * faktor + ABSTAND))));
+  const RAND = $derived(breite > 0 && breite < SCHMAL ? 8 : 16);
+  const ziel = $derived((breite > 0 && breite < SCHMAL ? 120 : 168) * faktor);
+  const spalten = $derived(Math.max(2, Math.floor((breite - 2 * RAND + ABSTAND) / (ziel + ABSTAND))));
   const kachel = $derived(Math.max(60, (breite - 2 * RAND - (spalten - 1) * ABSTAND) / spalten));
 
   const aufbau = $derived.by(() => {
     const zeilen: Zeile[] = [];
     const zeileVonFoto = new Int32Array(fotos.length);
-    const hMonat = Math.round(76 * faktor);
-    const hTag = Math.round(52 * faktor);
+    const schmal = breite > 0 && breite < SCHMAL;
+    const hMonat = Math.round((schmal ? 58 : 76) * faktor);
+    const hTag = Math.round((schmal ? 46 : 52) * faktor);
     const hFotos = kachel + ABSTAND;
     let y = oben;
     if (!gruppieren) {
@@ -260,7 +264,40 @@
   let klickUnterdruecken = false;
   let rollen = 0;
 
+  // ------------------------------------------------------------------ Lange drücken (Finger): Auswahl beginnen
+  // Nur ein Zusatz – der Knopf „Auswählen“ bleibt der sichtbare Weg.
+  const LANGE_MS = 500;
+  let lange: { timer: ReturnType<typeof setTimeout>; x: number; y: number; pointerId: number } | null = null;
+
+  function langeStarten(e: PointerEvent, index: number) {
+    if (e.pointerType !== "touch" || auswahl !== null || sortieren || !onauswahlstarten) return;
+    langeAbbrechen();
+    const start = onauswahlstarten;
+    lange = {
+      x: e.clientX,
+      y: e.clientY,
+      pointerId: e.pointerId,
+      timer: setTimeout(() => {
+        lange = null;
+        klickUnterdruecken = true;
+        setTimeout(() => (klickUnterdruecken = false), 800);
+        fokus = index;
+        start(index);
+      }, LANGE_MS),
+    };
+  }
+
+  function langeBewegt(e: PointerEvent) {
+    if (lange && e.pointerId === lange.pointerId && Math.hypot(e.clientX - lange.x, e.clientY - lange.y) > 10) langeAbbrechen();
+  }
+
+  function langeAbbrechen() {
+    if (lange) clearTimeout(lange.timer);
+    lange = null;
+  }
+
   function zeigerRunter(e: PointerEvent, index: number) {
+    langeStarten(e, index);
     if (!sortieren || gruppieren || e.button !== 0) return;
     ziehen = { von: index, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, aktiv: false, pointerId: e.pointerId };
     window.addEventListener("pointermove", zeigerBewegt);
@@ -309,7 +346,10 @@
     window.removeEventListener("pointercancel", ziehenAbbrechen);
   }
 
-  onDestroy(aufraeumen);
+  onDestroy(() => {
+    aufraeumen();
+    langeAbbrechen();
+  });
 
   /** Einfügestelle unter dem Zeiger: zwischen zwei Fotos (0 … Anzahl). */
   function einfuegeStelleBerechnen() {
@@ -380,8 +420,19 @@
   bind:this={scroller}
   bind:clientWidth={breite}
   bind:clientHeight={hoehe}
-  onscroll={() => (scrollY = scroller!.scrollTop)}
+  onscroll={() => {
+    scrollY = scroller!.scrollTop;
+    langeAbbrechen();
+  }}
+  onpointermove={langeBewegt}
+  onpointerup={langeAbbrechen}
+  onpointercancel={langeAbbrechen}
+  oncontextmenu={(e) => {
+    // Kein Kontextmenü der WebView nach langem Drücken mit dem Finger
+    if (lange !== null || klickUnterdruecken) e.preventDefault();
+  }}
   onkeydown={taste}
+  style:--raster-rand="{RAND}px"
   tabindex="0"
   role="grid"
   aria-label={beschriftung}
@@ -509,16 +560,16 @@
   .kopfbereich {
     position: absolute;
     top: 0;
-    left: 16px;
-    right: 16px;
+    left: var(--raster-rand);
+    right: var(--raster-rand);
   }
   .monat,
   .tag,
   .reihe {
     position: absolute;
     top: 0;
-    left: 16px;
-    right: 16px;
+    left: var(--raster-rand);
+    right: var(--raster-rand);
     margin: 0;
   }
   .monat {
@@ -535,6 +586,12 @@
     font-size: var(--schrift);
     font-weight: 700;
     color: var(--text-leise);
+  }
+  /* Handy: kleinere Monatsüberschriften (gleiche Grenze wie SCHMAL) */
+  @media (max-width: 600px) {
+    .monat {
+      font-size: calc(22px * var(--schrift-faktor));
+    }
   }
   .reihe {
     display: flex;

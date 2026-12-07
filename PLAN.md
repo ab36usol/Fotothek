@@ -297,8 +297,7 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
             zählt nicht. Einstellungen › „Fotos auf dem Handy“, Begrüßung Schritt 2 auf dem Handy, Fenster „Ordner wählen“.
             Auf dem Pixel 8a: 3.445 Fotos/Videos aus „Kamera“ in gut 3 Minuten (Entwickler-Version), nichts kopiert,
             keine Fehler; erneutes Durchsehen 2,8 s.
-      - [ ] **A3c**: „Fotos hinzufügen“/„Ordner hinzufügen“ auf dem Handy (Foto-Auswahl von Android liefert
-            `content://`-Adressen) – auf dem Handy stattdessen zur Ordnerwahl führen; zusammen mit A4 (Oberfläche).
+      - [x] **A3c** ✅ (mit A4a): „Fotos hinzufügen“/„Ordner hinzufügen“ führen auf dem Handy zur Freigabe bzw. Ordnerwahl.
 - [ ] **A4 Handy-Oberfläche** (gleiche Svelte-Dateien, Anpassung nach Bildschirmbreite):
       Leiste links wird auf schmalen Bildschirmen zur Leiste unten (Symbol und Text);
       Knopfreihen umbrechen statt in Menüs zu verschwinden;
@@ -307,6 +306,16 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       Zurück-Taste von Android wie Esc;
       Ränder für Kamera-Aussparung und Bildschirmtastatur.
       Hoch- und Querformat, Handy und Tablet.
+      - [x] **A4a Gerüst** ✅ (7.12.2026): unter 700 px Breite Leiste unten (Fotos, Alben, Kalender, Karte, Mehr);
+            „Mehr“ zeigt die Leiste links (Suche, alle Bereiche, Alben) als ganze Seite. Knopfreihen oben in einer Zeile
+            zum Wischen (statt vieler Zeilen über den Fotos). 3 Fotos nebeneinander, kleinere Monatsüberschriften.
+            Lange drücken startet die Auswahl. Zurück-Taste wie Esc (`MainActivity.kt` → `window.fotothekZurueck`),
+            erst am Ende in den Hintergrund. Ränder über `env(safe-area-inset-…)` (viewport-fit=cover),
+            Bildschirmtastatur schiebt den Inhalt hoch. Großansicht, Diashow, Bearbeiten, Karte und Meldungen angepasst.
+            „Fotos/Ordner hinzufügen“ führt auf dem Handy zur Ordnerwahl (A3c). Neuer Schalter Einstellungen › Hinweise ›
+            „Bedienhinweise“ (Wunsch des Nutzers: auf seinem Handy aus).
+      - [ ] **A4b** übrige Seiten auf dem Handy prüfen (Alben, Kalender, Einstellungen, Fenster, Bearbeiten, Diashow),
+            „Wie Windows“ → Handy-Wortwahl, Querformat.
 - [ ] **A5 iPhone-Fotos und Videos auf Android:**
       HEIC über die eingebaute Bild-Entschlüsselung von Android (ab Android 9),
       Standbild und Länge von Videos über Android statt Windows Media Foundation;

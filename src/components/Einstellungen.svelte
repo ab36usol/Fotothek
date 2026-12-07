@@ -294,7 +294,21 @@
 
     <section>
       <h2>{T.einstellungen.hinweise}</h2>
-      <p class="leise">{T.einstellungen.kartenHinweisInfo}</p>
+      <p class="leise">{T.einstellungen.hinweiseInfo}</p>
+      <Wahlen
+        beschriftung={T.einstellungen.hinweiseBeschriftung}
+        werte={[true, false]}
+        gewaehlt={aussehen.hinweise}
+        waehlen={(w) => aussehen.hinweiseSetzen(w)}
+      >
+        {#snippet inhalt(wert)}
+          {@const Symbol = wert ? Info : EyeOff}
+          <Symbol size={26} aria-hidden={true} />
+          <span class="name">{wert ? T.einstellungen.hinweiseAn : T.einstellungen.hinweiseAus}</span>
+        {/snippet}
+      </Wahlen>
+      {#if aussehen.hinweise}
+      <p class="leise abstand">{T.einstellungen.kartenHinweisInfo}</p>
       <Wahlen
         beschriftung={T.einstellungen.kartenHinweis}
         werte={[true, false]}
@@ -307,6 +321,7 @@
           <span class="name">{wert ? T.einstellungen.kartenHinweisAn : T.einstellungen.kartenHinweisAus}</span>
         {/snippet}
       </Wahlen>
+      {/if}
     </section>
 
     <section>

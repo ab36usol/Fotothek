@@ -42,7 +42,8 @@
   .stapel {
     position: fixed;
     left: 50%;
-    bottom: 24px;
+    /* Über der Leiste unten (Handy) bzw. der Gestenleiste */
+    bottom: calc(24px + max(var(--unten-hoehe, 0px), env(safe-area-inset-bottom)));
     transform: translateX(-50%);
     display: flex;
     flex-direction: column;

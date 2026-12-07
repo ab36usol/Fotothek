@@ -478,6 +478,8 @@
     background: #0b0b0c;
     color: #f3f4f6;
     outline: none;
+    /* Handy: Uhrzeit-Leiste, Kamera-Aussparung und Gestenleiste freihalten (auf dem PC 0) */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .oben {
     display: flex;
