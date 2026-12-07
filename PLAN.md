@@ -238,6 +238,77 @@ Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren
 - [x] Prüfung auf GitHub nach jedem Push (`.github/workflows/pruefung.yml`, Windows): svelte-check, Bau,
       Datenschutz-Prüfung, Clippy ohne Warnungen, alle Tests; auf `main` Installationsprogramm als Download.
 
+## Etappe A – Fotothek auch auf Android (Wunsch des Nutzers, 7.12.2026)
+Gearbeitet wird auf dem Zweig `android`; `main` bleibt unberührt, bis der Nutzer zusammenführt.
+Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal bauen.
+
+**Regeln für diese Etappe**
+- Alles Gemeinsame bleibt gemeinsam: Oberfläche (Svelte), Kernlogik, Datenbank und Migrationen, Tests.
+- Was nur ein System betrifft, steht hinter `#[cfg(windows)]` bzw. `#[cfg(target_os = "android")]` und in eigenen
+  Dateien (heute schon: `wic.rs`, `video.rs`, `speicher.rs`, `speicherkarte.rs`, `kartenpakete.rs`).
+- Die Windows-Version muss auf dem Zweig jederzeit funktionieren: Tests, Clippy, Datenschutz-Prüfung grün.
+- `main` regelmäßig in `android` hereinholen (`git merge main`), damit die Zweige nicht auseinanderlaufen.
+- Datenschutz gilt unverändert: die Android-App darf nie ins Internet (siehe A2).
+- Bedienung wie bisher: Symbol und Text, große Trefferflächen, keine versteckten Menüs, alles auf Deutsch.
+
+- [ ] **A0 Werkzeuge** (nur mit OK des Nutzers – großer Download, etwa 10 GB):
+      Android Studio (SDK, NDK, Java), Umgebungsvariablen `JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`;
+      Rust-Ziele `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android`.
+      Handy: Entwickleroptionen und „USB-Debugging“ einschalten, per Kabel verbinden.
+- [ ] **A1 Gerüst – die Fotothek startet auf dem Handy:**
+      `crate-type = ["staticlib", "cdylib", "rlib"]`, `#[cfg_attr(mobile, tauri::mobile_entry_point)]` vor `run()`,
+      `npm run tauri android init` (erzeugt `src-tauri/gen/android`, kommt ins Git).
+      Windows-Teile, die auf Android nicht bauen, abschalten (Ersatz folgt in A3–A6).
+      Ergebnis: leere Fotothek startet auf dem Handy; Windows unverändert.
+- [ ] **A2 Datenschutz auf Android:**
+      Die fertige App bekommt **keine Internet-Berechtigung** (in `AndroidManifest.xml` für den Release-Bau entfernen) –
+      ohne sie lässt Android keine Verbindung zu. Nur beim Entwickeln (`tauri android dev`) braucht die App die
+      Verbindung zum Entwicklungs-Server auf dem PC.
+      Prüfskript erweitern: Release-Manifest ohne `INTERNET`; Abhängigkeitsbaum für Android prüfen
+      (`cargo tree --target aarch64-linux-android`) und Netzwerk-Bausteine darin erklären oder ausschließen.
+- [ ] **A3 Speicherort und Fotos holen** – *Entscheidung des Nutzers nötig, bevor es losgeht:*
+      Auf Android gibt es keine Verknüpfungen (Hardlinks) zu den Handy-Fotos. Möglichkeiten:
+      - (a) Alles kopieren wie bisher → braucht auf dem Handy doppelten Platz.
+      - (b) Handy-Fotos dort lassen, wo sie sind, und nur lesen; die Fotothek merkt sich Alben, Herzen usw.
+        → kein doppelter Platz. Wird ein Foto in der Galerie gelöscht, fehlt es auch in der Fotothek.
+        „Papierkorb leeren“ entfernt nur aus der Fotothek, nie aus der Galerie.
+      - Vorschlag: (b) für die Fotos des Handys, (a) für Fotos von anderswo (z. B. aus WhatsApp-Ordnern).
+      Hinzufügen über die Foto-Auswahl von Android statt Ziehen ins Fenster; „Ordner hinzufügen“ über die
+      Ordnerwahl von Android. Doppelte-Erkennung (SHA-256) und absturzsicheres Speichern bleiben gleich.
+      Bibliothek im App-Speicher; Tests für den neuen Weg.
+- [ ] **A4 Handy-Oberfläche** (gleiche Svelte-Dateien, Anpassung nach Bildschirmbreite):
+      Leiste links wird auf schmalen Bildschirmen zur Leiste unten (Symbol und Text);
+      Knopfreihen umbrechen statt in Menüs zu verschwinden;
+      Zwei-Finger-Zoom und Wischen in Großansicht und Diashow;
+      lange drücken zum Auswählen (nur Zusatz, der Knopf „Auswählen“ bleibt);
+      Zurück-Taste von Android wie Esc;
+      Ränder für Kamera-Aussparung und Bildschirmtastatur.
+      Hoch- und Querformat, Handy und Tablet.
+- [ ] **A5 iPhone-Fotos und Videos auf Android:**
+      HEIC über die eingebaute Bild-Entschlüsselung von Android (ab Android 9),
+      Standbild und Länge von Videos über Android statt Windows Media Foundation;
+      kleines eigenes Tauri-Plugin (Kotlin) oder direkt über das NDK – vorher abwägen.
+- [ ] **A6 Weitergeben, Drucken, Sicherung, Karten:**
+      - Weitergeben über „Teilen“ von Android (WhatsApp, E-Mail …), weiterhin mit Größe und „Ort mitgeben“.
+      - Drucken über den Druckdienst von Android.
+      - Sicherung auf Speicherkarte/USB-Stick über die Ordnerwahl.
+      - Speicherkarten-Erkennung und Bibliotheks-Umzug entfallen auf dem Handy.
+      - Speicherplatz-Seite ohne „geteilter Platz“.
+      - Detailkarten: kleinere Kartenpakete fürs Handy (Region statt ganz Deutschland), Hinweis auf die Größe.
+- [ ] **A7 Prüfung auf GitHub:**
+      Workflow auch für den Zweig `android`; zusätzlicher Job auf Linux (zählt nur einfach, nicht doppelt wie Windows):
+      Rust-Ziele, NDK, Clippy für Android, APK bauen, Datenschutz-Prüfung des Manifests, APK zum Herunterladen.
+- [ ] **A8 Installieren und Dokumente:**
+      Signierte APK mit eigenem Schlüssel (sicher aufbewahren, nie ins Git); Installation per Datei
+      („Unbekannte Apps zulassen“) – vorerst kein Play Store.
+      README, ANLEITUNG (Handy-Abschnitt), TECHNIK, DATENSCHUTZ und CLAUDE.md
+      („Windows- und Android-Programm“) ergänzen. Danach: Zusammenführen mit `main` – nur mit OK des Nutzers.
+
+**Ehrlich vorab**
+- PC und Handy sind zwei getrennte Fotosammlungen; ohne Internet gibt es keinen automatischen Abgleich.
+  Ein Austausch per Kabel oder Sicherung wäre eine spätere, eigene Etappe.
+- Größter Aufwand: A3 (Android erlaubt keinen freien Dateizugriff) und A4 (kleiner Bildschirm).
+
 ## Später (nur vorbereitet)
 Ähnliche Fotos.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.
