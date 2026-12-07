@@ -14,7 +14,11 @@ import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
@@ -23,6 +27,11 @@ import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
+
+@InvokeArg
+class VollbildWahl {
+  var an: Boolean = false
+}
 
 @TauriPlugin(
   permissions = [
@@ -82,6 +91,25 @@ class FotosPlugin(private val activity: Activity) : Plugin(activity) {
     absicht.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     activity.startActivity(absicht)
     invoke.resolve()
+  }
+
+  /**
+   * Vollbild für Großansicht und Diashow: Uhrzeit-Leiste und Gestenleiste (der Strich unten) verschwinden,
+   * das Foto bekommt den ganzen Bildschirm. Wischen vom Rand zeigt die Leisten kurz wieder.
+   */
+  @Command
+  fun vollbild(invoke: Invoke) {
+    val wahl = invoke.parseArgs(VollbildWahl::class.java)
+    activity.runOnUiThread {
+      val leisten = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+      if (wahl.an) {
+        leisten.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        leisten.hide(WindowInsetsCompat.Type.systemBars())
+      } else {
+        leisten.show(WindowInsetsCompat.Type.systemBars())
+      }
+      invoke.resolve()
+    }
   }
 
   /** Alle Ordner mit Fotos oder Videos: Pfad, Name und Anzahl (aus dem Foto-Verzeichnis von Android). */

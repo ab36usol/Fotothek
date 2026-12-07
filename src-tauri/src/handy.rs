@@ -112,6 +112,13 @@ pub async fn ordner<R: Runtime>(app: &AppHandle<R>) -> Result<Vec<HandyOrdner>, 
     }
 }
 
+/// Vollbild auf dem Handy: Uhrzeit- und Gestenleiste aus- bzw. wieder einblenden.
+#[cfg(target_os = "android")]
+pub async fn vollbild<R: Runtime>(app: &AppHandle<R>, an: bool) -> Result<(), Fehler> {
+    let _: serde_json::Value = aufrufen(app, "vollbild", serde_json::json!({ "an": an })).await?;
+    Ok(())
+}
+
 #[cfg(not(target_os = "android"))]
 fn nur_handy() -> Fehler {
     Fehler::Sonstiges("Nur auf dem Handy".into())

@@ -420,6 +420,21 @@ async fn handy_einstellungen_oeffnen(app: AppHandle) -> Result<(), Fehler> {
     handy::einstellungen_oeffnen(&app).await
 }
 
+/// Vollbild für Großansicht und Diashow: am PC das Fenster, auf dem Handy ohne Uhrzeit- und Gestenleiste
+#[tauri::command]
+async fn vollbild(app: AppHandle, fenster: tauri::WebviewWindow, an: bool) -> Result<(), Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = fenster;
+        handy::vollbild(&app, an).await
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        fenster.set_fullscreen(an).map_err(|e| Fehler::Sonstiges(e.to_string()))
+    }
+}
+
 #[tauri::command]
 async fn handy_ordner_liste(app: AppHandle) -> Result<Vec<handy::HandyOrdner>, Fehler> {
     handy::ordner(&app).await
@@ -1171,6 +1186,7 @@ pub fn run() {
             handy_erlaubnis_erfragen,
             handy_einstellungen_oeffnen,
             handy_ordner_liste,
+            vollbild,
             handy_ordner_setzen,
             handy_abgleichen,
             alle_fotos,

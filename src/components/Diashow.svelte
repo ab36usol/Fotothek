@@ -3,7 +3,6 @@
   // Steuerung erscheint bei Mausbewegung oder Tippen: Zurück, Pause/Weiter, Vor, Tempo, Zufällig, Beenden.
   // Tasten: Leertaste = Pause/Weiter, Pfeile = blättern, Esc = beenden. Wischen blättert auf dem Touch-Bildschirm.
   import { onDestroy, onMount } from "svelte";
-  import { getCurrentWindow } from "@tauri-apps/api/window";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import Pause from "@lucide/svelte/icons/pause";
@@ -277,8 +276,8 @@
     zeigen(stelle);
     steuerungZeigen(3500);
     wurzel?.focus();
-    getCurrentWindow()
-      .setFullscreen(true)
+    api
+      .vollbild(true)
       .catch((e) => console.error(e));
     // Bildschirm während der Diashow nicht abschalten (falls Windows das erlaubt)
     const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
@@ -293,8 +292,8 @@
     clearTimeout(steuerungTimer);
     ladeNr++;
     wachHalten?.release().catch(() => {});
-    getCurrentWindow()
-      .setFullscreen(false)
+    api
+      .vollbild(false)
       .catch(() => {});
   });
 </script>

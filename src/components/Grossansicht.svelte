@@ -36,8 +36,7 @@
   import ZoomIn from "@lucide/svelte/icons/zoom-in";
   import ZoomOut from "@lucide/svelte/icons/zoom-out";
   import Shrink from "@lucide/svelte/icons/shrink";
-  import { onDestroy } from "svelte";
-  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { onDestroy, untrack } from "svelte";
   import { api, originalAdresse, vorschauAdresse, type FotoDetails, type FotoKurz } from "../lib/api";
   import { datumLang, dauerText } from "../lib/datum";
   import { T } from "../lib/texte";
@@ -245,7 +244,7 @@
 
   async function vollbildSetzen(an: boolean) {
     try {
-      await getCurrentWindow().setFullscreen(an);
+      await api.vollbild(an);
     } catch (e) {
       console.error(e);
     }
@@ -254,6 +253,27 @@
     if (an) steuerungZeigen(3500); // anfangs kurz zeigen, wie man wieder herauskommt
     wurzel?.focus();
   }
+
+  // Handy quer: gleich ins Vollbild (Wunsch des Nutzers); wieder hochkant endet es – aber nur, wenn es von selbst kam.
+  // Wer im Querformat das Vollbild selbst beendet, bleibt draußen, bis er das Handy wieder dreht.
+  let vollbildVonSelbst = false;
+  $effect(() => {
+    if (!zustand.handy) return;
+    const quer = window.matchMedia("(orientation: landscape)");
+    const pruefen = () =>
+      untrack(() => {
+        if (quer.matches && !vollbild) {
+          vollbildVonSelbst = true;
+          vollbildSetzen(true);
+        } else if (!quer.matches && vollbild && vollbildVonSelbst) {
+          vollbildVonSelbst = false;
+          vollbildSetzen(false);
+        }
+      });
+    pruefen();
+    quer.addEventListener("change", pruefen);
+    return () => quer.removeEventListener("change", pruefen);
+  });
 
   function steuerungZeigen(dauer = 2500) {
     if (!vollbild) return;
@@ -270,7 +290,7 @@
   // Beim Verlassen der Großansicht das Vollbild sicher beenden
   onDestroy(() => {
     clearTimeout(steuerungTimer);
-    if (vollbild) getCurrentWindow().setFullscreen(false).catch(() => {});
+    if (vollbild) api.vollbild(false).catch(() => {});
   });
 
   const album = $derived(zustand.aktuellesAlbum);
@@ -980,6 +1000,10 @@
   .vollbild .info {
     display: none;
   }
+  /* Das Foto reicht bis an den Rand (auf dem Handy auch unter Kamera-Aussparung und Gestenleiste) */
+  .grossansicht.vollbild {
+    padding: 0;
+  }
   .vollbild .oben {
     position: absolute;
     top: 0;
@@ -987,7 +1011,7 @@
     right: 0;
     z-index: 2;
     background: linear-gradient(rgba(0, 0, 0, 0.7), transparent);
-    padding: 20px 24px 40px;
+    padding: calc(20px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 40px calc(24px + env(safe-area-inset-left));
   }
   .vollbild .oben,
   .vollbild .pfeil,

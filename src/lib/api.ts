@@ -580,6 +580,8 @@ export const api = {
   ordnerZeigen: (pfad: string) => invoke<void>("ordner_zeigen", { pfad }),
   videoMitWindows: (id: number) => invoke<void>("video_mit_windows", { id }),
   speicherplatz: () => invoke<Speicherplatz>("speicherplatz"),
+  /** Vollbild: am PC das Fenster, auf dem Handy ohne Uhrzeit- und Gestenleiste */
+  vollbild: (an: boolean) => invoke<void>("vollbild", { an }),
   reisen: () => invoke<Reise[]>("reisen"),
   reiseAblehnen: (schluessel: string) => invoke<void>("reise_ablehnen", { schluessel }),
   speicherkartenBeobachten: () => invoke<void>("speicherkarten_beobachten"),
