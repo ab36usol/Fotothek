@@ -275,6 +275,15 @@
     return () => quer.removeEventListener("change", pruefen);
   });
 
+  // Handy gesperrt oder App kurz verlassen: Android blendet die Leisten wieder ein – beim Zurückkommen erneut ausblenden
+  $effect(() => {
+    const zurueckGekommen = () => {
+      if (vollbild && document.visibilityState === "visible") api.vollbild(true).catch(() => {});
+    };
+    document.addEventListener("visibilitychange", zurueckGekommen);
+    return () => document.removeEventListener("visibilitychange", zurueckGekommen);
+  });
+
   function steuerungZeigen(dauer = 2500) {
     if (!vollbild) return;
     steuerung = true;

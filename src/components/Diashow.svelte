@@ -287,6 +287,15 @@
       .catch(() => {});
   });
 
+  // Handy gesperrt oder App kurz verlassen: beim Zurückkommen die Leisten erneut ausblenden
+  function zurueckGekommen() {
+    if (document.visibilityState === "visible") api.vollbild(true).catch(() => {});
+  }
+  $effect(() => {
+    document.addEventListener("visibilitychange", zurueckGekommen);
+    return () => document.removeEventListener("visibilitychange", zurueckGekommen);
+  });
+
   onDestroy(() => {
     clearTimeout(weiterTimer);
     clearTimeout(steuerungTimer);
