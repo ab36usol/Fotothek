@@ -363,9 +363,9 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       *(Stand 8.12.2026: Schlüssel in `%USERPROFILE%\.fotothek-schluessel\`, unterschreibt fertige und
       Entwickler-Fassung; fertige App gebaut (keine Internet-Erlaubnis). Neu: `allowBackup="false"` (keine
       Sicherung bei Google, Prüfung I) und `hasFragileUserData` (Android bietet beim Deinstallieren an, die
-      Daten zu behalten – noch nicht ausprobiert). Dokumente ergänzt. Offen: Handy einmalig auf die selbst
-      unterschriebene App umstellen (Deinstallieren nötig, Daten vorher sichern und zurückspielen), fertige
-      App (R8-Verkleinerung) auf dem Handy ausprobieren, Zusammenführen mit `main`.)*
+      Daten zu behalten – noch nicht ausprobiert). Dokumente ergänzt. Handy auf die selbst unterschriebene
+      fertige App umgestellt (neu installiert ohne alte Daten – Wunsch des Nutzers, er überträgt die Angaben vom PC);
+      startet ohne Absturz, ohne Internet, ohne Cloud-Sicherung. Offen: Zusammenführen mit `main`.)*
 
 - [x] **Nachtrag App-Symbol** ✅ (Wunsch des Nutzers, 7.12.2026): neues Symbol „Sofortbild mit Herz“ für PC und Handy
       (aus 6 Vorschlägen gewählt); auf dem Handy in den Einstellungen umschaltbar zwischen „Sofortbild“ und „Fotostapel“
