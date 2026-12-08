@@ -156,6 +156,44 @@ pub async fn teilen<R: Runtime>(app: &AppHandle<R>, dateien: Vec<String>, titel:
     }
 }
 
+/// Angaben-Datei mit „Speichern unter“ von Android ablegen (z. B. in „Downloads“ oder auf dem PC per Kabel).
+/// `quelle` ist die fertige Datei im eigenen Ordner der Fotothek. Rückgabe: gespeichert (false = abgebrochen).
+pub async fn angaben_ablegen<R: Runtime>(app: &AppHandle<R>, quelle: &Path, name: &str) -> Result<bool, Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        #[derive(Deserialize)]
+        struct Antwort {
+            gespeichert: bool,
+        }
+        let a: Antwort = aufrufen(app, "angabenAblegen", serde_json::json!({ "quelle": quelle, "name": name })).await?;
+        Ok(a.gespeichert)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, quelle, name);
+        Err(nur_handy())
+    }
+}
+
+/// Eine Angaben-Datei über die Dateiauswahl von Android holen; Android kopiert sie nach `ziel`.
+/// Rückgabe: false = nichts gewählt.
+pub async fn angaben_holen<R: Runtime>(app: &AppHandle<R>, ziel: &Path) -> Result<bool, Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        #[derive(Deserialize)]
+        struct Antwort {
+            gewaehlt: bool,
+        }
+        let a: Antwort = aufrufen(app, "angabenHolen", serde_json::json!({ "ziel": ziel })).await?;
+        Ok(a.gewaehlt)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, ziel);
+        Err(nur_handy())
+    }
+}
+
 /// Alle Ordner mit Fotos oder Videos, die meisten zuerst.
 pub async fn ordner<R: Runtime>(app: &AppHandle<R>) -> Result<Vec<HandyOrdner>, Fehler> {
     #[cfg(target_os = "android")]

@@ -21,6 +21,7 @@ import {
   type KartenDaten,
   type KartenPaket,
   type KartenUebernahme,
+  type AngabenUebernahme,
   type EntfernteKarte,
   type OrdnerAlben,
   type OrdnerInfo,
@@ -102,8 +103,13 @@ export interface Frage {
   titel: string;
   text: string;
   ja: string;
-  /** Symbol des Bestätigen-Knopfs: Mülleimer (löschen) oder Ordner-Minus (nur aus dem Album nehmen) */
-  symbol?: "loeschen" | "entfernen";
+  /** Symbol des Bestätigen-Knopfs: Mülleimer (löschen), Ordner-Minus (nur aus dem Album nehmen) oder
+   *  Übernehmen (Angaben eines anderen Geräts – nichts Gefährliches, daher als Hauptknopf) */
+  symbol?: "loeschen" | "entfernen" | "uebernehmen";
+  /** Aufzählung unter dem Text (z. B. was übernommen wird) */
+  zeilen?: string[];
+  /** Hinweis unter der Aufzählung */
+  hinweis?: string;
   antwort: (ja: boolean) => void;
 }
 
@@ -227,6 +233,8 @@ class Zustand {
   kartenEntfernt = $state<EntfernteKarte[]>([]);
   /** Eine Karte wird gerade übernommen */
   kartenArbeit = $state(false);
+  /** Etappe Ü: Angaben werden gerade gespeichert oder übernommen */
+  angabenArbeit = $state(false);
   /** Zählt bei jeder Änderung der Detailkarten hoch (die Karte zeichnet sich dann neu) */
   kartenStand = $state(0);
 
@@ -599,6 +607,89 @@ class Zustand {
     if (e.unpassend.length) zeilen.push(T.detailkarten.unpassend(e.unpassend));
     const gut = e.hinzugefuegt.length + e.ersetzt.length > 0;
     this.melden(zeilen, e.unpassend.length ? "warnung" : gut ? "erfolg" : "info", e.unpassend.length ? 0 : 8000);
+  }
+
+  // ---------------------------------------------------------------- Mit anderem Gerät abgleichen (Etappe Ü)
+
+  /** Angaben in eine Datei speichern. PC: `ziel` aus „Speichern unter“; Handy: „Speichern unter“ von Android. */
+  async angabenWeitergeben(ziel?: string) {
+    if (this.angabenArbeit) return;
+    this.angabenArbeit = true;
+    try {
+      const z = ziel !== undefined ? await api.angabenWeitergeben(ziel) : await api.handyAngabenWeitergeben();
+      if (z) this.melden([T.abgleich.gespeichert(z.fotos, z.alben), T.abgleich.gespeichertWeiter], "erfolg", 10000);
+    } catch (e) {
+      console.error(e);
+      this.melden([T.abgleich.nichtGespeichert], "warnung", 0);
+    } finally {
+      this.angabenArbeit = false;
+    }
+  }
+
+  /** Angaben aus einer Datei übernehmen: lesen, Vorschau als Rückfrage, übernehmen, „Rückgängig“.
+   *  PC: `datei` aus der Dateiauswahl; Handy: ohne `datei` öffnet sich die Dateiauswahl von Android. */
+  async angabenUebernehmen(datei?: string) {
+    if (this.angabenArbeit) return;
+    this.angabenArbeit = true;
+    try {
+      let v: AngabenUebernahme | null;
+      try {
+        v = await api.angabenLesen(datei ?? null);
+      } catch (e) {
+        console.error(e);
+        this.melden([kennung(e) === "neuere_version" ? T.abgleich.neuer : T.abgleich.ungueltig], "warnung", 0);
+        return;
+      }
+      if (!v) return;
+      const aenderungen = T.abgleich.zeilen(v);
+      if (aenderungen.length === 0 && v.sonstiges === 0) {
+        await api.angabenVerwerfen();
+        this.melden([v.fotos_gefunden === 0 ? T.abgleich.keineFotos : T.abgleich.nichtsNeues], "info", 0);
+        return;
+      }
+      const ja = await this.fragen({
+        titel: T.abgleich.frageTitel,
+        text: T.abgleich.gefunden(v.fotos_gefunden, v.fotos_in_datei) + (aenderungen.length ? " " + T.abgleich.dazu : ""),
+        zeilen: aenderungen,
+        hinweis: T.abgleich.frageHinweis,
+        ja: T.abgleich.ja,
+        symbol: "uebernehmen",
+      });
+      if (!ja) {
+        await api.angabenVerwerfen();
+        return;
+      }
+      let e: AngabenUebernahme;
+      try {
+        e = await api.angabenUebernehmen();
+      } catch (f) {
+        console.error(f);
+        this.melden([T.abgleich.nichtUebernommen], "warnung", 0);
+        return;
+      }
+      await this.nachAngaben();
+      this.melden([T.abgleich.fertig, ...T.abgleich.zeilen(e)], "erfolg", RUECKGAENGIG_MS, {
+        text: T.knoepfe.rueckgaengig,
+        ausfuehren: async () => {
+          try {
+            await api.angabenRueckgaengig();
+            await this.nachAngaben();
+            this.melden([T.abgleich.zurueck], "info", 4000);
+          } catch (f) {
+            this.fehlerMelden(f);
+          }
+        },
+      });
+    } finally {
+      this.angabenArbeit = false;
+    }
+  }
+
+  /** Nach dem Übernehmen von Angaben alles neu laden (Alben, Herzen, Schlagwörter, Daten, Orte) */
+  private async nachAngaben() {
+    await this.nachPapierkorb();
+    if (imKalender(this.ansicht)) await this.kalenderLaden().catch((e) => console.error(e));
+    if (this.ansicht.art === "karte") await this.kartenLaden().catch((e) => console.error(e));
   }
 
   async karteEntfernen(p: KartenPaket) {

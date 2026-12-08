@@ -430,6 +430,66 @@ export const T = {
       "Die Sicherung kann nicht im Ordner der Fotothek selbst liegen. Bitte wählen Sie eine andere Festplatte oder einen USB-Stick.",
   },
 
+  abgleich: {
+    titel: "Mit anderem Gerät abgleichen",
+    text: "Bringen Sie Alben, Herzen, Schlagwörter, Beschreibungen und Bearbeitungen in eine andere Fotothek – zum Beispiel vom Computer aufs Handy. Übertragen werden nur diese Angaben, keine Fotos. Sie gelten für Fotos, die auf beiden Geräten vorhanden sind.",
+    textHandy:
+      "Bringen Sie Alben, Herzen, Schlagwörter, Beschreibungen und Bearbeitungen in eine andere Fotothek – zum Beispiel vom Handy auf den Computer. Übertragen werden nur diese Angaben, keine Fotos. Die gespeicherte Datei ist zugleich eine Sicherung Ihrer Alben und Herzen.",
+    weitergeben: "Angaben weitergeben",
+    uebernehmen: "Angaben übernehmen",
+    speichernTitel: "Wohin sollen die Angaben? Zum Beispiel auf einen USB-Stick",
+    waehlenTitel: "Datei mit Angaben auswählen",
+    filter: "Angaben der Fotothek",
+    laeuft: "Bitte warten Sie einen Moment …",
+    gespeichert: (fotos: number, alben: number) =>
+      `Die Angaben sind gespeichert (${mehrzahl(fotos, "Foto", "Fotos")}, ${mehrzahl(alben, "Album", "Alben")}).`,
+    gespeichertWeiter: "Öffnen Sie die Datei auf dem anderen Gerät mit „Angaben übernehmen“.",
+    frageTitel: "Angaben übernehmen?",
+    gefunden: (gefunden: number, gesamt: number) =>
+      gefunden === gesamt
+        ? `Die Datei enthält Angaben zu ${mehrzahl(gesamt, "Foto", "Fotos")} – alle sind hier vorhanden.`
+        : `Die Datei enthält Angaben zu ${mehrzahl(gesamt, "Foto", "Fotos")}, davon ${gefunden.toLocaleString("de-DE")} hier vorhanden. Die übrigen gibt es hier nicht (verschickte, verkleinerte Kopien zählen als andere Fotos) – ihre Angaben werden übersprungen.`,
+    dazu: "Dazu kommen:",
+    frageHinweis: "Es wird nichts gelöscht und nichts entfernt. Sind Angaben verschieden, gilt die neuere.",
+    ja: "Übernehmen",
+    zeilen: (e: {
+      alben_neu: number;
+      alben_ergaenzt: number;
+      album_fotos: number;
+      herzen: number;
+      schlagwoerter_neu: number;
+      schlagwort_fotos: number;
+      beschreibungen: number;
+      daten: number;
+      orte: number;
+      bearbeitungen: number;
+    }) => {
+      const z: string[] = [];
+      if (e.alben_neu) z.push(e.alben_neu === 1 ? "1 neues Album" : `${e.alben_neu.toLocaleString("de-DE")} neue Alben`);
+      if (e.alben_ergaenzt)
+        z.push(e.alben_ergaenzt === 1 ? "1 vorhandenes Album wird ergänzt" : `${e.alben_ergaenzt.toLocaleString("de-DE")} vorhandene Alben werden ergänzt`);
+      if (e.album_fotos) z.push(`${mehrzahl(e.album_fotos, "Foto", "Fotos")} in Alben`);
+      if (e.herzen) z.push(mehrzahl(e.herzen, "Herz", "Herzen"));
+      if (e.schlagwort_fotos) z.push(`Schlagwörter für ${mehrzahl(e.schlagwort_fotos, "Foto", "Fotos")}`);
+      if (e.schlagwoerter_neu) z.push(e.schlagwoerter_neu === 1 ? "1 neues Schlagwort" : `${e.schlagwoerter_neu.toLocaleString("de-DE")} neue Schlagwörter`);
+      if (e.beschreibungen) z.push(mehrzahl(e.beschreibungen, "Beschreibung", "Beschreibungen"));
+      if (e.daten) z.push(`Datum von Hand bei ${mehrzahl(e.daten, "Foto", "Fotos")}`);
+      if (e.orte) z.push(`Ort von Hand bei ${mehrzahl(e.orte, "Foto", "Fotos")}`);
+      if (e.bearbeitungen) z.push(e.bearbeitungen === 1 ? "1 bearbeitetes Foto" : `${e.bearbeitungen.toLocaleString("de-DE")} bearbeitete Fotos`);
+      return z;
+    },
+    fertig: "Die Angaben wurden übernommen.",
+    zurueck: "Die Angaben sind wieder wie vorher.",
+    nichtsNeues: "Alle Angaben aus dieser Datei sind hier schon vorhanden.",
+    keineFotos:
+      "Keines der Fotos aus dieser Datei ist hier vorhanden. Die Angaben gelten nur für Fotos, die auf beiden Geräten liegen – fügen Sie die Fotos zuerst hinzu.",
+    ungueltig:
+      "Diese Datei enthält keine Angaben der Fotothek. Bitte wählen Sie eine Datei, die mit „Angaben weitergeben“ gespeichert wurde (Endung „.fotothek“).",
+    neuer: "Diese Datei stammt aus einer neueren Fotothek. Bitte installieren Sie hier zuerst die neue Fotothek.",
+    nichtGespeichert: "Die Angaben konnten nicht gespeichert werden. Vielleicht ist der USB-Stick voll oder schreibgeschützt – bitte wählen Sie einen anderen Ort.",
+    nichtUebernommen: "Die Angaben konnten nicht übernommen werden. Es wurde nichts verändert. Bitte versuchen Sie es noch einmal.",
+  },
+
   begruessung: {
     schritt: (nr: number, von: number) => `Schritt ${nr} von ${von}`,
     weiter: "Weiter",

@@ -11,7 +11,7 @@ const RUECKBLICK_MAX: usize = 80;
 /// Höchstens so viele Bilder je Jahr in der Vorschau „Heute vor X Jahren“
 const HEUTE_VORSCHAU: usize = 6;
 /// Längste Beschreibung (Zeichen)
-const BESCHREIBUNG_MAX: usize = 2000;
+pub(crate) const BESCHREIBUNG_MAX: usize = 2000;
 /// Einstellung: Musikdatei für die Diashow (liegt irgendwo auf dem Computer, wird nur gelesen)
 pub const MUSIK: &str = "diashow_musik";
 /// Diese Musikdateien kann das Fenster abspielen
@@ -123,7 +123,13 @@ impl Bibliothek {
         let neu = (!text.is_empty()).then_some(text);
         let db = self.db();
         let vorher: Option<String> = db.query_row("SELECT beschreibung FROM fotos WHERE id = ?1", [id], |r| r.get(0))?;
-        db.execute("UPDATE fotos SET beschreibung = ?2 WHERE id = ?1", params![id, neu])?;
+        if vorher != neu {
+            // Zeitpunkt für das Übertragen zwischen Geräten (die jüngere Änderung gewinnt)
+            db.execute(
+                "UPDATE fotos SET beschreibung = ?2, beschreibung_am = ?3 WHERE id = ?1",
+                params![id, neu, crate::uebertragen::jetzt()],
+            )?;
+        }
         Ok(vorher)
     }
 }

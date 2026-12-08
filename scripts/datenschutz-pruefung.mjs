@@ -81,6 +81,7 @@ const ERLAUBTE_BERECHTIGUNGEN = new Set([
   "core:event:allow-unlisten",
   "core:window:allow-set-fullscreen", // Vollbild in der Großansicht
   "dialog:allow-open",
+  "dialog:allow-save", // „Speichern unter“ für die Angaben-Datei (Etappe Ü) – nur ein Fenster von Windows, kein Netzwerk
 ]);
 
 const VERBOTENE_NPM = [

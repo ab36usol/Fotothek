@@ -56,6 +56,14 @@ class KartenAuftrag {
 }
 
 @InvokeArg
+class AngabenAblage {
+  /** Fertige Angaben-Datei im eigenen Ordner der App */
+  var quelle: String = ""
+  /** Vorgeschlagener Name, z. B. „Fotothek-Angaben-2026-12-08.fotothek“ */
+  var name: String = ""
+}
+
+@InvokeArg
 class DruckAuftrag {
   var titel: String = ""
 }
@@ -216,6 +224,78 @@ class FotosPlugin(private val activity: Activity) : Plugin(activity) {
       } catch (e: Throwable) {
         angelegt.forEach { it.delete() }
         invoke.reject(e.message ?: "Karte nicht übernommen")
+      }
+    }.start()
+  }
+
+  /**
+   * Etappe Ü: fertige Angaben-Datei (im eigenen Ordner der App) mit „Speichern unter“ von Android ablegen –
+   * z. B. in „Downloads“, von dort kommt sie per Kabel auf den PC. Antwort: { gespeichert } (false = abgebrochen).
+   */
+  @Command
+  fun angabenAblegen(invoke: Invoke) {
+    val auftrag = invoke.parseArgs(AngabenAblage::class.java)
+    val speichern = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+      addCategory(Intent.CATEGORY_OPENABLE)
+      // Kein bekannter Dateityp: Android hängt dann keine fremde Endung an den Namen
+      type = "application/octet-stream"
+      putExtra(Intent.EXTRA_TITLE, auftrag.name)
+    }
+    startActivityForResult(invoke, speichern, "angabenZiel")
+  }
+
+  @ActivityCallback
+  fun angabenZiel(invoke: Invoke, result: ActivityResult) {
+    val adresse = result.data?.data
+    if (result.resultCode != Activity.RESULT_OK || adresse == null) {
+      invoke.resolve(JSObject().apply { put("gespeichert", false) })
+      return
+    }
+    val quelle = File(invoke.parseArgs(AngabenAblage::class.java).quelle)
+    Thread {
+      try {
+        // "wt": eine schon vorhandene Datei gleichen Namens (vom Nutzer bestätigt) wird vollständig ersetzt
+        activity.contentResolver.openOutputStream(adresse, "wt")?.use { aus ->
+          quelle.inputStream().use { it.copyTo(aus, 1 shl 16) }
+        } ?: throw IllegalStateException("Ziel nicht beschreibbar")
+        invoke.resolve(JSObject().apply { put("gespeichert", true) })
+      } catch (e: Throwable) {
+        invoke.reject(e.message ?: "Angaben nicht gespeichert")
+      }
+    }.start()
+  }
+
+  /** Etappe Ü: Angaben-Datei auswählen (Dateiauswahl von Android) und nach `ziel` kopieren. Antwort: { gewaehlt }. */
+  @Command
+  fun angabenHolen(invoke: Invoke) {
+    val auswahl = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+      addCategory(Intent.CATEGORY_OPENABLE)
+      type = "*/*"
+    }
+    startActivityForResult(invoke, auswahl, "angabenGewaehlt")
+  }
+
+  @ActivityCallback
+  fun angabenGewaehlt(invoke: Invoke, result: ActivityResult) {
+    val adresse = result.data?.data
+    if (result.resultCode != Activity.RESULT_OK || adresse == null) {
+      invoke.resolve(JSObject().apply { put("gewaehlt", false) })
+      return
+    }
+    val ziel = File(invoke.parseArgs(KartenAuftrag::class.java).ziel)
+    Thread {
+      try {
+        ziel.delete()
+        activity.contentResolver.openInputStream(adresse)?.use { ein ->
+          java.io.FileOutputStream(ziel).use { aus ->
+            // Rust prüft danach, ob es wirklich eine Angaben-Datei ist (fremde Dateien werden freundlich abgelehnt)
+            ein.copyTo(aus, 1 shl 16)
+          }
+        } ?: throw IllegalStateException("Datei nicht lesbar")
+        invoke.resolve(JSObject().apply { put("gewaehlt", true) })
+      } catch (e: Throwable) {
+        ziel.delete()
+        invoke.reject(e.message ?: "Datei nicht lesbar")
       }
     }.start()
   }

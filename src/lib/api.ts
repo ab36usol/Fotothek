@@ -205,6 +205,29 @@ export interface KartenPaket {
   gebiet: { type: "MultiPolygon"; coordinates: number[][][][] };
 }
 
+/** Etappe Ü: was eine Angaben-Datei enthält bzw. was die Übernahme ändert */
+export interface AngabenWeitergegeben {
+  fotos: number;
+  alben: number;
+}
+
+export interface AngabenUebernahme {
+  fotos_in_datei: number;
+  fotos_gefunden: number;
+  alben_neu: number;
+  alben_ergaenzt: number;
+  album_fotos: number;
+  herzen: number;
+  schlagwoerter_neu: number;
+  schlagwort_vergaben: number;
+  schlagwort_fotos: number;
+  beschreibungen: number;
+  daten: number;
+  orte: number;
+  bearbeitungen: number;
+  sonstiges: number;
+}
+
 export interface KartenUebernahme {
   hinzugefuegt: string[];
   ersetzt: string[];
@@ -648,6 +671,13 @@ export const api = {
   kartenpaketeHinzufuegen: (pfade: string[]) => invoke<KartenUebernahme>("kartenpakete_hinzufuegen", { pfade }),
   /** Handy: Dateiauswahl von Android, Karten kopieren und übernehmen (alles leer, wenn nichts gewählt wurde) */
   handyKartenHolen: () => invoke<KartenUebernahme>("handy_karten_holen"),
+  angabenWeitergeben: (ziel: string) => invoke<AngabenWeitergegeben>("angaben_weitergeben", { ziel }),
+  handyAngabenWeitergeben: () => invoke<AngabenWeitergegeben | null>("handy_angaben_weitergeben"),
+  /** PC: Datei aus der Dateiauswahl; Handy: null → Dateiauswahl von Android. null = nichts gewählt */
+  angabenLesen: (datei: string | null) => invoke<AngabenUebernahme | null>("angaben_lesen", { datei }),
+  angabenUebernehmen: () => invoke<AngabenUebernahme>("angaben_uebernehmen"),
+  angabenVerwerfen: () => invoke<void>("angaben_verwerfen"),
+  angabenRueckgaengig: () => invoke<void>("angaben_rueckgaengig"),
   kartenpaketEntfernen: (datei: string) => invoke<string>("kartenpaket_entfernen", { datei }),
   kartenpaketZurueckholen: (datei: string) => invoke<void>("kartenpaket_zurueckholen", { datei }),
   kartenpaketeEntfernt: () => invoke<EntfernteKarte[]>("kartenpakete_entfernt"),

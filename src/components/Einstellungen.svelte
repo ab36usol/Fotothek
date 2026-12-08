@@ -22,7 +22,9 @@
   import FolderCog from "@lucide/svelte/icons/folder-cog";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import Settings from "@lucide/svelte/icons/settings";
-  import { open } from "@tauri-apps/plugin-dialog";
+  import FileUp from "@lucide/svelte/icons/file-up";
+  import FileDown from "@lucide/svelte/icons/file-down";
+  import { open, save } from "@tauri-apps/plugin-dialog";
   import Knopf from "./Knopf.svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
   import Wahlen from "./Wahlen.svelte";
@@ -97,6 +99,30 @@
       defaultPath: zustand.einstellungen?.sicherung_ziel ?? undefined,
     });
     if (typeof ziel === "string") await zustand.sicherungErstellen(ziel);
+  }
+
+  // Etappe Ü: am PC die Dateiauswahl von Windows, auf dem Handy die von Android (in Rust/Kotlin)
+  async function angabenWeitergeben() {
+    if (zustand.handy) return zustand.angabenWeitergeben();
+    const heute = new Date();
+    const zwei = (n: number) => String(n).padStart(2, "0");
+    const ziel = await save({
+      title: T.abgleich.speichernTitel,
+      defaultPath: `Fotothek-Angaben-${heute.getFullYear()}-${zwei(heute.getMonth() + 1)}-${zwei(heute.getDate())}.fotothek`,
+      filters: [{ name: T.abgleich.filter, extensions: ["fotothek"] }],
+    });
+    if (typeof ziel === "string") await zustand.angabenWeitergeben(ziel);
+  }
+
+  async function angabenUebernehmen() {
+    if (zustand.handy) return zustand.angabenUebernehmen();
+    const datei = await open({
+      title: T.abgleich.waehlenTitel,
+      multiple: false,
+      directory: false,
+      filters: [{ name: T.abgleich.filter, extensions: ["fotothek"] }],
+    });
+    if (typeof datei === "string") await zustand.angabenUebernehmen(datei);
   }
 
   async function ortWaehlen() {
@@ -243,6 +269,18 @@
       />
     </section>
     {/if}
+
+    <section>
+      <h2>{T.abgleich.titel}</h2>
+      <p class="leise">{zustand.handy ? T.abgleich.textHandy : T.abgleich.text}</p>
+      {#if zustand.angabenArbeit}
+        <p class="hinweis" role="status">{T.abgleich.laeuft}</p>
+      {/if}
+      <div class="reihe">
+        <Knopf symbol={FileUp} text={T.abgleich.weitergeben} deaktiviert={zustand.angabenArbeit} onclick={angabenWeitergeben} />
+        <Knopf symbol={FileDown} text={T.abgleich.uebernehmen} deaktiviert={zustand.angabenArbeit} onclick={angabenUebernehmen} />
+      </div>
+    </section>
 
     <section>
       <h2>{T.detailkarten.titel}</h2>

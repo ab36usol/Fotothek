@@ -3,6 +3,7 @@
   import X from "@lucide/svelte/icons/x";
   import Trash from "@lucide/svelte/icons/trash";
   import FolderMinus from "@lucide/svelte/icons/folder-minus";
+  import FileDown from "@lucide/svelte/icons/file-down";
   import Check from "@lucide/svelte/icons/check";
   import Plus from "@lucide/svelte/icons/plus";
   import BookImage from "@lucide/svelte/icons/book-image";
@@ -203,9 +204,19 @@
   {@const f = zustand.frage}
   <Dialog titel={f.titel} onabbrechen={() => f.antwort(false)}>
     <p>{f.text}</p>
+    {#if f.zeilen?.length}
+      <ul class="frage-zeilen">
+        {#each f.zeilen as z (z)}<li>{z}</li>{/each}
+      </ul>
+    {/if}
+    {#if f.hinweis}<p class="leise">{f.hinweis}</p>{/if}
     {#snippet knoepfe()}
       <Knopf symbol={X} text={T.knoepfe.abbrechen} onclick={() => f.antwort(false)} />
-      <Knopf symbol={f.symbol === "entfernen" ? FolderMinus : Trash} text={f.ja} art="gefahr" onclick={() => f.antwort(true)} />
+      {#if f.symbol === "uebernehmen"}
+        <Knopf symbol={FileDown} text={f.ja} art="haupt" onclick={() => f.antwort(true)} />
+      {:else}
+        <Knopf symbol={f.symbol === "entfernen" ? FolderMinus : Trash} text={f.ja} art="gefahr" onclick={() => f.antwort(true)} />
+      {/if}
     {/snippet}
   </Dialog>
 {/if}
@@ -451,6 +462,11 @@
 <style>
   p {
     margin: 0 0 12px;
+  }
+  .frage-zeilen {
+    margin: 0 0 12px;
+    padding-left: 1.4em;
+    line-height: 1.5;
   }
   .leise {
     color: var(--text-leise);
