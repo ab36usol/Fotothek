@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Datenschutz: keine Internet-Erlaubnis. Ohne sie lässt Android keine Verbindung zu.
+         Nur die Entwickler-Version (src/debug) darf mit dem Entwicklungs-Server auf dem PC sprechen. -->
+
+    <!-- Fotos auf dem Handy nur LESEN (an Ort und Stelle, siehe FotosPlugin.kt). Keine Schreib-Erlaubnis. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Sonst entfernt Android die Aufnahmeorte aus den Fotos (Karte) -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+
+    <!-- Datenschutz: allowBackup aus – sonst sichert Android App-Daten (z. B. Einstellungen) in die Google-Cloud.
+         hasFragileUserData: Android fragt beim Deinstallieren, ob die App-Daten (Alben, Herzen …) bleiben sollen. -->
+    <application
+        android:allowBackup="false"
+        android:hasFragileUserData="true"
+        android:requestLegacyExternalStorage="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.fotothek"
+        android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <!-- Datenschutz: Die Browser-Komponente (WebView) soll nie von sich aus mit Google sprechen -->
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:launchMode="singleTask"
+            android:label="@string/main_activity_title"
+            android:name=".MainActivity"
+            android:exported="true" />
+
+        <!-- Zwei App-Symbole zur Wahl (Einstellungen › App-Symbol): je ein Eingang, immer nur einer eingeschaltet.
+             Umgeschaltet in SymbolPlugin.kt; die Namen „Symbol…“ dort gleich halten. -->
+        <activity-alias
+            android:name=".SymbolSofortbild"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".SymbolFotostapel"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_fotostapel"
+            android:roundIcon="@mipmap/ic_launcher_fotostapel"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <provider
+          android:name="androidx.core.content.FileProvider"
+          android:authorities="${applicationId}.fileprovider"
+          android:exported="false"
+          android:grantUriPermissions="true">
+          <meta-data
+            android:name="android.support.FILE_PROVIDER_PATHS"
+            android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

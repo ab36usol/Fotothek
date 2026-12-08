@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fotothek-Symbol „Sofortbild mit Herz“: Vordergrund. Sichtbar ist nur der innere Kreis (Durchmesser 72),
+     deshalb verkleinert (0.86), damit die Ecken des Sofortbilds nicht abgeschnitten werden.
+     Gleich halten mit src-tauri/icons/quelle.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.86" android:scaleY="0.86">
+        <group android:pivotX="54" android:pivotY="54" android:rotation="-6">
+            <!-- Schatten -->
+            <path android:fillColor="#4D0B3A6E"
+                android:pathData="M36,26.5h40a3,3 0 0 1 3,3v52a3,3 0 0 1 -3,3h-40a3,3 0 0 1 -3,-3v-52a3,3 0 0 1 3,-3z" />
+            <!-- Sofortbild -->
+            <path android:fillColor="#FFFFFFFF"
+                android:pathData="M34,24h40a3,3 0 0 1 3,3v52a3,3 0 0 1 -3,3h-40a3,3 0 0 1 -3,-3v-52a3,3 0 0 1 3,-3z" />
+            <!-- Abendhimmel -->
+            <path android:pathData="M36.5,28h35a1.5,1.5 0 0 1 1.5,1.5v35a1.5,1.5 0 0 1 -1.5,1.5h-35a1.5,1.5 0 0 1 -1.5,-1.5v-35a1.5,1.5 0 0 1 1.5,-1.5z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="54" android:startY="28" android:endX="54" android:endY="66">
+                        <item android:offset="0" android:color="#FFFFB36B" />
+                        <item android:offset="0.6" android:color="#FFFF7A59" />
+                        <item android:offset="1" android:color="#FFD9507A" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <!-- Sonne -->
+            <path android:fillColor="#FFFFE08A" android:pathData="M47,52a7,7 0 1 1 14,0a7,7 0 1 1 -14,0z" />
+            <!-- Meer -->
+            <path android:fillColor="#FF3D4F9A"
+                android:pathData="M35,55h38v9.5a1.5,1.5 0 0 1 -1.5,1.5h-35a1.5,1.5 0 0 1 -1.5,-1.5z" />
+            <path android:fillColor="#B3FFD27A" android:pathData="M35,55h38v2h-38z" />
+            <!-- Herz -->
+            <path android:fillColor="#FFE5484D"
+                android:pathData="M54,78.5C47.5,74 47,70.6 49.6,69.6C51.4,68.9 53,70 54,71.4C55,70 56.6,68.9 58.4,69.6C61,70.6 60.5,74 54,78.5Z" />
+        </group>
+    </group>
+</vector>

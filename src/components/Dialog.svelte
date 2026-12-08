@@ -42,7 +42,10 @@
 <style>
   dialog {
     width: min(620px, calc(100vw - 32px));
-    max-height: calc(100vh - 48px);
+    /* Uhrzeit-Leiste und Gestenleiste auf dem Handy freihalten (am PC sind beide 0) */
+    top: env(safe-area-inset-top, 0px);
+    bottom: env(safe-area-inset-bottom, 0px);
+    max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     padding: 28px 30px 24px;
     border: 3px solid var(--linie);
     border-radius: 18px;
@@ -81,5 +84,18 @@
     justify-content: flex-end;
     gap: 12px;
     margin-top: 24px;
+  }
+  @media (max-width: 700px) {
+    dialog,
+    dialog.breit {
+      width: calc(100vw - 16px);
+      max-width: none;
+      max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      padding: 20px 16px 16px;
+      border-width: 2px;
+    }
+    .knoepfe {
+      margin-top: 16px;
+    }
   }
 </style>

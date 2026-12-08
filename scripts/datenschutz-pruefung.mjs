@@ -9,6 +9,7 @@
 //   F) keine externen Adressen und keine Netzwerk-Aufrufe im Frontend-Quelltext
 //   G) keine externen Adressen in der fertig gebauten Oberfläche (dist/), falls vorhanden
 //   H) Installationsprogramm: ohne Adminrechte, kein Download, Prüfung läuft beim Bauen mit
+//   I) Android: keine Internet-Erlaubnis in der fertigen App, keine weiteren Netzwerk-Bibliotheken
 // Aufruf: npm run pruefen:datenschutz      (Ergebnis 0 = alles in Ordnung)
 
 import { execFileSync } from "node:child_process";
@@ -80,6 +81,7 @@ const ERLAUBTE_BERECHTIGUNGEN = new Set([
   "core:event:allow-unlisten",
   "core:window:allow-set-fullscreen", // Vollbild in der Großansicht
   "dialog:allow-open",
+  "dialog:allow-save", // „Speichern unter“ für die Angaben-Datei (Etappe Ü) – nur ein Fenster von Windows, kein Netzwerk
 ]);
 
 const VERBOTENE_NPM = [
@@ -260,6 +262,76 @@ pruefung("H) Installationsprogramm: ohne Adminrechte, lädt nichts herunter, Pr�
     if (/\b(inetc|nsisdl)\b/i.test(text)) probleme.push(`${rel(d)}: Download-Erweiterung`);
     for (const a of externeAdressen(text, [])) probleme.push(`${rel(d)}: externe Adresse ${a}`);
   }
+});
+
+// Android: Tauri bringt dort `reqwest`/`hyper` mit, benutzt sie aber nur in der Entwickler-Version
+// (`#[cfg(all(dev, mobile))]` in tauri/src/protocol/tauri.rs: Oberfläche vom Entwicklungs-Server auf dem PC laden).
+// Die eigentliche Sicherung ist die fehlende Internet-Erlaubnis: ohne sie lässt Android keine Verbindung zu.
+const ANDROID_ZIEL = "aarch64-linux-android";
+const ANDROID_NUR_ENTWICKLUNG = new Set(["reqwest", "hyper", "hyper-util"]);
+const ANDROID = join(TAURI, "gen", "android", "app");
+
+pruefung("I) Android: keine Internet-Erlaubnis in der fertigen App, Fotos nur lesen, keine weiteren Netzwerk-Bibliotheken", (probleme, hinweise) => {
+  if (!existsSync(ANDROID)) {
+    hinweise.push("kein Android-Projekt (src-tauri/gen/android) – übersprungen");
+    return;
+  }
+  const internet = /android\.permission\.(INTERNET|ACCESS_LOCAL_NETWORK|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_NETWORK_STATE)\b/;
+  // Handy-Fotos werden nur an Ort und Stelle gelesen – nie verändert oder gelöscht (Entscheidung des Nutzers, 7.12.2026)
+  const schreiben = /android\.permission\.(WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|MANAGE_MEDIA|MANAGE_DOCUMENTS)\b/;
+  // Eigene Manifeste: nur die Entwickler-Version (src/debug) darf INTERNET haben
+  for (const d of dateien(join(ANDROID, "src"), [".xml"]).filter((d) => d.endsWith("AndroidManifest.xml"))) {
+    const nurEntwicklung = rel(d).includes("/src/debug/");
+    const text = readFileSync(d, "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    if (!nurEntwicklung && internet.test(text)) probleme.push(`${rel(d)}: Netzwerk-Erlaubnis`);
+    if (schreiben.test(text)) probleme.push(`${rel(d)}: Erlaubnis, Dateien auf dem Handy zu verändern`);
+    if (!nurEntwicklung && /usesCleartextTraffic\s*=\s*"true"/.test(text)) probleme.push(`${rel(d)}: unverschlüsselter Verkehr erlaubt`);
+  }
+  const haupt = readFileSync(join(ANDROID, "src", "main", "AndroidManifest.xml"), "utf8");
+  if (!/android\.webkit\.WebView\.EnableSafeBrowsing"\s+android:value="false"/.test(haupt)) {
+    probleme.push("AndroidManifest.xml: Safe Browsing der WebView ist nicht ausgeschaltet");
+  }
+  if (!/android\.webkit\.WebView\.MetricsOptOut"\s+android:value="true"/.test(haupt)) {
+    probleme.push("AndroidManifest.xml: Nutzungsstatistik der WebView ist nicht ausgeschaltet");
+  }
+  // Keine Cloud: sonst sichert Android die App-Daten automatisch bei Google
+  const ohneCloud = /<application\b[^>]*android:allowBackup="false"/;
+  if (!ohneCloud.test(haupt)) probleme.push("AndroidManifest.xml: automatische Sicherung in die Cloud ist nicht ausgeschaltet (allowBackup)");
+  const gradle = readFileSync(join(ANDROID, "build.gradle.kts"), "utf8");
+  if (!/defaultConfig\s*\{[^}]*manifestPlaceholders\["usesCleartextTraffic"\]\s*=\s*"false"/.test(gradle)) {
+    probleme.push("build.gradle.kts: usesCleartextTraffic ist für die fertige App nicht ausgeschaltet");
+  }
+  // Fertig zusammengesetztes Manifest der fertigen App (mit allen Bibliotheken), falls schon gebaut
+  const gebaut = dateien(join(ANDROID, "build", "intermediates"), [".xml"]).filter(
+    (d) => d.endsWith("AndroidManifest.xml") && /release/i.test(rel(d)) && /merged_manifest/.test(rel(d)),
+  );
+  for (const d of gebaut) {
+    const text = readFileSync(d, "utf8");
+    if (internet.test(text)) probleme.push(`${rel(d)}: Netzwerk-Erlaubnis in der fertigen App`);
+    if (schreiben.test(text)) probleme.push(`${rel(d)}: Erlaubnis, Dateien auf dem Handy zu verändern`);
+    if (!ohneCloud.test(text)) probleme.push(`${rel(d)}: automatische Sicherung in die Cloud in der fertigen App nicht ausgeschaltet`);
+  }
+  if (gebaut.length === 0) {
+    // Auf GitHub (--android-manifest-pflicht) muss das Manifest der fertigen App geprüft werden
+    if (process.argv.includes("--android-manifest-pflicht")) probleme.push("Manifest der fertigen Android-App fehlt – nicht geprüft");
+    else hinweise.push("fertige Android-App noch nicht gebaut – zusammengesetztes Manifest nicht geprüft");
+  } else hinweise.push(`Manifest der fertigen App geprüft (${gebaut.length})`);
+  // Rust-Abhängigkeiten fürs Handy
+  const cargo = cargoBefehl();
+  const ausgabe = execFileSync(
+    cargo,
+    ["tree", "--manifest-path", join(TAURI, "Cargo.toml"), "--target", ANDROID_ZIEL, "-e", "normal,build", "--prefix", "none", "--format", "{p}"],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 },
+  );
+  const crates = new Set(ausgabe.split(/\r?\n/).map((z) => z.trim().split(" ")[0]).filter(Boolean));
+  const nurEntwicklung = [];
+  for (const c of crates) {
+    if (!VERBOTENE_CRATES.some((r) => r.test(c))) continue;
+    if (ANDROID_NUR_ENTWICKLUNG.has(c)) nurEntwicklung.push(c);
+    else probleme.push(`Netzwerk-Bibliothek im Android-Programm: ${c}`);
+  }
+  hinweise.push(`${crates.size} Bibliotheken fürs Handy geprüft`);
+  if (nurEntwicklung.length) hinweise.push(`von Tauri nur für die Entwickler-Version: ${nurEntwicklung.sort().join(", ")}`);
 });
 
 zeile("");

@@ -4,6 +4,7 @@
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import Link2 from "@lucide/svelte/icons/link-2";
+  import Smartphone from "@lucide/svelte/icons/smartphone";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import Trash from "@lucide/svelte/icons/trash";
   import Hourglass from "@lucide/svelte/icons/hourglass";
@@ -14,6 +15,7 @@
   import Kuchen, { type Stueck } from "./Kuchen.svelte";
   import { api, type Speicherplatz, type SpeicherTeil } from "../lib/api";
   import { dateigroesse } from "../lib/kamera";
+  import { ordnerName } from "../lib/handy";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
 
@@ -78,7 +80,7 @@
     const rest = sortiert.slice(einzeln.length);
     const v: Stueck[] = einzeln.map((g, i) => ({
       schluessel: g.pfad ?? g.name,
-      name: g.name,
+      name: gruppenName(g),
       bytes: g.bytes,
       farbe: i < EINZELN ? i + 1 : 0,
       info: S.anzahl(g.anzahl),
@@ -95,6 +97,11 @@
     }
     return v;
   });
+
+  /** Auf dem Handy heißen Ordner wie in der Ordnerwahl („Camera“ → „Kamera“) */
+  function gruppenName(g: SpeicherTeil): string {
+    return zustand.handy && g.pfad ? ordnerName(g.pfad) : g.name;
+  }
 
   const ordnerSumme = $derived(gruppen.reduce((s, g) => s + g.bytes, 0));
   const datenMax = $derived(Math.max(1, ...(daten?.daten_teile.map((t) => t.bytes) ?? [1])));
@@ -119,9 +126,17 @@
     {:else}
       {@const d = daten}
       <section class="kopf" aria-busy={laedt}>
-        <p class="leise">{S.belegt}</p>
+        <p class="leise">{zustand.handy ? S.belegtHandy : S.belegt}</p>
         <p class="gross">{dateigroesse(d.gesamt)}</p>
-        <p>{S.inhalt(d.fotos.anzahl, d.videos.anzahl)}</p>
+        {#if !zustand.handy || d.fotos.anzahl + d.videos.anzahl > 0}
+          <p>{S.inhalt(d.fotos.anzahl, d.videos.anzahl)}</p>
+        {/if}
+        {#if d.handy_fotos.anzahl + d.handy_videos.anzahl > 0}
+          <p class="zeile">
+            <Smartphone size={26} aria-hidden={true} />
+            <span>{S.handyFotos(S.inhalt(d.handy_fotos.anzahl, d.handy_videos.anzahl), dateigroesse(d.handy_fotos.bytes + d.handy_videos.bytes), d.handy_fotos.anzahl + d.handy_videos.anzahl === 1)}</span>
+          </p>
+        {/if}
         {#if d.geteilt > 0}
           <p class="zeile"><Link2 size={26} aria-hidden={true} /><span>{S.geteilt(dateigroesse(d.geteilt))}</span></p>
         {/if}
@@ -129,8 +144,8 @@
           {@const l = d.laufwerk}
           <div class="laufwerk">
             <p class="zeile">
-              <HardDrive size={26} aria-hidden={true} />
-              <span><strong>{S.laufwerk(l.name)}</strong> – {S.frei(dateigroesse(l.frei), dateigroesse(l.gesamt))}</span>
+              {#if zustand.handy}<Smartphone size={26} aria-hidden={true} />{:else}<HardDrive size={26} aria-hidden={true} />{/if}
+              <span><strong>{zustand.handy ? S.laufwerkHandy : S.laufwerk(l.name)}</strong> – {S.frei(dateigroesse(l.frei), dateigroesse(l.gesamt))}</span>
             </p>
             <div
               class="meter"
@@ -139,12 +154,12 @@
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(belegtAnteil * 100)}
-              aria-label={S.laufwerkBeschriftung(dateigroesse(l.frei), dateigroesse(l.gesamt))}
+              aria-label={(zustand.handy ? S.laufwerkBeschriftungHandy : S.laufwerkBeschriftung)(dateigroesse(l.frei), dateigroesse(l.gesamt))}
             >
               <div class="fuellung" style:width="{Math.max(1, belegtAnteil * 100)}%"></div>
             </div>
             {#if knapp}
-              <p class="hinweis warnung"><TriangleAlert size={26} aria-hidden={true} /><span>{S.knapp}</span></p>
+              <p class="hinweis warnung"><TriangleAlert size={26} aria-hidden={true} /><span>{zustand.handy ? S.knappHandy : S.knapp}</span></p>
             {/if}
           </div>
         {/if}
@@ -169,7 +184,9 @@
             {/snippet}
           </Wahlen>
         </div>
-        <p class="leise">{gruppe === "jahr" ? S.nachJahrInfo : S.nachHerkunftInfo}</p>
+        <p class="leise">
+          {#if zustand.handy}{gruppe === "jahr" ? S.nachJahrInfoHandy : S.nachHerkunftInfoHandy}{:else}{gruppe === "jahr" ? S.nachJahrInfo : S.nachHerkunftInfo}{/if}
+        </p>
         {#if gruppen.length === 0}
           <p>{S.keineFotos}</p>
         {:else}
@@ -188,8 +205,8 @@
                   {#each gruppen as g (g.pfad ?? g.name)}
                     <tr>
                       <th scope="row">
-                        {g.name}
-                        {#if g.pfad}<small>{g.pfad}</small>{/if}
+                        {gruppenName(g)}
+                        {#if g.pfad && !zustand.handy}<small>{g.pfad}</small>{/if}
                       </th>
                       <td>{S.anzahl(g.anzahl)}</td>
                       <td class="zahl">{dateigroesse(g.bytes)}</td>

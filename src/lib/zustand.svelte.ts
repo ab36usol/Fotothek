@@ -11,6 +11,8 @@ import {
   type FehlerKennung,
   type Filter,
   type FotoKurz,
+  type HandyErlaubnis,
+  type HandyInfo,
   type FruehererTag,
   type Reise,
   type WegPunkt,
@@ -18,6 +20,8 @@ import {
   type KalenderTag,
   type KartenDaten,
   type KartenPaket,
+  type KartenUebernahme,
+  type AngabenUebernahme,
   type EntfernteKarte,
   type OrdnerAlben,
   type OrdnerInfo,
@@ -29,6 +33,7 @@ import {
 import { Baum } from "./baum";
 import { passt, type OrtStufe } from "./kartengruppen";
 import { T } from "./texte";
+import { ordnerName } from "./handy";
 
 export interface Meldung {
   id: number;
@@ -98,8 +103,13 @@ export interface Frage {
   titel: string;
   text: string;
   ja: string;
-  /** Symbol des Bestätigen-Knopfs: Mülleimer (löschen) oder Ordner-Minus (nur aus dem Album nehmen) */
-  symbol?: "loeschen" | "entfernen";
+  /** Symbol des Bestätigen-Knopfs: Mülleimer (löschen), Ordner-Minus (nur aus dem Album nehmen) oder
+   *  Übernehmen (Angaben eines anderen Geräts – nichts Gefährliches, daher als Hauptknopf) */
+  symbol?: "loeschen" | "entfernen" | "uebernehmen";
+  /** Aufzählung unter dem Text (z. B. was übernommen wird) */
+  zeilen?: string[];
+  /** Hinweis unter der Aufzählung */
+  hinweis?: string;
   antwort: (ja: boolean) => void;
 }
 
@@ -125,6 +135,8 @@ export interface AlbumWahl {
 /** Rückfrage beim Hinzufügen von Ordnern: in ein Album? (null = abgebrochen, "ohne" = ohne Album) */
 export interface OrdnerFrage {
   ordner: OrdnerInfo[];
+  /** Handy: ein schon gewählter Ordner soll (nachträglich) ein Album werden – ohne „nur hinzufügen“ */
+  nurAlbum?: boolean;
   antwort: (plan: OrdnerAlben | "ohne" | null) => void;
 }
 
@@ -177,6 +189,13 @@ class Zustand {
   sicherung = $state<{ erledigt: number; gesamt: number } | null>(null);
   /** Speicherort ändern (Fenster mit Rückfrage, Fortschritt, Neustart) */
   speicherort = $state<Speicherort | null>(null);
+  /** Fotos auf dem Handy: Erlaubnis und gewählte Ordner; null auf dem PC */
+  handy = $state<HandyInfo | null>(null);
+  /** Das laufende Hinzufügen ist das Durchsehen der Handy-Ordner */
+  handyLaeuft = $state(false);
+  private handyZuletzt = 0;
+  /** Fenster „Welche Ordner soll die Fotothek zeigen?“ */
+  handyOrdnerDialog = $state(false);
 
   /** Index in `sichtbareFotos` für die Großansicht, oder null */
   grossansicht = $state<number | null>(null);
@@ -214,6 +233,8 @@ class Zustand {
   kartenEntfernt = $state<EntfernteKarte[]>([]);
   /** Eine Karte wird gerade übernommen */
   kartenArbeit = $state(false);
+  /** Etappe Ü: Angaben werden gerade gespeichert oder übernommen */
+  angabenArbeit = $state(false);
   /** Zählt bei jeder Änderung der Detailkarten hoch (die Karte zeichnet sich dann neu) */
   kartenStand = $state(0);
 
@@ -447,6 +468,14 @@ class Zustand {
       await this.abfrageLaden(); // falls „Alle Fotos“ anders sortiert ist
       this.geladen = true;
       api.speicherkartenBeobachten().catch((e) => console.error(e));
+      await this.handyLaden();
+      if (this.handy) {
+        this.handyAbgleichen();
+        // Zurück in der App (z. B. nach einem neuen Foto mit der Kamera): nach Neuem sehen
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && Date.now() - this.handyZuletzt > 30_000) this.handyAbgleichen();
+        });
+      }
       setTimeout(() => this.sicherungErinnern(), 4000);
     } catch (e) {
       console.error(e);
@@ -544,20 +573,123 @@ class Zustand {
     }
     this.kartenArbeit = true;
     try {
-      const e = await api.kartenpaketeHinzufuegen(pfade);
-      await this.detailkartenGeaendert();
-      const zeilen: string[] = [];
-      if (e.hinzugefuegt.length) zeilen.push(T.detailkarten.hinzugefuegt(e.hinzugefuegt));
-      if (e.ersetzt.length) zeilen.push(T.detailkarten.ersetzt(e.ersetzt));
-      if (e.schon_da.length) zeilen.push(T.detailkarten.schonDa(e.schon_da));
-      if (e.unpassend.length) zeilen.push(T.detailkarten.unpassend(e.unpassend));
-      const gut = e.hinzugefuegt.length + e.ersetzt.length > 0;
-      this.melden(zeilen, e.unpassend.length ? "warnung" : gut ? "erfolg" : "info", e.unpassend.length ? 0 : 8000);
+      await this.kartenErgebnisMelden(await api.kartenpaketeHinzufuegen(pfade));
     } catch (e) {
       this.melden([this.ortFehler(e)], "warnung", 0);
     } finally {
       this.kartenArbeit = false;
     }
+  }
+
+  /** Handy: Karten über die Dateiauswahl von Android holen (z. B. aus „Downloads“ oder von einem USB-Stick) */
+  async kartenVomHandy() {
+    if (this.kartenArbeit) {
+      this.melden([T.detailkarten.laeuft], "info", 5000);
+      return;
+    }
+    this.kartenArbeit = true;
+    try {
+      const e = await api.handyKartenHolen();
+      if (e.hinzugefuegt.length + e.ersetzt.length + e.schon_da.length + e.unpassend.length > 0) await this.kartenErgebnisMelden(e);
+    } catch (e) {
+      this.melden([kennung(e) === "platte_voll" ? T.detailkarten.platzHandy : this.ortFehler(e)], "warnung", 0);
+    } finally {
+      this.kartenArbeit = false;
+    }
+  }
+
+  private async kartenErgebnisMelden(e: KartenUebernahme) {
+    await this.detailkartenGeaendert();
+    const zeilen: string[] = [];
+    if (e.hinzugefuegt.length) zeilen.push(T.detailkarten.hinzugefuegt(e.hinzugefuegt));
+    if (e.ersetzt.length) zeilen.push(T.detailkarten.ersetzt(e.ersetzt));
+    if (e.schon_da.length) zeilen.push(T.detailkarten.schonDa(e.schon_da));
+    if (e.unpassend.length) zeilen.push(T.detailkarten.unpassend(e.unpassend));
+    const gut = e.hinzugefuegt.length + e.ersetzt.length > 0;
+    this.melden(zeilen, e.unpassend.length ? "warnung" : gut ? "erfolg" : "info", e.unpassend.length ? 0 : 8000);
+  }
+
+  // ---------------------------------------------------------------- Mit anderem Gerät abgleichen (Etappe Ü)
+
+  /** Angaben in eine Datei speichern. PC: `ziel` aus „Speichern unter“; Handy: „Speichern unter“ von Android. */
+  async angabenWeitergeben(ziel?: string) {
+    if (this.angabenArbeit) return;
+    this.angabenArbeit = true;
+    try {
+      const z = ziel !== undefined ? await api.angabenWeitergeben(ziel) : await api.handyAngabenWeitergeben();
+      if (z) this.melden([T.abgleich.gespeichert(z.fotos, z.alben), T.abgleich.gespeichertWeiter], "erfolg", 10000);
+    } catch (e) {
+      console.error(e);
+      this.melden([T.abgleich.nichtGespeichert], "warnung", 0);
+    } finally {
+      this.angabenArbeit = false;
+    }
+  }
+
+  /** Angaben aus einer Datei übernehmen: lesen, Vorschau als Rückfrage, übernehmen, „Rückgängig“.
+   *  PC: `datei` aus der Dateiauswahl; Handy: ohne `datei` öffnet sich die Dateiauswahl von Android. */
+  async angabenUebernehmen(datei?: string) {
+    if (this.angabenArbeit) return;
+    this.angabenArbeit = true;
+    try {
+      let v: AngabenUebernahme | null;
+      try {
+        v = await api.angabenLesen(datei ?? null);
+      } catch (e) {
+        console.error(e);
+        this.melden([kennung(e) === "neuere_version" ? T.abgleich.neuer : T.abgleich.ungueltig], "warnung", 0);
+        return;
+      }
+      if (!v) return;
+      const aenderungen = T.abgleich.zeilen(v);
+      if (aenderungen.length === 0 && v.sonstiges === 0) {
+        await api.angabenVerwerfen();
+        this.melden([v.fotos_gefunden === 0 ? T.abgleich.keineFotos : T.abgleich.nichtsNeues], "info", 0);
+        return;
+      }
+      const ja = await this.fragen({
+        titel: T.abgleich.frageTitel,
+        text: T.abgleich.gefunden(v.fotos_gefunden, v.fotos_in_datei) + (aenderungen.length ? " " + T.abgleich.dazu : ""),
+        zeilen: aenderungen,
+        hinweis: T.abgleich.frageHinweis,
+        ja: T.abgleich.ja,
+        symbol: "uebernehmen",
+      });
+      if (!ja) {
+        await api.angabenVerwerfen();
+        return;
+      }
+      let e: AngabenUebernahme;
+      try {
+        e = await api.angabenUebernehmen();
+      } catch (f) {
+        console.error(f);
+        this.melden([T.abgleich.nichtUebernommen], "warnung", 0);
+        return;
+      }
+      await this.nachAngaben();
+      this.melden([T.abgleich.fertig, ...T.abgleich.zeilen(e, true)], "erfolg", RUECKGAENGIG_MS, {
+        text: T.knoepfe.rueckgaengig,
+        ausfuehren: async () => {
+          try {
+            await api.angabenRueckgaengig();
+            await this.nachAngaben();
+            this.melden([T.abgleich.zurueck], "info", 4000);
+          } catch (f) {
+            this.fehlerMelden(f);
+          }
+        },
+      });
+    } finally {
+      this.angabenArbeit = false;
+    }
+  }
+
+  /** Nach dem Übernehmen von Angaben alles neu laden (Alben, Herzen, Schlagwörter, Daten, Orte) */
+  private async nachAngaben() {
+    await this.nachPapierkorb();
+    if (imKalender(this.ansicht)) await this.kalenderLaden().catch((e) => console.error(e));
+    if (this.ansicht.art === "karte") await this.kartenLaden().catch((e) => console.error(e));
   }
 
   async karteEntfernen(p: KartenPaket) {
@@ -1113,7 +1245,8 @@ class Zustand {
 
   /** Beim Start: freundlich ans Sichern erinnern (höchstens alle 14 Tage, erst ab 20 Fotos) */
   private async sicherungErinnern() {
-    if (this.fotos.length < 20 || this.begruessung) return;
+    // Handy: Sicherung folgt in Etappe A6
+    if (this.fotos.length < 20 || this.begruessung || this.handy) return;
     const gefragt = Number(localStorage.getItem("fotothek.sicherungGefragt") ?? 0);
     if (Date.now() - gefragt < 14 * TAG_MS) return;
     let info: EinstellungenInfo;
@@ -1896,11 +2029,7 @@ class Zustand {
       return;
     }
     this.hinzufuegen = null;
-    await this.listeLaden();
-    // Neue Fotos können Schlagwörter aus der Datei mitbringen
-    await this.schlagwoerterLaden().catch((e) => console.error(e));
-    if (imKalender(this.ansicht)) await this.kalenderLaden();
-    if (this.ansicht.art === "karte") await this.kartenLaden();
+    await this.nachHinzufuegenLaden();
     if (ergebnis.aus_papierkorb > 0) {
       this.albenStand++;
       await this.albenLaden().catch((e) => console.error(e));
@@ -1913,6 +2042,168 @@ class Zustand {
       if (album !== null && this.auswahlFuer === album) this.auswahlBeenden();
     }
     this.ergebnisMelden(ergebnis, album, plan?.ziel.art === "neu" && ordnerAnzahl > 1);
+  }
+
+  /** Nach neuen oder veränderten Fotos alles neu laden, was davon abhängt */
+  private async nachHinzufuegenLaden() {
+    await this.listeLaden();
+    // Neue Fotos können Schlagwörter aus der Datei mitbringen
+    await this.schlagwoerterLaden().catch((e) => console.error(e));
+    if (imKalender(this.ansicht)) await this.kalenderLaden();
+    if (this.ansicht.art === "karte") await this.kartenLaden();
+  }
+
+  // ---------------------------------------------------------------- Fotos auf dem Handy
+
+  async handyLaden() {
+    try {
+      this.handy = await api.handyInfo();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  /** Nach der Erlaubnis fragen; beim ersten Mal wird der Kamera-Ordner gewählt. */
+  async handyFreigeben(): Promise<HandyErlaubnis> {
+    let erlaubnis: HandyErlaubnis = "keine";
+    try {
+      erlaubnis = await api.handyErlaubnisErfragen();
+      if (erlaubnis !== "keine" && this.handy?.ordner == null) {
+        const liste = await api.handyOrdnerListe();
+        const kamera = liste.filter((o) => /\/DCIM\/Camera$/i.test(o.pfad));
+        await api.handyOrdnerSetzen(kamera.map((o) => o.pfad));
+      }
+    } catch (e) {
+      this.fehlerMelden(e);
+    }
+    await this.handyLaden();
+    if (erlaubnis !== "keine") this.handyAbgleichen();
+    return erlaubnis;
+  }
+
+  /** Ordner wählen. Für neu gewählte Ordner kommt – wie am PC – die Frage, ob die Fotos gleich in ein Album sollen. */
+  async handyOrdnerSetzen(pfade: string[]) {
+    const vorher = new Set(this.handy?.ordner ?? []);
+    const neue = pfade.filter((p) => !vorher.has(p));
+    let ordner: OrdnerInfo[] = [];
+    let plan: OrdnerAlben | null = null;
+    if (neue.length > 0) {
+      try {
+        ordner = (await api.ordnerAnsehen(neue)).filter((o) => o.fotos > 0).map((o) => ({ ...o, name: ordnerName(o.pfad) }));
+      } catch (e) {
+        console.error(e);
+      }
+      if (ordner.length > 0) {
+        const antwort = await new Promise<OrdnerAlben | "ohne" | null>((ok) => {
+          this.ordnerFrage = {
+            ordner,
+            antwort: (a) => {
+              this.ordnerFrage = null;
+              ok(a);
+            },
+          };
+        });
+        if (antwort === null) return; // abgebrochen: Ordner bleiben wie vorher
+        if (antwort !== "ohne") plan = antwort;
+      }
+    }
+    try {
+      await api.handyOrdnerSetzen(pfade);
+    } catch (e) {
+      this.fehlerMelden(e);
+      return;
+    }
+    await this.handyLaden();
+    await this.handyAbgleichen(true);
+    if (plan) await this.handyOrdnerInAlben(ordner, plan);
+  }
+
+  /** Einen schon gewählten Handy-Ordner nachträglich zum Album machen; danach wächst das Album mit dem Ordner mit. */
+  async handyOrdnerAlsAlbum(pfad: string) {
+    let ordner: OrdnerInfo[] = [];
+    try {
+      ordner = (await api.ordnerAnsehen([pfad])).filter((o) => o.fotos > 0).map((o) => ({ ...o, name: ordnerName(o.pfad) }));
+    } catch (e) {
+      console.error(e);
+    }
+    if (ordner.length === 0) {
+      this.melden([T.handy.keineGefunden], "info", 6000);
+      return;
+    }
+    const antwort = await new Promise<OrdnerAlben | "ohne" | null>((ok) => {
+      this.ordnerFrage = {
+        ordner,
+        nurAlbum: true,
+        antwort: (a) => {
+          this.ordnerFrage = null;
+          ok(a);
+        },
+      };
+    });
+    if (antwort === null || antwort === "ohne") return;
+    await this.handyOrdnerInAlben(ordner, antwort);
+  }
+
+  /** Nach dem Durchsehen: Handy-Ordner in Alben einsortieren (nur Verweise, die Fotos bleiben, wo sie sind) */
+  private async handyOrdnerInAlben(ordner: OrdnerInfo[], plan: OrdnerAlben) {
+    let erstes: number | null = null;
+    let fotos = 0;
+    try {
+      for (const o of ordner) {
+        // Bei mehreren Ordnern heißt jedes neue Album wie sein Ordner („Camera“ → „Kamera“)
+        const p: OrdnerAlben = plan.ziel.art === "neu" && ordner.length > 1 ? { ...plan, ziel: { art: "neu", name: o.name } } : plan;
+        const e = await api.handyOrdnerInAlben([o.pfad], p);
+        erstes ??= e.album;
+        fotos += e.fotos;
+      }
+    } catch (e) {
+      this.fehlerMelden(e);
+      return;
+    }
+    await this.albenAktualisieren();
+    await this.handyLaden(); // Verbindung Ordner → Album
+    if (fotos === 0) return;
+    if (ordner.length > 1 && plan.ziel.art === "neu") this.melden([T.ordner.inAlben], "erfolg", 8000);
+    else if (erstes !== null) {
+      const ziel = erstes;
+      this.melden([T.ordner.imAlbum(this.albumName(ziel), this.kinder(ziel).length > 0)], "erfolg", 8000, {
+        text: T.ordner.albumOeffnen,
+        ausfuehren: () => this.zeigen({ art: "album", id: ziel }),
+      });
+    }
+  }
+
+  /** Die gewählten Ordner durchsehen. `vonHand`: auf Knopfdruck – dann auch melden, wenn es nichts Neues gibt. */
+  async handyAbgleichen(vonHand = false) {
+    const h = this.handy;
+    if (!h || h.erlaubnis === "keine" || !h.ordner?.length) return;
+    if (this.hinzufuegen !== null || this.sicherung !== null || this.speicherort !== null) return;
+    this.handyLaeuft = true;
+    this.hinzufuegen = { phase: "suchen", erledigt: 0, gesamt: 0 };
+    try {
+      const e = await api.handyAbgleichen();
+      this.handyZuletzt = Date.now();
+      for (const id of e.aufgefrischte) bildGeaendert(id);
+      if (e.neu + e.wiedergefunden + e.aufgefrischt > 0) {
+        await this.nachHinzufuegenLaden();
+        await this.abfrageLaden();
+        if (e.aufgefrischt > 0) this.fotoStand++;
+      }
+      if (e.in_alben > 0) await this.albenAktualisieren();
+      const zeilen: string[] = [];
+      if (e.neu > 0) zeilen.push(T.handy.neu(e.neu));
+      else if (vonHand) zeilen.push(T.handy.nichtsNeues);
+      if (vonHand && e.fehlen > 0) zeilen.push(T.handy.fehlen(e.fehlen));
+      if (e.beschaedigt > 0) zeilen.push(T.ergebnis.beschaedigt(e.beschaedigt));
+      if (e.nicht_lesbar > 0) zeilen.push(T.handy.nichtLesbar(e.nicht_lesbar));
+      if (zeilen.length > 0) this.melden(zeilen, e.neu > 0 ? "erfolg" : "info", 8000);
+    } catch (e) {
+      console.error(e);
+      if (vonHand) this.melden([T.fehler.allgemein], "warnung", 0);
+    } finally {
+      this.hinzufuegen = null;
+      this.handyLaeuft = false;
+    }
   }
 
   /** `jeOrdnerEinAlbum`: mehrere Ordner wurden zu eigenen Alben */

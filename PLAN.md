@@ -238,6 +238,178 @@ Nie wird etwas automatisch gelöscht; keine Gesichtserkennung, kein Aussortieren
 - [x] Prüfung auf GitHub nach jedem Push (`.github/workflows/pruefung.yml`, Windows): svelte-check, Bau,
       Datenschutz-Prüfung, Clippy ohne Warnungen, alle Tests; auf `main` Installationsprogramm als Download.
 
+## Etappe A – Fotothek auch auf Android (Wunsch des Nutzers, 7.12.2026)
+Gearbeitet wird auf dem Zweig `android`; `main` bleibt unberührt, bis der Nutzer zusammenführt.
+Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal bauen.
+
+**Regeln für diese Etappe**
+- Alles Gemeinsame bleibt gemeinsam: Oberfläche (Svelte), Kernlogik, Datenbank und Migrationen, Tests.
+- Was nur ein System betrifft, steht hinter `#[cfg(windows)]` bzw. `#[cfg(target_os = "android")]` und in eigenen
+  Dateien (heute schon: `wic.rs`, `video.rs`, `speicher.rs`, `speicherkarte.rs`, `kartenpakete.rs`).
+- Die Windows-Version muss auf dem Zweig jederzeit funktionieren: Tests, Clippy, Datenschutz-Prüfung grün.
+- `main` regelmäßig in `android` hereinholen (`git merge main`), damit die Zweige nicht auseinanderlaufen.
+- Datenschutz gilt unverändert: die Android-App darf nie ins Internet (siehe A2).
+- Bedienung wie bisher: Symbol und Text, große Trefferflächen, keine versteckten Menüs, alles auf Deutsch.
+
+- [x] **A0 Werkzeuge** ✅ (7.12.2026) – ohne Android Studio, nur was zum Bauen nötig ist, alles auf `D:\Android`
+      (auf C: ist wenig Platz): Java 17 (`jdk-17`), Android-SDK (`Sdk`: Plattform 36, Build-Tools 36.1.0,
+      NDK 30.0.16248370, platform-tools/adb), Gradle-Ablage (`gradle`). Benutzer-Umgebungsvariablen `JAVA_HOME`,
+      `ANDROID_HOME`, `NDK_HOME`, `GRADLE_USER_HOME`, `Path` += platform-tools. Rust-Ziel `aarch64-linux-android`
+      (Pixel 8a). Offen beim Nutzer: Entwickleroptionen und „USB-Debugging“ am Handy einschalten.
+- [x] **A1 Gerüst – die Fotothek startet auf dem Handy** ✅ (7.12.2026): `crate-type` für Android, `mobile_entry_point`,
+      `tauri android init` (`src-tauri/gen/android` im Git). Rust baut ohne Änderung an der Logik (alle Windows-Teile hatten
+      schon Ersatz), Windows unverändert (169 Tests, Clippy grün). Läuft auf dem Pixel 8a (Android 16): Begrüßung,
+      dunkle Darstellung nach Handy-Einstellung, Datenbank angelegt.
+      Bibliothek liegt im App-Bereich `/storage/emulated/0/Android/data/de.fotothek.app/files/Pictures/Fotothek`
+      (nicht in der Galerie sichtbar). **Achtung für A3/A8:** Android löscht diesen Bereich beim Deinstallieren –
+      Alben, Herzen usw. müssen geschützt werden (Sicherung, „App-Daten behalten“ beim Deinstallieren anbieten).
+      Beobachtet: Foto-Auswahl von Android liefert `content://`-Adressen → „nicht lesbar“ (wird in A3 gelöst).
+- [ ] **A2 Datenschutz auf Android:** *(Prüfung I im Skript fertig; Internet-Erlaubnis nur in `src/debug`;
+      `reqwest`/`hyper` nutzt Tauri nur in der Entwickler-Version; Safe Browsing und Nutzungsstatistik der WebView
+      ausgeschaltet – offen: zusammengesetztes Manifest der fertigen App prüfen)*
+      Die fertige App bekommt **keine Internet-Berechtigung** (in `AndroidManifest.xml` für den Release-Bau entfernen) –
+      ohne sie lässt Android keine Verbindung zu. Nur beim Entwickeln (`tauri android dev`) braucht die App die
+      Verbindung zum Entwicklungs-Server auf dem PC.
+      Prüfskript erweitern: Release-Manifest ohne `INTERNET`; Abhängigkeitsbaum für Android prüfen
+      (`cargo tree --target aarch64-linux-android`) und Netzwerk-Bausteine darin erklären oder ausschließen.
+- [ ] **A3 Speicherort und Fotos holen** – *Entscheidung des Nutzers (7.12.2026): Handy-Fotos nur lesen.*
+      Auf Android gibt es keine Verknüpfungen (Hardlinks) zu den Handy-Fotos. Deshalb:
+      - Die Fotos bleiben, wo sie sind (Kamera-Ordner, WhatsApp …), und sind weiter in der normalen Galerie-App zu sehen.
+        Die Fotothek liest sie nur und merkt sich Alben, Herzen, Schlagwörter, Beschreibung, Bearbeitung –
+        **kein doppelter Platz**. Fast alle wichtigen Fotos sind schon auf dem Handy.
+      - Die Fotothek verändert, verschiebt oder löscht nie ein Foto des Handys. „Papierkorb leeren“ entfernt nur aus der
+        Fotothek, nie aus der Galerie.
+      - Wird ein Foto in der Galerie gelöscht oder verschoben, erkennt die Fotothek das beim nächsten Durchsehen
+        (am Inhalt, SHA-256): verschoben → wiedergefunden, gelöscht → freundlicher Hinweis, Alben-Einträge bleiben erhalten.
+      - Lesen über die Foto-Berechtigung von Android (Fotos und Videos), Auswahl „welche Ordner“
+        (z. B. nur Kamera); neue Handy-Fotos beim Start finden.
+      - Doppelte-Erkennung (SHA-256) bleibt; Vorschaubilder und die Datenbank liegen im App-Speicher.
+      - Tests für den neuen Weg (Fotos „an Ort und Stelle“ in der Datenbank, Wiederfinden, Fehlen).
+      - Handy: Google Pixel 8a (64 Bit, aktuelles Android) – HEIC und Videos kann Android selbst öffnen.
+      - [x] **A3a Kern** ✅ (7.12.2026): `an_ort.rs` – Fotos an Ort und Stelle (`fotos.datei` = absoluter Pfad),
+            Abgleich der gewählten Ordner (`fundstellen`: nur Neues/Verändertes wird gelesen), verschoben → wiedergefunden,
+            an gleicher Stelle verändert → aufgefrischt, gelöscht → bleibt mit Alben („fehlt“), Papierkorb leeren löscht nie
+            die Datei und blendet aus (`ausgeblendet`), Umzug lässt solche Fotos, wo sie sind. Migration 13. 8 Tests.
+      - [x] **A3b Android** ✅ (7.12.2026): `FotosPlugin.kt` + `handy.rs` – Erlaubnis nur zum Lesen (Fotos, Videos,
+            Aufnahmeorte; Datenschutz-Prüfung verbietet Schreib-Erlaubnisse), Ordnerliste aus dem Foto-Verzeichnis
+            von Android, „Kamera“ vorgewählt (Einstellung `handy_ordner`), Abgleich beim Start, beim Zurückkehren in
+            die App und auf Knopfdruck, Fortschritt nur wenn wirklich gelesen wird; Androids Papierkorb (`.trashed-…`)
+            zählt nicht. Einstellungen › „Fotos auf dem Handy“, Begrüßung Schritt 2 auf dem Handy, Fenster „Ordner wählen“.
+            Auf dem Pixel 8a: 3.445 Fotos/Videos aus „Kamera“ in gut 3 Minuten (Entwickler-Version), nichts kopiert,
+            keine Fehler; erneutes Durchsehen 2,8 s.
+      - [x] **A3c** ✅ (mit A4a): „Fotos hinzufügen“/„Ordner hinzufügen“ führen auf dem Handy zur Freigabe bzw. Ordnerwahl.
+- [x] **A4 Handy-Oberfläche** ✅ (gleiche Svelte-Dateien, Anpassung nach Bildschirmbreite):
+      Leiste links wird auf schmalen Bildschirmen zur Leiste unten (Symbol und Text);
+      Knopfreihen umbrechen statt in Menüs zu verschwinden;
+      Zwei-Finger-Zoom und Wischen in Großansicht und Diashow;
+      lange drücken zum Auswählen (nur Zusatz, der Knopf „Auswählen“ bleibt);
+      Zurück-Taste von Android wie Esc;
+      Ränder für Kamera-Aussparung und Bildschirmtastatur.
+      Hoch- und Querformat, Handy und Tablet.
+      - [x] **A4a Gerüst** ✅ (7.12.2026): unter 700 px Breite Leiste unten (Fotos, Alben, Kalender, Karte, Mehr);
+            „Mehr“ zeigt die Leiste links (Suche, alle Bereiche, Alben) als ganze Seite. Knopfreihen oben in einer Zeile
+            zum Wischen (statt vieler Zeilen über den Fotos). 3 Fotos nebeneinander, kleinere Monatsüberschriften.
+            Lange drücken startet die Auswahl. Zurück-Taste wie Esc (`MainActivity.kt` → `window.fotothekZurueck`),
+            erst am Ende in den Hintergrund. Ränder über `env(safe-area-inset-…)` (viewport-fit=cover),
+            Bildschirmtastatur schiebt den Inhalt hoch. Großansicht, Diashow, Bearbeiten, Karte und Meldungen angepasst.
+            „Fotos/Ordner hinzufügen“ führt auf dem Handy zur Ordnerwahl (A3c). Neuer Schalter Einstellungen › Hinweise ›
+            „Bedienhinweise“ (Wunsch des Nutzers: auf seinem Handy aus).
+      - [x] **A4b Übrige Seiten** ✅ (7.12.2026): Fenster halten Uhrzeit- und Gestenleiste frei und nutzen auf dem Handy
+            die ganze Breite; Raster mit Mindestbreite (Wahlen, Alben, Filter …) laufen nicht mehr über den Rand.
+            Handy-Wortwahl („Wie das Handy“, „auf dem Handy“ statt Festplatte/Computer in Speicherplatz, Karte, Lesefehlern).
+            Speicherplatz zeigt die Handy-Fotos extra („bleiben, wo sie sind“) und gruppiert sie nach Jahr/Ordner; Ring-
+            Legende schmal mit Anteil unter der Größe. Großansicht ohne Knöpfe Vorheriges/Nächstes (es wird gewischt –
+            Wunsch des Nutzers). Bearbeiten: Erklärsatz nur mit Bedienhinweisen. Weitergeben/Drucken, Sicherung,
+            Speicherort und Detailkarten auf dem Handy ausgeblendet bis A6. Querformat (niedrig ≤ 500 px): Leiste unten
+            wie hochkant, Ränder für die Kamera-Aussparung seitlich.
+- [x] **A5 iPhone-Fotos und Videos auf Android:** ✅
+      Kleines eigenes Kotlin-Plugin `BilderPlugin.kt` + `handy_bilder.rs` (statt NDK: weniger Code, gleiche Wege
+      wie Android selbst). HEIC über `BitmapFactory` (ab Android 9, davor „fehlt“ wie die Windows-Erweiterung),
+      Video-Standbild über `MediaMetadataRetriever` (Android dreht schon – wird zurückgenommen, damit Vorschau und
+      Großansicht wie unter Windows drehen). Pixel als Rohdaten über eine Datei im Cache der App (sofort gelöscht).
+      `wic.rs`/`video.rs` binden es als `innen` ein – Aufrufer unverändert. Länge der Videos liest `video.rs`
+      ohnehin selbst. Früher übergangene Handy-Dateien werden einmalig neu gelesen (`handy_leser`-Stand 2).
+- [x] **Nachtrag Ordner-Alben wachsen mit** ✅ (Wunsch des Nutzers, 8.12.2026): Wird ein Handy-Ordner zum Album, merkt
+      sich die Fotothek die Verbindung (`handy_ordner_alben`, mit Anlegezeit des Albums gegen wiederverwendete Nummern).
+      Neue oder hierher verschobene Fotos kommen beim Durchsehen von selbst hinein (auch Unteralben); von Hand
+      herausgenommene nicht zurück. Gewählte Ordner lassen sich in der Ordnerwahl nachträglich zum Album machen
+      („Als Album“); dort steht dann „Album … – wächst mit“. Ordner abgewählt / Album endgültig gelöscht → Verbindung weg.
+- [ ] **A6 Weitergeben, Drucken, Sicherung, Karten:**
+      - ✅ Weitergeben über „Teilen“ von Android: Kopien wie am PC (Größe, Bearbeitung, Ort nur auf Wunsch) im
+        Teilen-Ordner der App (Cache/teilen, beim nächsten Teilen geleert), FileProvider nur für diesen Ordner.
+      - ✅ Drucken über den Druckdienst von Android (`FotosPlugin.drucken`, WebView-Druckadapter): dieselben Druckseiten
+        wie am PC; die Antwort kommt erst, wenn Android fertig ist.
+      - Sicherung auf dem Handy: *Entscheidung des Nutzers (8.12.2026): nur die Angaben, keine Fotos* – das ist die
+        Datei aus Etappe Ü; wird dort gebaut (Speichern über „Speichern unter“ von Android, Zurückholen = Einlesen).
+      - Speicherkarten-Erkennung und Bibliotheks-Umzug entfallen auf dem Handy.
+      - ✅ Speicherplatz-Seite: freier Speicher des Handys (statvfs).
+      - ✅ Detailkarten: „Karte hinzufügen“ öffnet die Dateiauswahl von Android; Android kopiert direkt als
+        `.eingang-….neu` in den Kartenordner (Platz vorher geprüft, 500 MB Reserve), `eingang_uebernehmen` prüft und
+        benennt um. Kleinere Regionspakete nur bei Bedarf (Deutschland ≈ 2,1 GB).
+      - Auf dem Handy des Nutzers (8.12.2026): Süddeutschland (0,70 GB, mit dem Werkzeug ohne Internet aus der
+        Deutschland-Karte ausgeschnitten), Norditalien, Österreich, Kroatien. Offen: „Karte hinzufügen“ über
+        „Downloads“ selbst ausprobieren (Toskana liegt dort bereit).
+- [x] **A7 Prüfung auf GitHub:** ✅ (8.12.2026, erster Lauf grün: Windows 3 + 9 min, Handy 10 min)
+      Workflow auch für den Zweig `android`; zusätzlicher Job auf Linux (zählt nur einfach, nicht doppelt wie Windows):
+      Rust-Ziele, NDK, Clippy für Android, APK bauen, Datenschutz-Prüfung des Manifests, APK zum Herunterladen.
+      Umgesetzt: NDK aus dem GitHub-Abbild, Manifest der fertigen App über `:app:processUniversalReleaseMainManifest`
+      (ohne ganze Release-App), Datenschutz-Prüfung mit `--android-manifest-pflicht`; Download „Fotothek-Handy-Probe“ ist
+      mit dem Entwickler-Schlüssel von GitHub unterschrieben (nicht über die eigene Fassung installierbar – Schlüssel in A8).
+- [x] **A8 Installieren und Dokumente** ✅:
+      Signierte APK mit eigenem Schlüssel (sicher aufbewahren, nie ins Git); Installation per Datei
+      („Unbekannte Apps zulassen“) – vorerst kein Play Store.
+      README, ANLEITUNG (Handy-Abschnitt), TECHNIK, DATENSCHUTZ und CLAUDE.md
+      („Windows- und Android-Programm“) ergänzen. Danach: Zusammenführen mit `main` – nur mit OK des Nutzers.
+      *(Stand 8.12.2026: Schlüssel in `%USERPROFILE%\.fotothek-schluessel\`, unterschreibt fertige und
+      Entwickler-Fassung; fertige App gebaut (keine Internet-Erlaubnis). Neu: `allowBackup="false"` (keine
+      Sicherung bei Google, Prüfung I) und `hasFragileUserData` (Android bietet beim Deinstallieren an, die
+      Daten zu behalten – noch nicht ausprobiert). Dokumente ergänzt. Handy auf die selbst unterschriebene
+      fertige App umgestellt (neu installiert ohne alte Daten – Wunsch des Nutzers, er überträgt die Angaben vom PC);
+      startet ohne Absturz, ohne Internet, ohne Cloud-Sicherung. Mit OK des Nutzers am 8.12.2026 mit `main` zusammengeführt.)*
+
+- [x] **Nachtrag App-Symbol** ✅ (Wunsch des Nutzers, 7.12.2026): neues Symbol „Sofortbild mit Herz“ für PC und Handy
+      (aus 6 Vorschlägen gewählt); auf dem Handy in den Einstellungen umschaltbar zwischen „Sofortbild“ und „Fotostapel“
+      (activity-alias + `SymbolPlugin.kt`), auf dem Pixel 8a ausprobiert. Auf dem PC nur „Sofortbild“.
+
+**Ehrlich vorab**
+- PC und Handy sind zwei getrennte Fotosammlungen; ohne Internet gibt es keinen automatischen Abgleich.
+  Austausch der Angaben (Alben, Herzen, Schlagwörter …) ohne Internet: siehe Etappe Ü.
+- Größter Aufwand: A3 (Android erlaubt keinen freien Dateizugriff) und A4 (kleiner Bildschirm).
+
+## Etappe Ü – Angaben zwischen Geräten übertragen (Wunsch des Nutzers, 7.12.2026)
+Alben, Herzen, Schlagwörter usw. von einer Fotothek in eine andere bringen – **nur die Angaben, ohne Fotos**.
+Gilt für PC und Handy in alle Richtungen (Handy → PC, PC → Handy, PC → PC, Handy → Handy). Nach A6 (braucht dessen
+Ordnerwahl/„Teilen“ auf dem Handy); auf `android` bauen, damit beide Fassungen es gleich haben.
+
+- [x] **Ü1 Angaben speichern („Angaben weitergeben“):** eine kleine Datei (z. B. `Fotothek-Angaben-2026-12-07.fotothek`,
+      innen JSON, mit Formatversion) – keine Fotos, keine Dateipfade, keine Vorschaubilder. Je Foto der Fingerabdruck
+      des Inhalts (SHA-256) plus: Herz, Schlagwörter (mit Ober-/Unter-Schlagwort), Alben (mit Unteralben und
+      Reihenfolge), Beschreibung, Datum und Ort von Hand, Bearbeitung, jeweils mit Zeitpunkt der letzten Änderung.
+      Am PC: Ordner/USB-Stick wählen; am Handy: Ordnerwahl von Android oder „Teilen“ (z. B. per Kabel auf den PC).
+- [x] **Ü2 Angaben einlesen – zusammenführen, nie überschreiben:**
+      - Fotos werden am Inhalt erkannt (gleicher Fingerabdruck), egal wo und unter welchem Namen sie liegen.
+        Angaben zu Fotos, die es hier nicht gibt, werden übersprungen (verschickte, verkleinerte Kopien sind
+        andere Fotos – ehrlich in der Meldung sagen).
+      - Alben: gleicher Name → zusammenlegen (Fotos dazu), neue Alben anlegen; Unteralben ebenso.
+      - Herzen und Schlagwörter: addieren – es geht nichts verloren, nichts wird entfernt.
+      - Beschreibung, Datum/Ort von Hand, Bearbeitung: Steht hier nichts → übernehmen; beide verschieden →
+        die jüngere Änderung gewinnt.
+      - Papierkorb und Löschen werden **nicht** übertragen (ein Gerät kann beim anderen nie Fotos löschen);
+        Fotos im Papierkorb bekommen keine Angaben dazu.
+      - Alles in einer Transaktion; vorher kurze Rückfrage mit Vorschau („Für 1.230 Ihrer Fotos sind Angaben
+        dabei: 3 neue Alben, 85 Herzen …“), danach freundliche Zusammenfassung; „Rückgängig“ für ein paar Sekunden
+        (Stand vorher merken). Zweimal dieselbe Datei einlesen ändert nichts mehr.
+- [x] **Ü3 Oberfläche und Tests:** in den Einstellungen ein Bereich „Mit anderem Gerät abgleichen“ mit zwei großen
+      Knöpfen „Angaben weitergeben“ / „Angaben übernehmen“; Texte in `texte.ts`. Tests mit selbst erzeugten
+      Testbildern: zwei Bibliotheken, gleiche Fotos an verschiedenen Orten, Konflikte, doppeltes Einlesen,
+      kaputte/fremde Datei, Datei aus neuerer Fotothek-Version (freundlich ablehnen).
+
+- **Stand 8.12.2026 ✅:** `uebertragen.rs` (Format 1, JSON), Migration 14 (`beschreibung_am`, `datum_am`), Vorschau = dieselbe
+      Zusammenführung mit Rollback, „Rückgängig“ über den gemerkten Stand; PC: „Speichern unter“/Dateiauswahl von Windows,
+      Handy: „Speichern unter“ und Dateiauswahl von Android (`FotosPlugin.kt`); 4 Tests. Die Angaben der PC-Fotothek des
+      Nutzers (nur aus einer Kopie der Datenbank gelesen) sind auf seinem Handy übernommen: 5.725 von 9.244 Fotos dort
+      vorhanden, 17 neue Alben, 4 ergänzt, 3 Herzen, Schlagwörter für 315 Fotos.
+
 ## Später (nur vorbereitet)
 Ähnliche Fotos.
 Vorbereitung: Formaterkennung als zentrale Liste, Bild-Dekodierung hinter einer Schnittstelle, Migrationssystem, Ansichten als austauschbare Seiten.

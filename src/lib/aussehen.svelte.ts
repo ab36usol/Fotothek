@@ -16,6 +16,8 @@ function lesen<T extends string>(schluessel: string, erlaubt: T[], standard: T):
 class Aussehen {
   schrift = $state<Schriftgroesse>(lesen("fotothek.schrift", SCHRIFTGROESSEN, "normal"));
   thema = $state<Thema>(lesen("fotothek.thema", THEMEN, "system"));
+  /** Bedienhinweise (Streifen oben: Auswahl, Sortieren, Papierkorb, Kalender, Karte) zeigen? Standard: an */
+  hinweise = $state<boolean>(localStorage.getItem("fotothek.hinweise") !== "aus");
   /** Bedienhinweis oben auf der Karte zeigen? Standard: aus */
   kartenHinweis = $state<boolean>(localStorage.getItem("fotothek.kartenHinweis") === "an");
 
@@ -37,6 +39,11 @@ class Aussehen {
     this.thema = t;
     localStorage.setItem("fotothek.thema", t);
     this.anwenden();
+  }
+
+  hinweiseSetzen(an: boolean) {
+    this.hinweise = an;
+    localStorage.setItem("fotothek.hinweise", an ? "an" : "aus");
   }
 
   kartenHinweisSetzen(an: boolean) {

@@ -3,7 +3,6 @@
   // Steuerung erscheint bei Mausbewegung oder Tippen: Zurück, Pause/Weiter, Vor, Tempo, Zufällig, Beenden.
   // Tasten: Leertaste = Pause/Weiter, Pfeile = blättern, Esc = beenden. Wischen blättert auf dem Touch-Bildschirm.
   import { onDestroy, onMount } from "svelte";
-  import { getCurrentWindow } from "@tauri-apps/api/window";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import Pause from "@lucide/svelte/icons/pause";
@@ -277,8 +276,8 @@
     zeigen(stelle);
     steuerungZeigen(3500);
     wurzel?.focus();
-    getCurrentWindow()
-      .setFullscreen(true)
+    api
+      .vollbild(true)
       .catch((e) => console.error(e));
     // Bildschirm während der Diashow nicht abschalten (falls Windows das erlaubt)
     const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
@@ -288,13 +287,22 @@
       .catch(() => {});
   });
 
+  // Handy gesperrt oder App kurz verlassen: beim Zurückkommen die Leisten erneut ausblenden
+  function zurueckGekommen() {
+    if (document.visibilityState === "visible") api.vollbild(true).catch(() => {});
+  }
+  $effect(() => {
+    document.addEventListener("visibilitychange", zurueckGekommen);
+    return () => document.removeEventListener("visibilitychange", zurueckGekommen);
+  });
+
   onDestroy(() => {
     clearTimeout(weiterTimer);
     clearTimeout(steuerungTimer);
     ladeNr++;
     wachHalten?.release().catch(() => {});
-    getCurrentWindow()
-      .setFullscreen(false)
+    api
+      .vollbild(false)
       .catch(() => {});
   });
 </script>
@@ -346,7 +354,7 @@
   {/if}
 
   {#if aktuell && beschreibung}
-    <p class="unterschrift" style:bottom="{steuerung ? steuerungHoehe + 40 : 28}px">{beschreibung}</p>
+    <p class="unterschrift" style:bottom="calc({steuerung ? steuerungHoehe + 40 : 28}px + env(safe-area-inset-bottom))">{beschreibung}</p>
   {/if}
 
   {#if aktuell}
@@ -467,8 +475,8 @@
   }
   .musik-fehler {
     position: absolute;
-    top: 20px;
-    right: 24px;
+    top: calc(20px + env(safe-area-inset-top));
+    right: calc(24px + env(safe-area-inset-right));
     max-width: min(520px, calc(100vw - 48px));
     margin: 0;
     padding: 10px 16px;
@@ -478,8 +486,8 @@
   }
   .text {
     position: absolute;
-    left: 24px;
-    top: 20px;
+    left: calc(24px + env(safe-area-inset-left));
+    top: calc(20px + env(safe-area-inset-top));
     display: flex;
     flex-wrap: wrap;
     gap: 8px 20px;
@@ -502,7 +510,7 @@
   .steuerung {
     position: absolute;
     left: 50%;
-    bottom: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
     display: flex;
     flex-wrap: wrap;

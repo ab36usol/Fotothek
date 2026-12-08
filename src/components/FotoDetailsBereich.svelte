@@ -293,6 +293,19 @@
     border-left: 1px solid #333;
     color: #f3f4f6;
   }
+  /* Handy hochkant: unter dem Foto statt daneben */
+  @media (max-width: 700px) {
+    .details {
+      width: auto;
+      max-height: 55%;
+      border-left: none;
+      border-top: 1px solid #333;
+      padding: 12px 12px 24px;
+    }
+    dl {
+      grid-template-columns: minmax(7em, max-content) 1fr;
+    }
+  }
   h2 {
     margin: 0 0 8px;
     font-size: var(--schrift-gross);

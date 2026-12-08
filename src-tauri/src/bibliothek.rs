@@ -276,7 +276,12 @@ impl Bibliothek {
         format!("{FOTO_ORDNER}/{jahr}/{monat}/{sha256}.{endung}")
     }
 
+    /// Ort der Datei eines Fotos. `datei` ist meist relativ zur Bibliothek (`library/…`);
+    /// bei Fotos an Ort und Stelle (Handy, siehe `an_ort.rs`) ein absoluter Pfad.
     pub fn absolut(&self, relativ: &str) -> PathBuf {
+        if crate::an_ort::ist_an_ort(relativ) {
+            return PathBuf::from(relativ);
+        }
         let mut p = self.wurzel.clone();
         for teil in relativ.split('/') {
             p.push(teil);

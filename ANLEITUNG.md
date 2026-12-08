@@ -17,9 +17,11 @@ Die Fotothek ordnet Ihre Fotos in Alben. Sie ist einfach zu bedienen, arbeitet g
 11. [Einstellungen: Schrift und Farben](#11-einstellungen-schrift-und-farben)
 12. [Sicherung auf USB-Stick oder Festplatte](#12-sicherung-auf-usb-stick-oder-festplatte)
 13. [Speicherort ändern und Sicherung zurückholen](#13-speicherort-ändern-und-sicherung-zurückholen)
-14. [Die Fotothek entfernen](#14-die-fotothek-entfernen)
-15. [Tastatur](#15-tastatur)
-16. [Wenn etwas nicht klappt](#16-wenn-etwas-nicht-klappt)
+14. [Mit anderem Gerät abgleichen](#14-mit-anderem-gerät-abgleichen)
+15. [Die Fotothek auf dem Handy](#15-die-fotothek-auf-dem-handy)
+16. [Die Fotothek entfernen](#16-die-fotothek-entfernen)
+17. [Tastatur](#17-tastatur)
+18. [Wenn etwas nicht klappt](#18-wenn-etwas-nicht-klappt)
 
 ---
 
@@ -380,7 +382,79 @@ Der bisherige Ordner bleibt zur Sicherheit unverändert erhalten.
 
 Jetzt sehen Sie Ihre Fotos wieder. Damit sie nicht auf dem USB-Stick bleiben, holen Sie sie danach auf den Computer: **Anderen Ort wählen**, einen leeren Ordner auf dem Computer wählen, **Umziehen**.
 
-## 14. Die Fotothek entfernen
+## 14. Mit anderem Gerät abgleichen
+
+Haben Sie die Fotothek auf zwei Geräten, zum Beispiel auf dem Computer und auf dem Handy, können Sie Ihre **Alben, Herzen, Schlagwörter, Beschreibungen und Bearbeitungen** vom einen zum anderen bringen. Die Fotos selbst werden dabei nicht übertragen. Die Angaben gelten für Fotos, die es auf beiden Geräten gibt – die Fotothek erkennt sie, auch wenn sie anders heißen.
+
+**Auf dem ersten Gerät:**
+
+1. Öffnen Sie **Einstellungen** und gehen Sie zu **Mit anderem Gerät abgleichen**.
+2. Tippen oder klicken Sie auf **Angaben weitergeben**.
+3. Wählen Sie, wohin die kleine Datei soll, zum Beispiel auf einen USB-Stick oder in den Ordner **Downloads** des Handys. Sie heißt zum Beispiel **Fotothek-Angaben-2026-12-08.fotothek**.
+
+**Auf dem anderen Gerät:**
+
+1. Bringen Sie die Datei dorthin, zum Beispiel per USB-Kabel oder USB-Stick.
+2. Öffnen Sie **Einstellungen → Mit anderem Gerät abgleichen → Angaben übernehmen** und wählen Sie die Datei.
+3. Die Fotothek zeigt, was dazukommt (zum Beispiel „3 neue Alben“, „120 Herzen“). Tippen Sie auf **Übernehmen**.
+
+Es wird **nichts gelöscht und nichts überschrieben**: Alben mit gleichem Namen werden zusammengelegt, Herzen und Schlagwörter kommen dazu. Wurde eine Beschreibung auf beiden Geräten geändert, gilt die neuere. Gefällt Ihnen das Ergebnis nicht, tippen Sie gleich danach auf **Rückgängig**.
+
+**Hinweis:** Fotos, die per WhatsApp oder E-Mail verschickt wurden, sind meist verkleinerte Kopien. Für die Fotothek sind das andere Fotos, deshalb gelten die Angaben für sie nicht.
+
+## 15. Die Fotothek auf dem Handy
+
+Die Fotothek gibt es auch als App für **Android-Handys**. Sie sieht fast genauso aus wie am Computer und arbeitet ebenfalls ganz ohne Internet.
+
+**Der wichtigste Unterschied:** Auf dem Handy **zeigt** die Fotothek die Fotos, die schon auf dem Handy sind – sie kopiert sie nicht. Die Fotos bleiben in der Galerie, wo sie sind, und brauchen keinen zusätzlichen Platz. Die Fotothek verändert, verschiebt oder löscht dort nie etwas.
+
+### Installieren
+
+Die App steht (noch) nicht im Play Store. Sie bekommen sie als Datei **Fotothek….apk**.
+
+1. Legen Sie die Datei auf das Handy (zum Beispiel per USB-Kabel in **Downloads**) und tippen Sie sie in der App **Dateien** an.
+2. Das Handy fragt, ob diese Quelle Apps installieren darf. Tippen Sie auf **Einstellungen**, schalten Sie **Dieser Quelle vertrauen** ein und gehen Sie zurück.
+3. Tippen Sie auf **Installieren**. Erscheint ein Hinweis von Google Play Protect, wählen Sie **Trotzdem installieren** (die App ist Google nur noch nicht bekannt).
+
+Die Fotothek erscheint danach mit ihrem Symbol auf dem Startbildschirm.
+
+### Der erste Start
+
+1. Die Fotothek erklärt kurz, dass sie Ihre Fotos zeigt, ohne sie zu kopieren.
+2. Das Handy fragt um Erlaubnis. Wählen Sie **Vollen Zugriff erlauben** (bei älteren Handys: **Zulassen**). Haben Sie nur einzelne Fotos freigegeben, tippen Sie später in den Einstellungen auf **Alle Fotos freigeben**.
+3. Wählen Sie die Ordner, deren Fotos Sie sehen möchten, zum Beispiel **Kamera** und **WhatsApp-Bilder**, und tippen Sie auf **Übernehmen**.
+
+Neue Fotos erscheinen von selbst, sobald Sie die Fotothek öffnen. Welche Ordner gezeigt werden, ändern Sie unter **Mehr → Einstellungen → Fotos auf dem Handy → Ordner wählen**.
+
+**Ordner als Album:** Tippen Sie dort bei einem Ordner auf **Als Album**. Dann kommen alle Fotos dieses Ordners in ein Album – auch die, die später dazukommen.
+
+### Bedienen mit den Fingern
+
+Unten sind die Bereiche **Fotos**, **Alben**, **Kalender**, **Karte** und **Mehr** (dort sind Suche, Papierkorb, Speicherplatz und Einstellungen).
+
+| Geste | Wirkung |
+|---|---|
+| Foto antippen | Foto groß ansehen (über den ganzen Bildschirm) |
+| Zur Seite wischen | nächstes oder vorheriges Foto |
+| Zwei Finger auseinanderziehen | vergrößern |
+| Zwei Finger zusammenziehen | verkleinern; beim ganzen Foto (Handy hochkant) zur Ansicht mit Herz, Details und weiteren Knöpfen |
+| Zweimal schnell tippen | Leisten mit Knöpfen und Datum ein- oder ausblenden |
+| Foto lange drücken (Übersicht) | Fotos auswählen, zum Beispiel für ein Album, zum Teilen oder Löschen |
+| **Zurück** (Wischen vom Rand oder Zurück-Taste) | zurück zur Übersicht |
+
+### Was auf dem Handy anders ist
+
+- **Teilen** statt „Weitergeben“: Die Fotothek übergibt das Foto an die App, die Sie auswählen (WhatsApp, E-Mail …).
+- **Drucken** geht über den Druckdienst des Handys.
+- **Papierkorb leeren** löscht auf dem Handy nichts. Das Foto wird nur in der Fotothek dauerhaft ausgeblendet und bleibt in der Galerie.
+- **Detailkarten** holen Sie unter **Einstellungen → Detailkarten** aus einer Datei auf dem Handy dazu (siehe [Karte](#karte)).
+- **App-Symbol:** Unter **Einstellungen → App-Symbol** wählen Sie zwischen **Sofortbild** und **Fotostapel**.
+
+### Wichtig vor dem Deinstallieren der Handy-App
+
+Beim Deinstallieren fragt Android, ob die **App-Daten behalten** werden sollen. Setzen Sie dort das Häkchen, sind Alben, Herzen und Schlagwörter nach dem erneuten Installieren wieder da. Ohne Häkchen löscht Android sie. **Ihre Fotos bleiben in jedem Fall erhalten.** Ganz sicher gehen Sie, wenn Sie vorher auf **Einstellungen → Angaben weitergeben** tippen und die Datei speichern (siehe [Abschnitt 14](#14-mit-anderem-gerät-abgleichen)). Nach dem neuen Installieren holen Sie sie mit **Angaben übernehmen** zurück.
+
+## 16. Die Fotothek entfernen
 
 1. Öffnen Sie die Windows-Einstellungen (Windows-Taste, dann **Einstellungen**) und dort **Apps** (Windows 11: **Apps → Installierte Apps**, Windows 10: **Apps → Apps & Features**).
 2. Suchen Sie **Fotothek** und klicken Sie auf **Deinstallieren**.
@@ -388,7 +462,7 @@ Jetzt sehen Sie Ihre Fotos wieder. Damit sie nicht auf dem USB-Stick bleiben, ho
 
 **Ihre Fotos bleiben in jedem Fall erhalten**, ebenso der Ordner **Bilder\Fotothek**. Wenn Sie die Fotothek später wieder installieren, ist alles noch da.
 
-## 15. Tastatur
+## 17. Tastatur
 
 Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 
@@ -411,13 +485,15 @@ Die Fotothek lässt sich auch ganz mit der Tastatur bedienen.
 | **Strg + F** | Suchen |
 | **Strg + A** | alle auswählen (beim Auswählen) |
 
-## 16. Wenn etwas nicht klappt
+## 18. Wenn etwas nicht klappt
 
 - **„Dieses Bild konnte nicht geöffnet werden.“**: Die Datei ist vermutlich beschädigt. Versuchen Sie, das Foto noch einmal vom Original hinzuzufügen.
 - **Fotos vom iPhone werden übersprungen:** Windows fehlen die Erweiterungen für dieses Format. Öffnen Sie den **Microsoft Store**, suchen Sie nach **HEIF-Bilderweiterungen** und **HEVC-Videoerweiterungen** und installieren Sie beide. Danach fügen Sie die Fotos noch einmal hinzu. Alternativ können Sie am iPhone unter **Einstellungen → Kamera → Formate** die Einstellung **Maximale Kompatibilität** wählen. Dann speichert es Fotos als JPG.
 - **Videos vom iPhone zeigen kein Vorschaubild oder lassen sich nicht abspielen:** Installieren Sie im **Microsoft Store** die kostenlosen **HEVC-Videoerweiterungen** und starten Sie die Fotothek neu. Die Vorschaubilder entstehen dann von selbst. Bis dahin hilft der Knopf **Mit Windows abspielen**.
 - **„Auf dem gewählten Laufwerk ist nicht genug Platz.“**: Nehmen Sie für die Sicherung einen größeren USB-Stick oder eine größere Festplatte.
 - **Die Fotothek startet nicht:** Führen Sie die Windows-Updates aus und starten Sie den Computer neu. Die Fotothek braucht einen Bestandteil von Windows (Microsoft Edge WebView2), der über die Windows-Updates kommt.
+- **Handy: Die Fotothek zeigt keine Fotos:** Unter **Mehr → Einstellungen → Fotos auf dem Handy** sehen Sie, ob die Fotothek Ihre Fotos sehen darf und welche Ordner gewählt sind. Hat das Handy die Erlaubnis verweigert, tippen Sie auf **Handy-Einstellungen öffnen** und wählen unter **Berechtigungen → Fotos und Videos** den vollen Zugriff.
+- **Handy: Die App lässt sich nicht installieren:** Ist schon eine andere Fassung der Fotothek installiert, die nicht zu dieser Datei passt, müssen Sie sie erst deinstallieren. Geben Sie vorher Ihre Angaben weiter (siehe [Abschnitt 15](#wichtig-vor-dem-deinstallieren-der-handy-app)).
 - **Etwas anderes?** Die Fotothek schreibt technische Notizen in eine Protokolldatei. Wer Ihnen hilft, findet sie unter `%LOCALAPPDATA%\de.fotothek.app\logs\protokoll.txt`. Die Datei bleibt auf Ihrem Computer.
 
 Mehr zum Schutz Ihrer Fotos steht in [DATENSCHUTZ.md](DATENSCHUTZ.md).

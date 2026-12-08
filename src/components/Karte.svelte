@@ -419,7 +419,7 @@
     <div class="hinweis-flaeche">
       <MapOff size={72} aria-hidden={true} strokeWidth={1.5} />
       <h2>{T.karte.fehlerTitel}</h2>
-      <p>{T.karte.fehlerText}</p>
+      <p>{zustand.handy ? T.karte.fehlerTextHandy : T.karte.fehlerText}</p>
     </div>
   {:else}
     {#if !bereit}
@@ -682,6 +682,35 @@
     z-index: 3;
     max-width: 85%;
     box-shadow: 4px 0 14px rgba(0, 0, 0, 0.18);
+  }
+
+  /* ---- Handy hochkant: Knöpfe in einer Reihe oben (zum Wischen), Ladehinweis darunter, Ortsliste über die ganze Breite ---- */
+  @media (max-width: 700px), (max-height: 500px) {
+    .steuerung {
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      flex-direction: row;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .steuerung .knopf {
+      flex: none;
+      white-space: nowrap;
+    }
+    .laedt {
+      top: 72px;
+      white-space: nowrap;
+    }
+    .leer-hinweis {
+      top: 72px;
+      right: 8px;
+      left: 8px !important;
+    }
+    .liste-halter {
+      width: 100% !important;
+      max-width: none;
+    }
   }
   .leer-hinweis {
     position: absolute;

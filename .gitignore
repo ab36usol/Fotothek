@@ -11,3 +11,8 @@ Thumbs.db
 
 # Rohdaten für Karte/Ortsverzeichnis (nur zum Vorbereiten, siehe scripts/orte-vorbereiten.mjs)
 rohdaten/
+
+# Schlüssel der Handy-App – nie ins Git (liegt in %USERPROFILE%\.fotothek-schluessel\)
+*.jks
+*.keystore
+schluessel.properties

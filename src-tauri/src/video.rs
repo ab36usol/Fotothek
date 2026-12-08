@@ -706,7 +706,13 @@ mod innen {
     }
 }
 
-#[cfg(not(windows))]
+/// Handy: Standbild über Android (handy_bilder.rs)
+#[cfg(target_os = "android")]
+mod innen {
+    pub use crate::handy_bilder::video_bild as standbild;
+}
+
+#[cfg(not(any(windows, target_os = "android")))]
 mod innen {
     use crate::wic::WicFehler;
     pub fn standbild(_pfad: &std::path::Path, _stelle_ms: u64) -> Result<image::DynamicImage, WicFehler> {

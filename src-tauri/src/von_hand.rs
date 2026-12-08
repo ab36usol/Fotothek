@@ -70,12 +70,13 @@ impl Bibliothek {
                 // Ursprüngliches Datum nur beim ersten Ändern merken; landet man wieder dort, ist nichts mehr geändert
                 "UPDATE fotos SET zeit_vorher = CASE WHEN ?2 = COALESCE(zeit_vorher, aufnahme_zeit) THEN NULL
                                                     ELSE COALESCE(zeit_vorher, aufnahme_zeit) END,
-                                  aufnahme_zeit = ?2
+                                  aufnahme_zeit = ?2, datum_am = ?3
                  WHERE id = ?1",
             )?;
+            let am = crate::uebertragen::jetzt();
             for v in &vorher {
                 let uhr = zeit.clone().unwrap_or_else(|| v.zeit.get(11..19).unwrap_or("12:00:00").to_string());
-                st.execute(params![v.id, format!("{datum}T{uhr}")])?;
+                st.execute(params![v.id, format!("{datum}T{uhr}"), am])?;
             }
         }
         tx.commit()?;
@@ -88,9 +89,12 @@ impl Bibliothek {
         let tx = db.transaction()?;
         let vorher: Vec<DatumVorher> = Self::daten_vorher(&tx, fotos)?.into_iter().filter(|v| v.zeit_vorher.is_some()).collect();
         {
-            let mut st = tx.prepare_cached("UPDATE fotos SET aufnahme_zeit = zeit_vorher, zeit_vorher = NULL WHERE id = ?1 AND zeit_vorher IS NOT NULL")?;
+            let mut st = tx.prepare_cached(
+                "UPDATE fotos SET aufnahme_zeit = zeit_vorher, zeit_vorher = NULL, datum_am = ?2 WHERE id = ?1 AND zeit_vorher IS NOT NULL",
+            )?;
+            let am = crate::uebertragen::jetzt();
             for v in &vorher {
-                st.execute([v.id])?;
+                st.execute(params![v.id, am])?;
             }
         }
         tx.commit()?;

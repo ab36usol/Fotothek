@@ -45,6 +45,12 @@ export const T = {
     speicherplatz: "Speicherplatz",
     kalender: "Kalender",
     karte: "Karte",
+    // Handy: Leiste unten (kurze Namen) und „Mehr“ öffnet alle Bereiche samt Suche und Alben
+    untenBeschriftung: "Hauptbereiche",
+    fotosKurz: "Fotos",
+    mehr: "Mehr",
+    mehrTitel: "Alle Bereiche",
+    sucheAendern: "Suche ändern",
   },
 
   knoepfe: {
@@ -115,6 +121,7 @@ export const T = {
     titel: "Willkommen in Ihrer Fotothek",
     text: "Hier ist noch nichts. Fügen Sie Ihre ersten Fotos hinzu – zum Beispiel von einem USB-Stick oder aus Ihrem Bilder-Ordner.",
     ziehenHinweis: "Sie können Fotos auch einfach mit der Maus in dieses Fenster ziehen.",
+    textHandy: "Hier ist noch nichts. Geben Sie die Fotos auf Ihrem Handy frei – sie bleiben, wo sie sind, und brauchen keinen zusätzlichen Platz.",
   },
 
   ablegen: {
@@ -131,6 +138,68 @@ export const T = {
     sichernStart: "Sicherung wird vorbereitet …",
     sichern: (erledigt: number, gesamt: number) =>
       `Fotos werden gesichert … ${erledigt.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+    handySuchen: "Neue Fotos auf dem Handy werden gesucht …",
+    handyLesen: (erledigt: number, gesamt: number) =>
+      `Neue Fotos vom Handy werden gelesen … ${erledigt.toLocaleString("de-DE")} von ${gesamt.toLocaleString("de-DE")}`,
+  },
+
+  /** Fotos auf dem Handy (nur Android): bleiben, wo sie sind, und werden nur gelesen */
+  handy: {
+    titel: "Fotos auf dem Handy",
+    text: "Die Fotothek zeigt die Fotos aus den gewählten Ordnern. Die Fotos bleiben, wo sie sind, und sind weiter in der Galerie zu sehen. Die Fotothek verändert oder löscht dort nie etwas und braucht keinen zusätzlichen Platz.",
+    keineErlaubnis: "Die Fotothek darf Ihre Fotos noch nicht sehen.",
+    teilweise:
+      "Sie haben nur einzelne Fotos freigegeben. Damit die Fotothek alle Fotos zeigen kann, tippen Sie auf „Alle Fotos freigeben“ und wählen dann „Vollen Zugriff erlauben“.",
+    freigeben: "Fotos freigeben",
+    allesFreigeben: "Alle Fotos freigeben",
+    abgelehnt:
+      "Das Handy fragt nicht noch einmal nach. Öffnen Sie die Handy-Einstellungen der Fotothek und wählen Sie dort unter „Berechtigungen“ › „Fotos und Videos“ den vollen Zugriff.",
+    handyEinstellungen: "Handy-Einstellungen öffnen",
+    gewaehlt: "Diese Ordner werden gezeigt:",
+    keineOrdner: "Noch kein Ordner gewählt – die Fotothek zeigt keine Fotos vom Handy.",
+    ordnerWaehlen: "Ordner wählen",
+    jetztSehen: "Nach neuen Fotos sehen",
+    dialogTitel: "Welche Ordner soll die Fotothek zeigen?",
+    dialogText: "Tippen Sie die Ordner an, deren Fotos Sie sehen möchten. Die Fotos bleiben, wo sie sind.",
+    ordnerLaden: "Ordner werden gesucht …",
+    keineGefunden: "Auf dem Handy wurden keine Fotos gefunden.",
+    anzahl: (n: number) => (n === 1 ? "1 Foto" : `${n.toLocaleString("de-DE")} Fotos`),
+    uebernehmen: "Übernehmen",
+    /** Ordner, dessen neue Fotos von selbst in ein Album kommen */
+    alsAlbum: "Als Album",
+    imAlbum: (name: string) => `Album „${name}“ – wächst mit`,
+    alsAlbumTitel: (name: string) => `„${name}“ als Album`,
+    alsAlbumText: "Neue Fotos aus diesem Ordner kommen dann von selbst in das Album.",
+    einsortieren: "Einsortieren",
+    neu: (n: number) => (n === 1 ? "1 neues Foto vom Handy." : `${n.toLocaleString("de-DE")} neue Fotos vom Handy.`),
+    nichtsNeues: "Keine neuen Fotos auf dem Handy.",
+    fehlen: (n: number) =>
+      n === 1
+        ? "1 Foto gibt es auf dem Handy nicht mehr. Es bleibt mit seinen Alben in der Fotothek."
+        : `${n.toLocaleString("de-DE")} Fotos gibt es auf dem Handy nicht mehr. Sie bleiben mit ihren Alben in der Fotothek.`,
+    nichtLesbar: (n: number) =>
+      n === 1
+        ? "1 Datei konnte nicht gelesen werden. Beim nächsten Mal versucht die Fotothek es noch einmal."
+        : `${n.toLocaleString("de-DE")} Dateien konnten nicht gelesen werden. Beim nächsten Mal versucht die Fotothek es noch einmal.`,
+    /** Bekannte Ordnernamen von Android auf Deutsch */
+    ordnerNamen: {
+      Camera: "Kamera",
+      DCIM: "Kamera",
+      Screenshots: "Bildschirmfotos",
+      Download: "Downloads",
+      Pictures: "Bilder",
+      Movies: "Filme",
+      Restored: "Wiederhergestellt",
+      "WhatsApp Images": "WhatsApp-Bilder",
+      "WhatsApp Video": "WhatsApp-Videos",
+      "WhatsApp Animated Gifs": "WhatsApp-Animationen",
+    } as Record<string, string>,
+    // Begrüßung auf dem Handy (statt der Wege für den PC)
+    begruessungTitel: "Ihre Fotos auf dem Handy",
+    begruessungText:
+      "Die Fotothek zeigt die Fotos, die schon auf Ihrem Handy sind – ohne sie zu kopieren. Sie bleiben auch in der Galerie. Dafür fragt das Handy gleich um Erlaubnis – bitte „Vollen Zugriff erlauben“ wählen.",
+    begruessungFertig: "Freigegeben. Die Fotothek zeigt die Fotos aus „Kamera“. Weitere Ordner können Sie später unter „Einstellungen“ wählen.",
+    begruessungOhne: "Ohne Erlaubnis bleibt die Fotothek leer. Sie können die Fotos auch später unter „Einstellungen“ freigeben.",
   },
 
   ergebnis: {
@@ -216,14 +285,28 @@ export const T = {
       hell: "dunkle Schrift auf hellem Grund",
       dunkel: "helle Schrift auf dunklem Grund",
     } as Record<string, string>,
+    /** Auf dem Handy statt „Wie Windows“ */
+    themaSystemHandy: "Wie das Handy",
+    themaSystemHandyInfo: "folgt der Einstellung des Handys",
     speicherort: "Speicherort der Fotos",
     speicherortText: "Hier liegen Ihre Fotos und alles, was die Fotothek sich merkt:",
+    appSymbol: "App-Symbol",
+    appSymbolText: "Welches Bild soll die Fotothek auf Ihrem Startbildschirm haben?",
+    appSymbole: { Sofortbild: "Sofortbild", Fotostapel: "Fotostapel" } as Record<string, string>,
+    appSymbolInfo: { Sofortbild: "mit Sonnenuntergang und Herz", Fotostapel: "zwei Fotos mit Himmel und Wiese" } as Record<string, string>,
+    appSymbolGewechselt:
+      "Das App-Symbol wurde geändert. Falls die Fotothek auf dem Startbildschirm fehlt: in der App-Übersicht lange drücken und wieder hinziehen.",
     hinweise: "Hinweise",
+    hinweiseInfo: "Ein Streifen oben kann erklären, wie man auswählt, sortiert oder durch den Kalender blättert. Wer die Fotothek kennt, kann ihn ausschalten – das gibt mehr Platz für die Fotos.",
+    hinweiseBeschriftung: "Bedienhinweise",
+    hinweiseAn: "Bedienhinweise zeigen",
+    hinweiseAus: "Keine Bedienhinweise",
     kartenHinweis: "Bedienhinweis auf der Karte",
     kartenHinweisInfo: "Ein Streifen oben auf der Karte kann erklären, wie man sie verschiebt und vergrößert.",
     kartenHinweisAn: "Hinweis auf der Karte zeigen",
     kartenHinweisAus: "Keinen Hinweis zeigen",
     speicherplatzText: "Wie viel Platz Ihre Fotos auf der Festplatte brauchen, sehen Sie hier:",
+    speicherplatzTextHandy: "Wie viel Platz die Fotothek auf dem Handy braucht, sehen Sie hier:",
     speicherplatzKnopf: "Speicherplatz ansehen",
     hilfe: "Hilfe",
     begruessungZeigen: "Begrüßung noch einmal zeigen",
@@ -258,6 +341,11 @@ export const T = {
     zurueck: (n: string) => `Die Detailkarte „${n}“ ist wieder da.`,
     entfernteTitel: "Entfernte Karten",
     entfernteText: "Diese Karten werden nicht mehr angezeigt, belegen aber noch Platz auf der Festplatte.",
+    /** Handy */
+    textHandy:
+      "Mit einer Detailkarte zeigt die Karte jede Straße mit Namen. Detailkarten sind große Dateien (Deutschland etwa 2 GB). Kopieren Sie die Datei zum Beispiel per Kabel vom PC in „Downloads“ und wählen Sie sie dann hier aus.",
+    entfernteTextHandy: "Diese Karten werden nicht mehr angezeigt, belegen aber noch Platz auf dem Handy.",
+    platzHandy: "Auf dem Handy ist nicht genug Platz für diese Karte. Löschen Sie Dinge, die Sie nicht mehr brauchen, oder wählen Sie eine kleinere Karte.",
     zurueckholen: "Zurückholen",
     zurueckholenName: (n: string) => `Detailkarte ${n} zurückholen`,
     loeschen: "Endgültig löschen",
@@ -342,6 +430,70 @@ export const T = {
       "Die Sicherung kann nicht im Ordner der Fotothek selbst liegen. Bitte wählen Sie eine andere Festplatte oder einen USB-Stick.",
   },
 
+  abgleich: {
+    titel: "Mit anderem Gerät abgleichen",
+    text: "Bringen Sie Alben, Herzen, Schlagwörter, Beschreibungen und Bearbeitungen in eine andere Fotothek – zum Beispiel vom Computer aufs Handy. Übertragen werden nur diese Angaben, keine Fotos. Sie gelten für Fotos, die auf beiden Geräten vorhanden sind.",
+    textHandy:
+      "Bringen Sie Alben, Herzen, Schlagwörter, Beschreibungen und Bearbeitungen in eine andere Fotothek – zum Beispiel vom Handy auf den Computer. Übertragen werden nur diese Angaben, keine Fotos. Die gespeicherte Datei ist zugleich eine Sicherung Ihrer Alben und Herzen.",
+    weitergeben: "Angaben weitergeben",
+    uebernehmen: "Angaben übernehmen",
+    speichernTitel: "Wohin sollen die Angaben? Zum Beispiel auf einen USB-Stick",
+    waehlenTitel: "Datei mit Angaben auswählen",
+    filter: "Angaben der Fotothek",
+    laeuft: "Bitte warten Sie einen Moment …",
+    gespeichert: (fotos: number, alben: number) =>
+      `Die Angaben sind gespeichert (${mehrzahl(fotos, "Foto", "Fotos")}, ${mehrzahl(alben, "Album", "Alben")}).`,
+    gespeichertWeiter: "Öffnen Sie die Datei auf dem anderen Gerät mit „Angaben übernehmen“.",
+    frageTitel: "Angaben übernehmen?",
+    gefunden: (gefunden: number, gesamt: number) =>
+      gefunden === gesamt
+        ? `Die Datei enthält Angaben zu ${mehrzahl(gesamt, "Foto", "Fotos")} – alle sind hier vorhanden.`
+        : `Die Datei enthält Angaben zu ${mehrzahl(gesamt, "Foto", "Fotos")}, davon ${gefunden.toLocaleString("de-DE")} hier vorhanden. Die übrigen gibt es hier nicht (verschickte, verkleinerte Kopien zählen als andere Fotos) – ihre Angaben werden übersprungen.`,
+    dazu: "Dazu kommen:",
+    frageHinweis: "Es wird nichts gelöscht und nichts entfernt. Sind Angaben verschieden, gilt die neuere.",
+    ja: "Übernehmen",
+    zeilen: (e: {
+      alben_neu: number;
+      alben_ergaenzt: number;
+      album_fotos: number;
+      herzen: number;
+      schlagwoerter_neu: number;
+      schlagwort_fotos: number;
+      beschreibungen: number;
+      daten: number;
+      orte: number;
+      bearbeitungen: number;
+    }, fertig = false) => {
+      const z: string[] = [];
+      if (e.alben_neu) z.push(e.alben_neu === 1 ? "1 neues Album" : `${e.alben_neu.toLocaleString("de-DE")} neue Alben`);
+      if (e.alben_ergaenzt)
+        z.push(
+          e.alben_ergaenzt === 1
+            ? `1 vorhandenes Album ${fertig ? "wurde" : "wird"} ergänzt`
+            : `${e.alben_ergaenzt.toLocaleString("de-DE")} vorhandene Alben ${fertig ? "wurden" : "werden"} ergänzt`,
+        );
+      if (e.album_fotos) z.push(`${mehrzahl(e.album_fotos, "Foto", "Fotos")} in Alben`);
+      if (e.herzen) z.push(mehrzahl(e.herzen, "Herz", "Herzen"));
+      if (e.schlagwort_fotos) z.push(`Schlagwörter für ${mehrzahl(e.schlagwort_fotos, "Foto", "Fotos")}`);
+      if (e.schlagwoerter_neu) z.push(e.schlagwoerter_neu === 1 ? "1 neues Schlagwort" : `${e.schlagwoerter_neu.toLocaleString("de-DE")} neue Schlagwörter`);
+      if (e.beschreibungen) z.push(mehrzahl(e.beschreibungen, "Beschreibung", "Beschreibungen"));
+      if (e.daten) z.push(`Datum von Hand bei ${mehrzahl(e.daten, "Foto", "Fotos")}`);
+      if (e.orte) z.push(`Ort von Hand bei ${mehrzahl(e.orte, "Foto", "Fotos")}`);
+      if (e.bearbeitungen) z.push(e.bearbeitungen === 1 ? "1 bearbeitetes Foto" : `${e.bearbeitungen.toLocaleString("de-DE")} bearbeitete Fotos`);
+      return z;
+    },
+    fertig: "Die Angaben wurden übernommen.",
+    zurueck: "Die Angaben sind wieder wie vorher.",
+    nichtsNeues: "Alle Angaben aus dieser Datei sind hier schon vorhanden.",
+    keineFotos:
+      "Keines der Fotos aus dieser Datei ist hier vorhanden. Die Angaben gelten nur für Fotos, die auf beiden Geräten liegen – fügen Sie die Fotos zuerst hinzu.",
+    ungueltig:
+      "Diese Datei enthält keine Angaben der Fotothek. Bitte wählen Sie eine Datei, die mit „Angaben weitergeben“ gespeichert wurde (Endung „.fotothek“).",
+    neuer: "Diese Datei stammt aus einer neueren Fotothek. Bitte installieren Sie hier zuerst die neue Fotothek.",
+    nichtGespeichert: "Die Angaben konnten nicht gespeichert werden. Vielleicht ist der USB-Stick voll oder schreibgeschützt – bitte wählen Sie einen anderen Ort.",
+    nichtUebernommen: "Die Angaben konnten nicht übernommen werden. Es wurde nichts verändert. Bitte versuchen Sie es noch einmal.",
+  },
+
   begruessung: {
     schritt: (nr: number, von: number) => `Schritt ${nr} von ${von}`,
     weiter: "Weiter",
@@ -360,6 +512,7 @@ export const T = {
     titel3: "Ihre Fotos bleiben bei Ihnen",
     text3:
       "Die Fotothek verbindet sich nie mit dem Internet. Niemand außer Ihnen sieht Ihre Fotos. Sie liegen in diesem Ordner:",
+    text3handy: "Die Fotothek verbindet sich nie mit dem Internet. Niemand außer Ihnen sieht Ihre Fotos.",
     text3schrift: "Ist Ihnen die Schrift zu klein? Hier können Sie sie gleich größer stellen (auch später unter „Einstellungen“):",
   },
 
@@ -559,6 +712,7 @@ export const T = {
     hinweisZuDenEinstellungen: "Zu den Einstellungen",
     fehlerTitel: "Die Karte kann hier nicht angezeigt werden",
     fehlerText: "Ihr Computer kann die Karte leider nicht zeichnen. Vielleicht hilft es, den Computer neu zu starten oder die Grafikkarte zu aktualisieren.",
+    fehlerTextHandy: "Ihr Handy kann die Karte leider nicht zeichnen. Vielleicht hilft es, das Handy neu zu starten.",
   },
 
   suche: {
@@ -833,16 +987,25 @@ export const T = {
     fehler: "Der Speicherplatz konnte nicht berechnet werden. Bitte versuchen Sie es noch einmal.",
     neuBerechnen: "Neu berechnen",
     belegt: "Ihre Fotothek belegt",
+    belegtHandy: "Die Fotothek braucht auf dem Handy",
     inhalt: (fotos: number, videos: number) =>
       [fotos === 1 ? "1 Foto" : `${fotos.toLocaleString("de-DE")} Fotos`, videos > 0 ? (videos === 1 ? "1 Video" : `${videos.toLocaleString("de-DE")} Videos`) : null]
         .filter(Boolean)
         .join(" und "),
     geteilt: (groesse: string) =>
       `Davon teilen sich ${groesse} den Platz mit Ihren Original-Fotos (sie liegen auf derselben Festplatte). Dafür braucht die Fotothek keinen zusätzlichen Platz.`,
+    handyFotos: (inhalt: string, groesse: string, einzeln: boolean) =>
+      einzeln
+        ? `Ihr ${inhalt} (${groesse}) bleibt, wo es ist. Dafür braucht die Fotothek keinen zusätzlichen Platz.`
+        : `Ihre ${inhalt} (${groesse}) bleiben, wo sie sind. Dafür braucht die Fotothek keinen zusätzlichen Platz.`,
     laufwerk: (name: string) => `Festplatte ${name}`,
     frei: (frei: string, gesamt: string) => `Noch ${frei} von ${gesamt} frei`,
     knapp: "Der Platz auf dieser Festplatte wird knapp. Leeren Sie den Papierkorb oder wählen Sie in den Einstellungen einen anderen Speicherort.",
     laufwerkBeschriftung: (frei: string, gesamt: string) => `Belegter Platz auf der Festplatte: noch ${frei} von ${gesamt} frei`,
+    /** Handy */
+    laufwerkHandy: "Speicher des Handys",
+    knappHandy: "Der Speicher des Handys wird knapp. Leeren Sie den Papierkorb oder löschen Sie Fotos und Apps, die Sie nicht mehr brauchen.",
+    laufwerkBeschriftungHandy: (frei: string, gesamt: string) => `Belegter Speicher auf dem Handy: noch ${frei} von ${gesamt} frei`,
     wofuerTitel: "Wofür der Platz gebraucht wird",
     bereiche: {
       fotos: "Fotos",
@@ -866,6 +1029,8 @@ export const T = {
     nachHerkunft: "Nach Herkunft",
     nachJahrInfo: "So legt die Fotothek die Fotos ab: ein Ordner für jedes Jahr. Fotos im Papierkorb sind nicht mitgezählt.",
     nachHerkunftInfo: "Aus welchem Ordner die Fotos hinzugefügt wurden. Fotos im Papierkorb sind nicht mitgezählt.",
+    nachJahrInfoHandy: "Ihre Fotos auf dem Handy, nach dem Jahr der Aufnahme. Fotos im Papierkorb sind nicht mitgezählt.",
+    nachHerkunftInfoHandy: "In welchem Ordner auf dem Handy die Fotos liegen. Fotos im Papierkorb sind nicht mitgezählt.",
     ordnerWahl: "Fotos gruppieren",
     weitere: (n: number, jahre: boolean) => (jahre ? (n === 1 ? "1 weiteres Jahr" : `${n} weitere Jahre`) : n === 1 ? "1 weiterer Ordner" : `${n} weitere Ordner`),
     alleZeigen: (n: number) => `Alle ${n.toLocaleString("de-DE")} zeigen`,
@@ -935,6 +1100,13 @@ export const T = {
       n === 1 ? "1 Foto konnte nicht kopiert werden. Vielleicht ist die Datei beschädigt." : `${n.toLocaleString("de-DE")} Fotos konnten nicht kopiert werden. Vielleicht sind die Dateien beschädigt.`,
     fertigHinweis: "Diese Kopien können Sie jetzt verschicken oder auf einen USB-Stick ziehen.",
     ordnerZeigen: "Ordner öffnen",
+    /** Handy: über „Teilen“ von Android */
+    knopfHandy: "Teilen",
+    titelHandy: (n: number) => (n === 1 ? "Foto teilen" : `${n.toLocaleString("de-DE")} Fotos teilen`),
+    hinweisHandy:
+      "Danach wählen Sie, wohin – zum Beispiel WhatsApp oder E-Mail. Bearbeitungen sind dabei, die Fotos selbst bleiben unverändert.",
+    startenHandy: "Teilen",
+    teilenMit: "Teilen mit …",
   },
 
   reisen: {
@@ -968,6 +1140,8 @@ export const T = {
 
   drucken: {
     knopf: "Drucken",
+    /** Name des Druckauftrags (Handy: erscheint im Druckdienst von Android) */
+    auftrag: "Fotos aus der Fotothek",
     titel: (n: number) => (n === 1 ? "Foto drucken" : `${n.toLocaleString("de-DE")} Fotos drucken`),
     anordnung: "Wie viele Fotos auf eine Seite?",
     eins: "1 Foto je Seite",
@@ -986,7 +1160,8 @@ export const T = {
 
   beschreibung: {
     titel: "Beschreibung",
-    platzhalter: "Was ist auf dem Foto? Zum Beispiel: Omas 80. Geburtstag im Garten",
+    /** Leer (Wunsch des Nutzers, 8.12.2026): ein Beispieltext sah aus wie eine echte Beschreibung */
+    platzhalter: "",
     hinweis: "Ihre Beschreibung wird auch bei der Suche gefunden.",
     speichern: "Beschreibung speichern",
     verwerfen: "Verwerfen",
@@ -1054,6 +1229,7 @@ export const T = {
     nochNichtsGewaehlt: "Wählen Sie oben einen Ort oder schieben Sie die Karte an die richtige Stelle.",
     karteHinweis: "Karte verschieben: mit der Maus ziehen, mit dem Finger wischen oder mit den Pfeiltasten. Vergrößern: Mausrad, zwei Finger oder Tasten + und −.",
     keineKarte: "Die Karte kann auf diesem Computer nicht angezeigt werden. Sie können den Ort aber über die Suche festlegen.",
+    keineKarteHandy: "Die Karte kann auf diesem Handy nicht angezeigt werden. Sie können den Ort aber über die Suche festlegen.",
     karteBeschriftung: "Karte zum Festlegen des Ortes. Die Nadel in der Mitte zeigt den Ort.",
     vergroessern: "Karte vergrößern",
     verkleinern: "Karte verkleinern",

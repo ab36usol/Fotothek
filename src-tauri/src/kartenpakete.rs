@@ -480,6 +480,55 @@ impl Kartenpakete {
         Ok(erg)
     }
 
+    /// Handy: Karten, die Android schon in den Kartenordner kopiert hat („.eingang-….neu“), prüfen und an ihren
+    /// Platz legen (umbenennen – kein zweites Mal kopieren). `eingang`: (Datei, Name der gewählten Datei).
+    /// Unbrauchbare oder schon vorhandene Karten werden wieder gelöscht – es sind nur die eigenen Kopien.
+    pub fn eingang_uebernehmen(&self, bibliothek: &Path, eingang: &[(PathBuf, String)]) -> crate::fehler::Ergebnis<Uebernahme> {
+        let ordner = Self::ordner(bibliothek);
+        let mut erg = Uebernahme::default();
+        let mut fehler = None;
+        for (quelle, name) in eingang {
+            // Nur eigene Eingangsdateien im Kartenordner – alles andere wird nie angefasst
+            if quelle.parent() != Some(ordner.as_path()) || !dateiname(quelle).starts_with(".eingang-") {
+                continue;
+            }
+            if fehler.is_some() {
+                let _ = std::fs::remove_file(quelle);
+                continue;
+            }
+            let info = match Paket::oeffnen(quelle, 0) {
+                Ok(p) => p.info,
+                Err(e) => {
+                    crate::protokoll::schreiben(&format!("Karte {name} nicht übernommen: {e}"));
+                    erg.unpassend.push(name.clone());
+                    let _ = std::fs::remove_file(quelle);
+                    continue;
+                }
+            };
+            let ziel = ordner.join(dateiname_fuer(&info.name));
+            let vorhanden = ziel.is_file();
+            if vorhanden && Paket::oeffnen(&ziel, 0).is_ok_and(|alt| alt.info.stand == info.stand && alt.info.bytes == info.bytes) {
+                erg.schon_da.push(info.name);
+                let _ = std::fs::remove_file(quelle);
+                continue;
+            }
+            self.schliessen();
+            match std::fs::rename(quelle, &ziel) {
+                Ok(()) if vorhanden => erg.ersetzt.push(info.name),
+                Ok(()) => erg.hinzugefuegt.push(info.name),
+                Err(e) => {
+                    let _ = std::fs::remove_file(quelle);
+                    fehler = Some(e);
+                }
+            }
+        }
+        self.laden(bibliothek);
+        match fehler {
+            Some(e) => Err(e.into()),
+            None => Ok(erg),
+        }
+    }
+
     /// Karte in den Unterordner „Entfernt“ legen. Rückgabe: Dateiname dort (für „Rückgängig“).
     pub fn entfernen(&self, bibliothek: &Path, datei: &str) -> crate::fehler::Ergebnis<String> {
         use crate::fehler::Fehler;

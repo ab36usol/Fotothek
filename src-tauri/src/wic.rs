@@ -99,7 +99,13 @@ mod innen {
     }
 }
 
-#[cfg(not(windows))]
+/// Handy: Android entschlüsselt (handy_bilder.rs, ab Android 9 auch HEIC)
+#[cfg(target_os = "android")]
+mod innen {
+    pub use crate::handy_bilder::{dekodieren, pruefen};
+}
+
+#[cfg(not(any(windows, target_os = "android")))]
 mod innen {
     use super::WicFehler;
     use std::path::Path;

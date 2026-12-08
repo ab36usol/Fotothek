@@ -33,7 +33,7 @@
 <style>
   .wahlen {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--breite), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--breite), 100%), 1fr));
     gap: 10px;
   }
   .wahl {

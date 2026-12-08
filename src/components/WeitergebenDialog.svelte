@@ -5,6 +5,7 @@
   import Check from "@lucide/svelte/icons/check";
   import FolderOpen from "@lucide/svelte/icons/folder-open";
   import FolderOutput from "@lucide/svelte/icons/folder-output";
+  import Share2 from "@lucide/svelte/icons/share-2";
   import { onDestroy } from "svelte";
   import { open } from "@tauri-apps/plugin-dialog";
   import Dialog from "./Dialog.svelte";
@@ -32,7 +33,25 @@
   ereignisse.weitergabeFortschritt((p) => (fortschritt = p)).then((f) => (aufheben = f));
   onDestroy(() => aufheben?.());
 
+  /** Handy: Kopien anlegen, dann öffnet Android „Teilen“ – der Dialog geht gleich zu */
+  async function teilen() {
+    if (laeuft) return;
+    localStorage.setItem("fotothek.weitergabeGroesse", String(groesse));
+    laeuft = true;
+    fortschritt = { erledigt: 0, gesamt: fotos.length };
+    try {
+      const e = await api.teilen(fotos, { groesse, mit_ort: mitOrt }, W.teilenMit);
+      laeuft = false;
+      if (e.fehlgeschlagen > 0) zustand.melden([W.fehlgeschlagen(e.fehlgeschlagen)], "warnung", 0);
+      schliessen();
+    } catch (e) {
+      laeuft = false;
+      zustand.melden([zustand.ortFehler(e)], "warnung", 0);
+    }
+  }
+
   async function starten() {
+    if (zustand.handy) return teilen();
     if (laeuft) return;
     const ziel = await open({ directory: true, multiple: false, title: W.ordnerTitel, defaultPath: localStorage.getItem("fotothek.weitergabeOrdner") ?? undefined });
     if (typeof ziel !== "string") return;
@@ -59,7 +78,7 @@
   }
 </script>
 
-<Dialog titel={W.titel(fotos.length)} onabbrechen={schliessen}>
+<Dialog titel={zustand.handy ? W.titelHandy(fotos.length) : W.titel(fotos.length)} onabbrechen={schliessen}>
   {#if ergebnis}
     <p class="fertig" role="status">{W.fertig(ergebnis.fertig, ergebnis.name)}</p>
     {#if ergebnis.fehlgeschlagen > 0}
@@ -70,7 +89,7 @@
     <p class="fertig" role="status">{W.laeuft(fortschritt?.erledigt ?? 0, fortschritt?.gesamt ?? fotos.length)}</p>
     <progress max={fortschritt?.gesamt ?? fotos.length} value={fortschritt?.erledigt ?? 0}></progress>
   {:else}
-    <p class="leise">{W.hinweis}</p>
+    <p class="leise">{zustand.handy ? W.hinweisHandy : W.hinweis}</p>
     <fieldset>
       <legend>{W.groesse}</legend>
       {#each GROESSEN as g (g.wert)}
@@ -92,7 +111,11 @@
       <Knopf symbol={Check} text={T.knoepfe.fertig} art="haupt" onclick={schliessen} />
     {:else}
       <Knopf symbol={X} text={T.knoepfe.abbrechen} onclick={schliessen} deaktiviert={laeuft} />
-      <Knopf symbol={FolderOutput} text={W.starten} art="haupt" onclick={starten} deaktiviert={laeuft} />
+      {#if zustand.handy}
+        <Knopf symbol={Share2} text={W.startenHandy} art="haupt" onclick={starten} deaktiviert={laeuft} />
+      {:else}
+        <Knopf symbol={FolderOutput} text={W.starten} art="haupt" onclick={starten} deaktiviert={laeuft} />
+      {/if}
     {/if}
   {/snippet}
 </Dialog>

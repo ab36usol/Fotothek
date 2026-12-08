@@ -4,10 +4,15 @@
 //! keine Telemetrie und kein Auto-Update. Siehe CLAUDE.md und scripts/datenschutz-pruefung.mjs.
 
 pub mod alben;
+pub mod an_ort;
+pub mod app_symbol;
 pub mod bibliothek;
 pub mod bildinfo;
 pub mod db;
 pub mod fehler;
+pub mod handy;
+#[cfg(target_os = "android")]
+pub mod handy_bilder;
 pub mod heif;
 pub mod hinzufuegen;
 pub mod kalender;
@@ -23,6 +28,7 @@ pub mod sortierung;
 pub mod speicher;
 pub mod speicherkarte;
 pub mod suche;
+pub mod uebertragen;
 pub mod umzug;
 pub mod vorschau;
 pub mod bearbeitung;
@@ -92,6 +98,14 @@ struct Kern {
     hinzufuegen_sperre: Arc<Mutex<()>>,
     /// Detailkarten im Ordner „Fotothek Karten“
     karten: Arc<kartenpakete::Kartenpakete>,
+    /// Etappe Ü: gelesene Angaben (bis zur Rückfrage) und Stand vor der letzten Übernahme (für „Rückgängig“)
+    angaben: Arc<Mutex<AngabenStand>>,
+}
+
+#[derive(Default)]
+struct AngabenStand {
+    wartend: Option<uebertragen::Angaben>,
+    vorher: Option<uebertragen::UebernahmeVorher>,
 }
 
 struct Zustand {
@@ -151,7 +165,7 @@ fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
 
     let karten = Arc::new(kartenpakete::Kartenpakete::default());
     karten.laden(&wurzel);
-    Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())), karten })
+    Ok(Kern { bib, vorschau, hinzufuegen_sperre: Arc::new(Mutex::new(())), karten, angaben: Arc::default() })
 }
 
 // ---------------------------------------------------------------------------
@@ -161,6 +175,17 @@ fn kern_starten(app: &AppHandle) -> Result<Kern, Fehler> {
 #[derive(Serialize)]
 struct StartInfo {
     anzahl_fotos: i64,
+}
+
+/// Gewähltes App-Symbol (nur Handy); auf dem PC `null`.
+#[tauri::command]
+async fn app_symbol_lesen(app: AppHandle) -> Result<Option<String>, Fehler> {
+    app_symbol::lesen(&app)
+}
+
+#[tauri::command]
+async fn app_symbol_setzen(app: AppHandle, name: String) -> Result<(), Fehler> {
+    app_symbol::setzen(&app, &name)
 }
 
 #[tauri::command]
@@ -369,6 +394,117 @@ async fn fotos_hinzufuegen(
             _ => None,
         };
         Ok(HinzufuegenAntwort { zusammenfassung, album, ordner })
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+// ---------- Fotos auf dem Handy (an Ort und Stelle) ----------
+
+#[derive(Serialize)]
+struct HandyInfo {
+    /// "alle", "teilweise" oder "keine"
+    erlaubnis: String,
+    /// Gewählte Ordner; `None`, solange noch nie gewählt wurde
+    ordner: Option<Vec<String>>,
+    /// Ordner, die zu einem Album gehören (neue Fotos kommen von selbst hinein)
+    ordner_alben: Vec<an_ort::OrdnerAlbum>,
+}
+
+/// Stand auf dem Handy; `null` auf dem PC (dort gibt es diesen Teil nicht).
+#[tauri::command]
+async fn handy_info(app: AppHandle, zustand: State<'_, Zustand>) -> Result<Option<HandyInfo>, Fehler> {
+    let Some(erlaubnis) = handy::erlaubnis(&app).await? else { return Ok(None) };
+    let kern = zustand.kern()?;
+    let ordner = kern.bib.an_ort_ordner()?.map(|l| l.into_iter().map(|p| p.to_string_lossy().into_owned()).collect());
+    let ordner_alben = kern.bib.ordner_alben()?;
+    Ok(Some(HandyInfo { erlaubnis, ordner, ordner_alben }))
+}
+
+#[tauri::command]
+async fn handy_erlaubnis_erfragen(app: AppHandle) -> Result<String, Fehler> {
+    handy::erfragen(&app).await
+}
+
+#[tauri::command]
+async fn handy_einstellungen_oeffnen(app: AppHandle) -> Result<(), Fehler> {
+    handy::einstellungen_oeffnen(&app).await
+}
+
+/// Gewählte Handy-Ordner in Alben einsortieren (wie „Ordner hinzufügen“ am PC)
+#[tauri::command]
+async fn handy_ordner_in_alben(
+    zustand: State<'_, Zustand>,
+    ordner: Vec<String>,
+    plan: ordner::OrdnerAlben,
+) -> Result<ordner::OrdnerAlbenErgebnis, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    let ordner: Vec<PathBuf> = ordner.into_iter().map(PathBuf::from).collect();
+    tauri::async_runtime::spawn_blocking(move || an_ort::in_alben(&bib, &ordner, &plan))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Vollbild für Großansicht und Diashow: am PC das Fenster, auf dem Handy ohne Uhrzeit- und Gestenleiste
+#[tauri::command]
+async fn vollbild(app: AppHandle, fenster: tauri::WebviewWindow, an: bool) -> Result<(), Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = fenster;
+        handy::vollbild(&app, an).await
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        fenster.set_fullscreen(an).map_err(|e| Fehler::Sonstiges(e.to_string()))
+    }
+}
+
+#[tauri::command]
+async fn handy_ordner_liste(app: AppHandle) -> Result<Vec<handy::HandyOrdner>, Fehler> {
+    handy::ordner(&app).await
+}
+
+#[tauri::command]
+fn handy_ordner_setzen(zustand: State<'_, Zustand>, ordner: Vec<String>) -> Result<(), Fehler> {
+    zustand.kern()?.bib.an_ort_ordner_setzen(&ordner)
+}
+
+/// Die gewählten Ordner nach neuen, verschobenen, veränderten und gelöschten Fotos durchsehen.
+/// Fortschritt wie beim Hinzufügen („hinzufuegen-fortschritt“).
+#[tauri::command]
+async fn handy_abgleichen(app: AppHandle, zustand: State<'_, Zustand>) -> Result<an_ort::Abgleich, Fehler> {
+    let k = zustand.kern()?;
+    let bib = k.bib.clone();
+    let dienst = k.vorschau.clone();
+    let sperre = k.hinzufuegen_sperre.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let ordner = bib.an_ort_ordner()?.unwrap_or_default();
+        if ordner.is_empty() {
+            return Ok(an_ort::Abgleich::default());
+        }
+        let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
+        let mut zuletzt = Instant::now() - Duration::from_secs(1);
+        let erg = an_ort::abgleichen(
+            &bib,
+            &ordner,
+            |phase, erledigt, gesamt| {
+                if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
+                    zuletzt = Instant::now();
+                    let _ = app.emit("hinzufuegen-fortschritt", HinzufuegenFortschritt { phase, erledigt, gesamt });
+                }
+            },
+            || dienst.wecken(),
+        )?;
+        if erg.aufgefrischt > 0 {
+            metadaten::nachtragen(&bib);
+        }
+        if erg.neu + erg.aufgefrischt > 0 {
+            if let Err(e) = bib.orte_nachtragen() {
+                protokoll::schreiben(&format!("Orte bestimmen: {e}"));
+            }
+        }
+        Ok(erg)
     })
     .await
     .map_err(|e| Fehler::Sonstiges(e.to_string()))?
@@ -656,14 +792,171 @@ async fn weitergeben(
     weitergabe: weitergeben::Weitergabe,
 ) -> Result<weitergeben::WeitergabeErgebnis, Fehler> {
     let bib = zustand.kern()?.bib.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut zuletzt = Instant::now() - Duration::from_secs(1);
-        bib.weitergeben(&fotos, Path::new(&ziel), weitergabe, |erledigt, gesamt| {
-            if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
-                zuletzt = Instant::now();
-                let _ = app.emit("weitergabe-fortschritt", WeitergabeFortschritt { erledigt, gesamt });
+    tauri::async_runtime::spawn_blocking(move || bib.weitergeben(&fotos, Path::new(&ziel), weitergabe, weitergabe_melder(app)))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Handy: die vorbereiteten Druckseiten mit dem Druckdienst von Android drucken (am PC: `window.print()`)
+#[tauri::command]
+async fn handy_drucken(app: AppHandle, titel: String) -> Result<(), Fehler> {
+    handy::drucken(&app, &titel).await
+}
+
+/// Fortschritt beim Weitergeben an die Oberfläche (höchstens alle 100 ms)
+fn weitergabe_melder(app: AppHandle) -> impl FnMut(usize, usize) {
+    let mut zuletzt = Instant::now() - Duration::from_secs(1);
+    move |erledigt, gesamt| {
+        if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
+            zuletzt = Instant::now();
+            let _ = app.emit("weitergabe-fortschritt", WeitergabeFortschritt { erledigt, gesamt });
+        }
+    }
+}
+
+/// Handy: Kopien wie beim Weitergeben anlegen (im Teilen-Ordner der App) und über „Teilen“ von Android anbieten.
+/// Die Kopien vom letzten Mal werden vorher gelöscht – nur dieser eigene Ordner der App, nie Fotos.
+#[tauri::command]
+async fn teilen(
+    app: AppHandle,
+    zustand: State<'_, Zustand>,
+    fotos: Vec<i64>,
+    weitergabe: weitergeben::Weitergabe,
+    titel: String,
+) -> Result<weitergeben::WeitergabeErgebnis, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    let ordner = app.path().app_cache_dir().map_err(|e| Fehler::Sonstiges(e.to_string()))?.join("teilen");
+    let melder = weitergabe_melder(app.clone());
+    let erg = tauri::async_runtime::spawn_blocking(move || {
+        let _ = std::fs::remove_dir_all(&ordner);
+        std::fs::create_dir_all(&ordner)?;
+        bib.weitergeben(&fotos, &ordner, weitergabe, melder)
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))??;
+    if erg.fertig > 0 {
+        let mut dateien: Vec<String> =
+            std::fs::read_dir(&erg.ordner)?.flatten().map(|e| e.path().to_string_lossy().into_owned()).collect();
+        dateien.sort();
+        handy::teilen(&app, dateien, &titel).await?;
+    }
+    Ok(erg)
+}
+
+// ---- Etappe Ü: Angaben mit einem anderen Gerät austauschen (nur Angaben, nie Fotos) ----
+
+/// Angaben in die gewählte Datei schreiben (PC: Ziel aus „Speichern unter“)
+#[tauri::command]
+async fn angaben_weitergeben(zustand: State<'_, Zustand>, ziel: String) -> Result<uebertragen::Weitergegeben, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    tauri::async_runtime::spawn_blocking(move || bib.angaben_speichern(Path::new(&ziel)))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Handy: Angaben-Datei im eigenen Ordner der App anlegen und mit „Speichern unter“ von Android ablegen.
+/// `None` = abgebrochen.
+#[tauri::command]
+async fn handy_angaben_weitergeben(
+    app: AppHandle,
+    zustand: State<'_, Zustand>,
+) -> Result<Option<uebertragen::Weitergegeben>, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    let ordner = app.path().app_cache_dir().map_err(|e| Fehler::Sonstiges(e.to_string()))?.join("angaben");
+    let name = uebertragen::dateiname();
+    let datei = ordner.join(&name);
+    let d = datei.clone();
+    let zahlen = tauri::async_runtime::spawn_blocking(move || {
+        let _ = std::fs::remove_dir_all(&ordner);
+        std::fs::create_dir_all(&ordner)?;
+        bib.angaben_speichern(&d)
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))??;
+    let gespeichert = handy::angaben_ablegen(&app, &datei, &name).await;
+    let _ = std::fs::remove_file(&datei);
+    Ok(gespeichert?.then_some(zahlen))
+}
+
+/// Angaben-Datei lesen und ausrechnen, was sich ändern würde – es ändert sich noch nichts.
+/// PC: `datei` aus der Dateiauswahl; Handy: ohne `datei` öffnet sich die Dateiauswahl von Android.
+/// `None` = nichts gewählt.
+#[tauri::command]
+async fn angaben_lesen(
+    app: AppHandle,
+    zustand: State<'_, Zustand>,
+    datei: Option<String>,
+) -> Result<Option<uebertragen::Uebernahme>, Fehler> {
+    let k = zustand.kern()?;
+    let (bib, stand) = (k.bib.clone(), k.angaben.clone());
+    let (pfad, kopie) = match datei {
+        Some(d) => (PathBuf::from(d), false),
+        None => {
+            let ziel = app.path().app_cache_dir().map_err(|e| Fehler::Sonstiges(e.to_string()))?.join("angaben-eingang.fotothek");
+            let _ = std::fs::remove_file(&ziel);
+            if let Some(o) = ziel.parent() {
+                std::fs::create_dir_all(o)?;
             }
-        })
+            if !handy::angaben_holen(&app, &ziel).await? {
+                return Ok(None);
+            }
+            (ziel, true)
+        }
+    };
+    let erg = tauri::async_runtime::spawn_blocking(move || {
+        let r = uebertragen::lesen(&pfad).and_then(|a| {
+            let e = bib.angaben_pruefen(&a)?;
+            stand.lock().unwrap_or_else(|e| e.into_inner()).wartend = Some(a);
+            Ok(e)
+        });
+        if kopie {
+            let _ = std::fs::remove_file(&pfad);
+        }
+        r
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))??;
+    Ok(Some(erg))
+}
+
+/// Die zuletzt gelesenen Angaben übernehmen (nach der Rückfrage).
+#[tauri::command]
+async fn angaben_uebernehmen(zustand: State<'_, Zustand>) -> Result<uebertragen::Uebernahme, Fehler> {
+    let k = zustand.kern()?;
+    let (bib, stand, dienst, sperre) = (k.bib.clone(), k.angaben.clone(), k.vorschau.clone(), k.hinzufuegen_sperre.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = stand.lock().unwrap_or_else(|e| e.into_inner()).wartend.take().ok_or(Fehler::NichtGefunden)?;
+        let _g = sperre.lock().unwrap_or_else(|e| e.into_inner());
+        let (e, v) = bib.angaben_uebernehmen(&a)?;
+        if v.vorschauen_neu() {
+            dienst.wecken();
+        }
+        stand.lock().unwrap_or_else(|e| e.into_inner()).vorher = Some(v);
+        Ok(e)
+    })
+    .await
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Rückfrage abgelehnt: gelesene Angaben vergessen
+#[tauri::command]
+fn angaben_verwerfen(zustand: State<'_, Zustand>) -> Result<(), Fehler> {
+    zustand.kern()?.angaben.lock().unwrap_or_else(|e| e.into_inner()).wartend = None;
+    Ok(())
+}
+
+/// „Rückgängig“ nach dem Übernehmen
+#[tauri::command]
+async fn angaben_rueckgaengig(zustand: State<'_, Zustand>) -> Result<(), Fehler> {
+    let k = zustand.kern()?;
+    let (bib, stand, dienst) = (k.bib.clone(), k.angaben.clone(), k.vorschau.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(v) = stand.lock().unwrap_or_else(|e| e.into_inner()).vorher.take() else { return Ok(()) };
+        bib.angaben_rueckgaengig(&v)?;
+        if v.vorschauen_neu() {
+            dienst.wecken();
+        }
+        Ok(())
     })
     .await
     .map_err(|e| Fehler::Sonstiges(e.to_string()))?
@@ -819,6 +1112,18 @@ async fn kartenpakete_hinzufuegen(zustand: State<'_, Zustand>, pfade: Vec<String
     let (karten, bib) = (kern.karten.clone(), kern.bib.clone());
     let pfade: Vec<PathBuf> = pfade.into_iter().map(PathBuf::from).collect();
     tauri::async_runtime::spawn_blocking(move || karten.hinzufuegen(bib.wurzel(), &pfade, bib.verknuepfen_erlaubt()))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Handy: Detailkarten über die Dateiauswahl von Android holen und übernehmen
+#[tauri::command]
+async fn handy_karten_holen(app: AppHandle, zustand: State<'_, Zustand>) -> Result<kartenpakete::Uebernahme, Fehler> {
+    let kern = zustand.kern()?;
+    let (karten, bib) = (kern.karten.clone(), kern.bib.clone());
+    let ordner = kartenpakete::Kartenpakete::ordner(bib.wurzel());
+    let eingang = handy::karten_holen(&app, &ordner).await?;
+    tauri::async_runtime::spawn_blocking(move || karten.eingang_uebernehmen(bib.wurzel(), &eingang))
         .await
         .map_err(|e| Fehler::Sonstiges(e.to_string()))?
 }
@@ -1038,9 +1343,16 @@ fn kachel_antwort(app: &AppHandle, pfad: &str) -> tauri::http::Response<Vec<u8>>
 // Start
 // ---------------------------------------------------------------------------
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(app_symbol::plugin())
+        .plugin(handy::plugin());
+    // Handy: HEIC-Fotos und Video-Standbilder über Android (am PC macht das Windows)
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(handy_bilder::plugin());
+    builder
         .register_asynchronous_uri_scheme_protocol("foto", |ctx, anfrage, antwort| {
             let app = ctx.app_handle().clone();
             let pfad = anfrage.uri().path().to_string();
@@ -1066,6 +1378,16 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             start_info,
+            app_symbol_lesen,
+            app_symbol_setzen,
+            handy_info,
+            handy_erlaubnis_erfragen,
+            handy_einstellungen_oeffnen,
+            handy_ordner_liste,
+            vollbild,
+            handy_ordner_in_alben,
+            handy_ordner_setzen,
+            handy_abgleichen,
             alle_fotos,
             foto_details,
             alle_kameradaten,
@@ -1078,6 +1400,14 @@ pub fn run() {
             musik,
             musik_setzen,
             weitergeben,
+            teilen,
+            handy_drucken,
+            angaben_weitergeben,
+            handy_angaben_weitergeben,
+            angaben_lesen,
+            angaben_uebernehmen,
+            angaben_verwerfen,
+            angaben_rueckgaengig,
             ordner_zeigen,
             video_mit_windows,
             speicherplatz,
@@ -1125,6 +1455,7 @@ pub fn run() {
             karte,
             kartenpakete,
             kartenpakete_hinzufuegen,
+            handy_karten_holen,
             kartenpaket_entfernen,
             kartenpaket_zurueckholen,
             kartenpakete_entfernt,

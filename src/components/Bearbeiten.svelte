@@ -21,6 +21,8 @@
   import { api, unbearbeitetAdresse } from "../lib/api";
   import { ORIGINAL, gleich, kopie, linksDrehen, rechtsDrehen, svgMatrix, vergroesserung, type Bearbeitung } from "../lib/bearbeitung";
   import { zustand } from "../lib/zustand.svelte";
+  import { aussehen } from "../lib/aussehen.svelte";
+  import { bildschirm } from "../lib/bildschirm.svelte";
   import { T } from "../lib/texte";
 
   let { id, endung }: { id: number; endung: string } = $props();
@@ -285,7 +287,8 @@
 <div class="bearbeiten" bind:this={wurzel} tabindex="-1" role="dialog" aria-modal="true" aria-label={B.titel} onkeydown={taste}>
   <header class="oben">
     <h2>{B.titel}</h2>
-    <p class="hinweis">{B.hinweis}</p>
+    <!-- Auf dem Handy nur mit Bedienhinweisen – dort zählt jeder Platz fürs Foto -->
+    {#if aussehen.hinweise || !bildschirm.schmal}<p class="hinweis">{B.hinweis}</p>{/if}
     <div class="knoepfe">
       <button type="button" class="knopf" onclick={schliessen}><X size={26} aria-hidden={true} /><span>{T.knoepfe.abbrechen}</span></button>
       {#if gespeichert !== null || !istOriginal}
@@ -412,7 +415,7 @@
             onpointerdown={() => ((richten = true), (vergleichen = false))}
           />
         </label>
-        {#if richten}<p class="klein">{B.geradeHinweis}</p>{/if}
+        {#if richten && aussehen.hinweise}<p class="klein">{B.geradeHinweis}</p>{/if}
       </section>
 
       <section>
@@ -426,7 +429,7 @@
           {/if}
         </div>
         {#if zuschneiden}
-          <p class="klein">{B.zuschneidenHinweis}</p>
+          {#if !zustand.handy}<p class="klein">{B.zuschneidenHinweis}</p>{/if}
           <p class="klein fett">{B.format}</p>
           <div class="reihe formate">
             {#each Object.keys(VERHAELTNISSE) as f (f)}
@@ -478,6 +481,8 @@
     background: #0b0b0c;
     color: #f3f4f6;
     outline: none;
+    /* Handy: Uhrzeit-Leiste, Kamera-Aussparung und Gestenleiste freihalten (auf dem PC 0) */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .oben {
     display: flex;

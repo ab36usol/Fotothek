@@ -1,6 +1,7 @@
 <script lang="ts">
   // Fotos drucken: Anordnung wählen (1, 2 oder 4 Fotos je Seite oder Übersicht), wahlweise mit Datum und Beschreibung.
-  // Die Seiten werden unsichtbar vorbereitet und dann mit dem Drucken-Fenster von Windows gedruckt.
+  // Die Seiten werden unsichtbar vorbereitet und dann mit dem Drucken-Fenster von Windows gedruckt
+  // (auf dem Handy mit dem Druckdienst von Android – dort bleiben die Seiten stehen, bis Android fertig ist).
   import X from "@lucide/svelte/icons/x";
   import Printer from "@lucide/svelte/icons/printer";
   import { onDestroy, onMount, tick } from "svelte";
@@ -70,7 +71,8 @@
         Promise.all(bilder.map((b) => b.decode().catch(() => {}))),
         new Promise((r) => setTimeout(r, 60000)),
       ]);
-      window.print();
+      if (zustand.handy) await api.handyDrucken(D.auftrag);
+      else window.print();
       zustand.druckDialog = null;
     } catch (e) {
       zustand.fehlerMelden(e);
@@ -135,7 +137,7 @@
     margin: 0 0 12px;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
     gap: 8px;
   }
   legend {

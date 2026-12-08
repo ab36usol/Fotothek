@@ -205,4 +205,26 @@
     font-weight: 400;
     color: var(--text-leise);
   }
+  /* Schmaler Bildschirm: der Anteil steht unter der Größe, damit der Name Platz hat */
+  @media (max-width: 700px) {
+    .liste {
+      flex-basis: 100%;
+    }
+    li {
+      grid-template-columns: 18px 1fr auto;
+      grid-template-rows: auto auto;
+      column-gap: 12px;
+      row-gap: 0;
+    }
+    .farbe {
+      grid-row: 1 / 3;
+    }
+    .name {
+      grid-row: 1 / 3;
+    }
+    .anteil {
+      grid-column: 3;
+      grid-row: 2;
+    }
+  }
 </style>

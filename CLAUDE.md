@@ -1,6 +1,6 @@
 # Fotothek – Regeln für dieses Projekt
 
-Fotothek ist ein Windows-Programm (Windows 10/11), mit dem man Fotos in Alben verwaltet.
+Fotothek ist ein Windows- und Android-Programm (Windows 10/11, Android ab 7), mit dem man Fotos in Alben verwaltet. Die Regeln gelten für beide; auf dem Handy wird gestenbasiert und knopfarm bedient.
 Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Bequemlichkeit.
 
 ## 1. Zielgruppe: Menschen mit wenig Computererfahrung
@@ -61,12 +61,15 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Achtung: Änderungen in `src-tauri/` lassen eine laufende `npm run tauri dev`-Sitzung neu bauen und neu starten.
 - Netzwerk-Crates `reqwest`/`hyper` stehen in `Cargo.lock` nur wegen Tauri für Android/iOS – im Windows-Baum sind sie nicht enthalten (prüft das Skript).
 - Rust liegt in `%USERPROFILE%\.cargo\bin` (in älteren Terminals ggf. noch nicht im PATH).
+- Android (Plan Etappe A in `PLAN.md`, seit 8.12.2026 in `main`): Werkzeuge in `D:\Android` (`jdk-17`, `Sdk` mit NDK, `gradle`), Umgebungsvariablen `JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`, `GRADLE_USER_HOME` (Benutzer). Handy: Pixel 8a (`aarch64-linux-android`). Handy-Fotos werden nur an Ort und Stelle gelesen – nie kopiert, verändert oder gelöscht (Entscheidung des Nutzers, 7.12.2026). Fertige App: `npx tauri android build --target aarch64 --apk`. Unterschrieben mit eigenem Schlüssel in `%USERPROFILE%\.fotothek-schluessel\` (oder Umgebungsvariable `FOTOTHEK_SCHLUESSEL` → `.properties`-Datei); er unterschreibt fertige und Entwickler-Fassung. **Schlüssel und Passwörter nie ins Git und nie in Chat/Commits** – geht er verloren, lassen sich keine Updates mehr installieren (nur Neuinstallation, die Alben gehen dabei verloren).
+- App-Symbol „Sofortbild mit Herz“ (Wahl des Nutzers, 7.12.2026): Vorlage `src-tauri/icons/quelle.svg` → PC-Größen mit `npx tauri icon src-tauri/icons/quelle.svg` (danach `icons/ios`, `icon.icns` löschen und `gen/android/app/src/main/res/mipmap-anydpi-v26/` sowie `values/ic_launcher_background.xml` per git zurücksetzen – `tauri icon` überschreibt die Handy-Symbole). Auf dem Handy wählbar: Sofortbild oder Fotostapel (Vektoren in `res/drawable/`, Umschalten `SymbolPlugin.kt` + `app_symbol.rs`, Vorschau `AppSymbolBild.svelte`) – alle Fassungen gleich halten.
 - PowerShell 5.1: Dateien nie mit `Get-Content`/`Set-Content` ohne `-Encoding` umschreiben (zerstört Umlaute). Besser die Edit-/Write-Werkzeuge nutzen.
 - Karte: Kartendaten (`public/karte/`) und Ortsverzeichnis (`src-tauri/daten/orte.tsv`) sind erzeugt – neu erzeugen mit `node scripts/karte-vorbereiten.mjs` bzw. `node scripts/orte-vorbereiten.mjs` (Rohdaten von Hand nach `rohdaten/`, siehe Kopf der Skripte). Ändern sich die Zuordnungsregeln, `orte::STAND` erhöhen.
 - Kartenpakete (Detailkarten, nicht im Git): `node scripts/kartenpaket.mjs Deutschland --quelle <Protomaps-.pmtiles-Adresse> --ziel <Ordner>`, prüfen mit `--pruefen <Paket> --quelle <dieselbe Adresse>`. Die Pakete des Nutzers liegen in `D:\Bilder\Fotothek\Fotothek Karten\`. Nur das Werkzeug lädt etwas herunter, nie die Fotothek. Anleitung, Prüfsummen und Release-Vorlage: `docs/KARTENPAKETE.md`.
 - Bilder für die Oberfläche nur über das Protokoll `foto` (`v-<id>` Vorschau, `o-<id>` großes Bild – bearbeitet, falls bearbeitet –, `u-<id>` unbearbeitet fürs Bearbeiten), nie über Dateipfade. Nach dem Bearbeiten `bildGeaendert(id)` aufrufen (hängt `?s=…` an, die Antworten sind „immutable“).
 - Bearbeiten ohne Originalverlust (`bearbeitung.rs`, `src/lib/bearbeitung.ts`): Farbmatrix in Rust und TypeScript immer gleich halten.
 - Gemeinsame Bausteine nutzen statt Code zu kopieren: `Knopf`, `Wahlen` (große Auswahlknöpfe), `Balken` (Fortschritt), `Kuchen` (Ring-Diagramm), `src/lib/bildlage.ts` (Fotos in Zielgröße zeichnen – nie per CSS strecken, sonst Querstreifen), `vorschau::jpeg_speichern` (absturzsicheres JPEG-Speichern).
+- Angaben zwischen Geräten (Etappe Ü, `uebertragen.rs`): `.fotothek`-Datei (JSON, `FORMAT`), Fotos am SHA-256 erkannt. Neue Angaben (z. B. neue Spalten) dort ergänzen; Format nur abwärtsverträglich erweitern (neue Felder mit `#[serde(default)]`), `FORMAT` nur bei Unverträglichem erhöhen. Neue Änderungs-Funktionen setzen den Zeitpunkt (`…_am`), damit „die jüngere Änderung gewinnt“.
 - README ist die Übersicht für Besucher (einfach, ehrlich, mit Abschnitt zur Arbeit mit KI); Technik-Details stehen in `docs/TECHNIK.md`.
 
 ## Befehle

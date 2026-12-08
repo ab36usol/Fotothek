@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { open } from "@tauri-apps/plugin-dialog";
   import ImagePlus from "@lucide/svelte/icons/image-plus";
@@ -52,6 +52,8 @@
   import FunnelX from "@lucide/svelte/icons/funnel-x";
   import Undo2 from "@lucide/svelte/icons/undo-2";
   import Settings from "@lucide/svelte/icons/settings";
+  import Menu from "@lucide/svelte/icons/menu";
+  import FolderCog from "@lucide/svelte/icons/folder-cog";
   import ChartPie from "@lucide/svelte/icons/chart-pie";
 
   import Knopf from "./components/Knopf.svelte";
@@ -71,6 +73,7 @@
   import Begruessung from "./components/Begruessung.svelte";
   import SpeicherortDialog from "./components/SpeicherortDialog.svelte";
   import { aussehen } from "./lib/aussehen.svelte";
+  import { bildschirm } from "./lib/bildschirm.svelte";
   import type { Album } from "./lib/api";
   import { albumZiehen } from "./lib/albumZiehen.svelte";
   import { imKalender, zustand } from "./lib/zustand.svelte";
@@ -85,7 +88,63 @@
 
   const BILD_ENDUNGEN = ["jpg", "jpeg", "jpe", "png", "webp", "gif", "heic", "heif", "hif", "mov", "mp4", "m4v"];
 
+  // Handy: „Mehr“ zeigt alle Bereiche (die Leiste links) als ganze Seite
+  let mehrOffen = $state(false);
+  let untenHoehe = $state(0);
+  // Höhe der Leiste unten – auch für Meldungen, die darüber erscheinen sollen
+  $effect(() => {
+    document.documentElement.style.setProperty("--unten-hoehe", `${untenHoehe}px`);
+  });
+  $effect(() => {
+    // Beim Wechsel der Ansicht schließen – außer beim Tippen in die Suche
+    if (zustand.ansicht.art !== "suche") mehrOffen = false;
+  });
+  $effect(() => {
+    if (!bildschirm.schmal) mehrOffen = false;
+  });
+  const imMehr = $derived(["favoriten", "schlagwoerter", "schlagwort", "suche", "papierkorb", "speicher", "einstellungen"].includes(zustand.ansicht.art));
+
+  /**
+   * Zurück-Taste von Android (aus MainActivity.kt): wie Esc – Fenster schließen, Auswahl beenden, eine Ebene nach oben.
+   * Rückgabe false: nichts mehr zu schließen → Android legt die App in den Hintergrund.
+   */
+  function zurueck(): boolean {
+    const dialoge = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
+    const dialog = dialoge[dialoge.length - 1];
+    if (dialog) {
+      dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+      return true;
+    }
+    const esc = () => new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    const ebenen = document.querySelectorAll<HTMLElement>('div[role="dialog"][aria-modal="true"]');
+    const ebene = ebenen[ebenen.length - 1];
+    if (ebene) {
+      const e = esc();
+      ebene.dispatchEvent(e);
+      return true;
+    }
+    if (mehrOffen) {
+      mehrOffen = false;
+      return true;
+    }
+    const e = esc();
+    document.body.dispatchEvent(e);
+    if (e.defaultPrevented) return true;
+    const a = zustand.ansicht;
+    if (a.art === "suche") zustand.suchen("");
+    else if (a.art === "album") {
+      const eltern = zustand.alben.find((x) => x.id === a.id)?.eltern;
+      zustand.zeigen(eltern != null ? { art: "album", id: eltern } : { art: "alben" });
+    } else if (a.art === "schlagwort") {
+      const ober = zustand.schlagwoerter.find((x) => x.id === a.id)?.eltern;
+      zustand.zeigen(ober != null ? { art: "schlagwort", id: ober } : { art: "schlagwoerter" });
+    } else if (a.art !== "alle") zustand.zeigen({ art: "alle" });
+    else return false;
+    return true;
+  }
+
   onMount(() => {
+    (window as unknown as { fotothekZurueck?: () => boolean }).fotothekZurueck = zurueck;
     zustand.start().then(() => {
       if (!aussehen.begruesst && !zustand.startFehler) zustand.begruessung = true;
     });
@@ -116,7 +175,23 @@
     letzteAuswahl = null;
   });
 
+  /** Handy: Suchfeld steht auf der Seite „Mehr“ */
+  async function sucheAendern() {
+    mehrOffen = true;
+    await tick();
+    suchfeld?.focus();
+  }
+
+  /** Handy: statt Dateien auszuwählen die Fotos des Handys freigeben bzw. Ordner wählen (Fotos bleiben, wo sie sind) */
+  function handyFotosHolen(): boolean {
+    if (!zustand.handy) return false;
+    if (zustand.handy.erlaubnis === "keine") zustand.handyFreigeben();
+    else zustand.handyOrdnerDialog = true;
+    return true;
+  }
+
   async function fotosWaehlen() {
+    if (handyFotosHolen()) return;
     const auswahl = await open({
       title: T.dialog.fotosWaehlen,
       multiple: true,
@@ -127,6 +202,7 @@
   }
 
   async function ordnerWaehlen() {
+    if (handyFotosHolen()) return;
     const auswahl = await open({ title: T.dialog.ordnerWaehlen, directory: true, multiple: false });
     if (auswahl) zustand.fotosHinzufuegen(Array.isArray(auswahl) ? auswahl : [auswahl]);
   }
@@ -144,6 +220,17 @@
   // ---------------------------------------------------------------- Auswahl
   const auswahlAnzahl = $derived(zustand.auswahl?.size ?? 0);
   const alleGewaehlt = $derived(auswahlAnzahl > 0 && auswahlAnzahl === zustand.sichtbareFotos.length);
+
+  // Handy (Wunsch des Nutzers): Ist das letzte Foto abgewählt, endet die Auswahl von selbst.
+  // Nicht beim Auswählen für ein Album – dort beginnt man ja mit keinem Foto.
+  let warGewaehlt = false;
+  $effect(() => {
+    const n = auswahlAnzahl;
+    if (zustand.handy && zustand.auswahl !== null && zustand.auswahlFuer === null && warGewaehlt && n === 0) {
+      untrack(() => zustand.auswahlBeenden());
+    }
+    warGewaehlt = n > 0;
+  });
 
   function auswahlStarten() {
     letzteAuswahl = null;
@@ -236,6 +323,11 @@
     } else if (e.key === "Enter" || e.key === "ArrowDown") {
       // Weiter zu den Ergebnissen
       e.preventDefault();
+      if (mehrOffen) {
+        // Handy: Seite „Mehr“ schließen und die Treffer zeigen (Tastatur verschwindet)
+        mehrOffen = false;
+        suchfeld?.blur();
+      }
       rasterFokussieren();
     }
   }
@@ -290,6 +382,7 @@
       zustand.ortDialog ||
       zustand.filterDialog ||
       zustand.ordnerFrage ||
+      zustand.handyOrdnerDialog ||
       zustand.begruessung ||
       zustand.speicherort !== null ||
       zustand.grossansicht !== null
@@ -481,7 +574,9 @@
   const MIT_DIASHOW = ["alle", "album", "favoriten", "schlagwort", "suche", "kalender_tag", "ort"];
 
   const hinweis = $derived(
-    auswahlModus
+    !aussehen.hinweise
+      ? null
+      : auswahlModus
       ? T.auswahl.hinweis
       : zustand.sortieren
         ? T.sortieren.hinweis
@@ -573,10 +668,15 @@
 {/snippet}
 
 <div class="fenster">
-  <nav class="leiste" aria-label={T.navigation.bereiche}>
+  <nav class="leiste" class:offen={mehrOffen} aria-label={T.navigation.bereiche}>
     <div class="logo">
       <Images size={34} aria-hidden={true} />
-      <span>{T.programmName}</span>
+      <span>{bildschirm.schmal ? T.navigation.mehrTitel : T.programmName}</span>
+      {#if bildschirm.schmal}
+        <span class="logo-schliessen">
+          <Knopf symbol={X} text={T.knoepfe.schliessen} art="leise" onclick={() => (mehrOffen = false)} />
+        </span>
+      {/if}
     </div>
     <div class="suche">
       <Search size={22} aria-hidden={true} />
@@ -712,6 +812,48 @@
     </div>
   </nav>
 
+  <!-- Handy (schmaler Bildschirm): Hauptbereiche unten, „Mehr“ öffnet alle Bereiche -->
+  <nav class="unten" aria-label={T.navigation.untenBeschriftung} bind:clientHeight={untenHoehe}>
+    <button
+      type="button"
+      class:aktiv={!mehrOffen && zustand.ansicht.art === "alle" && zielAlbum === null}
+      aria-current={!mehrOffen && zustand.ansicht.art === "alle" ? "page" : undefined}
+      onclick={() => zustand.zeigen({ art: "alle" })}
+    >
+      <Images size={28} aria-hidden={true} /><span>{T.navigation.fotosKurz}</span>
+    </button>
+    <button
+      type="button"
+      class:aktiv={!mehrOffen && (zustand.ansicht.art === "alben" || zustand.ansicht.art === "album")}
+      aria-current={!mehrOffen && zustand.ansicht.art === "alben" ? "page" : undefined}
+      onclick={() => zustand.zeigen({ art: "alben" })}
+    >
+      <BookImage size={28} aria-hidden={true} /><span>{T.navigation.alben}</span>
+    </button>
+    <button
+      type="button"
+      class:aktiv={!mehrOffen && imKalender(zustand.ansicht)}
+      aria-current={!mehrOffen && imKalender(zustand.ansicht) ? "page" : undefined}
+      onclick={() => {
+        zustand.kalenderZuletzt = null;
+        zustand.zeigen({ art: "kalender" });
+      }}
+    >
+      <CalendarDays size={28} aria-hidden={true} /><span>{T.navigation.kalender}</span>
+    </button>
+    <button
+      type="button"
+      class:aktiv={!mehrOffen && (zustand.ansicht.art === "karte" || zustand.ansicht.art === "ort")}
+      aria-current={!mehrOffen && zustand.ansicht.art === "karte" ? "page" : undefined}
+      onclick={() => zustand.zeigen({ art: "karte" })}
+    >
+      <MapIcon size={28} aria-hidden={true} /><span>{T.navigation.karte}</span>
+    </button>
+    <button type="button" class:aktiv={mehrOffen || imMehr} aria-expanded={mehrOffen} onclick={() => (mehrOffen = !mehrOffen)}>
+      <Menu size={28} aria-hidden={true} /><span>{T.navigation.mehr}</span>
+    </button>
+  </nav>
+
   <main class="inhalt">
     <header class="kopf">
       <div class="titel">
@@ -754,11 +896,17 @@
           {#if untertitel}<span class="unter">{untertitel}</span>{/if}
         </div>
       </div>
-      <div class="aktionen">
+      <!-- Handy: nur Symbole (Wunsch des Nutzers) – so passt die Reihe ohne Wischen -->
+      <div class="aktionen" class:nur-symbole={zustand.handy}>
+        {#if bildschirm.schmal && zustand.ansicht.art === "suche" && zielAlbum === null && !auswahlModus}
+          <Knopf symbol={Search} text={T.navigation.sucheAendern} onclick={sucheAendern} />
+        {/if}
         {#if zielAlbum !== null}
           <!-- Fotos für ein Album auswählen -->
           <Knopf symbol={Check} text={T.knoepfe.hinzufuegenAnzahl(auswahlAnzahl)} art="haupt" deaktiviert={auswahlAnzahl === 0} onclick={inZielAlbumLegen} />
-          <Knopf symbol={ImagePlus} text={T.knoepfe.vomComputer} onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
+          {#if !zustand.handy}
+            <Knopf symbol={ImagePlus} text={T.knoepfe.vomComputer} onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
+          {/if}
           <Knopf symbol={X} text={T.knoepfe.abbrechen} onclick={() => zustand.auswahlBeenden()} />
         {:else if auswahlModus}
           {#if imPapierkorb}
@@ -778,7 +926,12 @@
             />
             <Knopf symbol={Tags} text={T.knoepfe.schlagwoerter} deaktiviert={auswahlAnzahl === 0} onclick={schlagwoerterFuerAuswahl} />
             <Knopf symbol={Presentation} text={T.diashow.starten} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.diashowStarten(0, gewaehlteIds())} />
-            <Knopf symbol={Share2} text={T.weitergeben.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.weitergebenDialog = gewaehlteIds())} />
+            <Knopf
+              symbol={Share2}
+              text={zustand.handy ? T.weitergeben.knopfHandy : T.weitergeben.knopf}
+              deaktiviert={auswahlAnzahl === 0}
+              onclick={() => (zustand.weitergebenDialog = gewaehlteIds())}
+            />
             <Knopf symbol={Printer} text={T.drucken.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.druckDialog = gewaehlteIds())} />
             <Knopf symbol={CalendarClock} text={T.vonHand.datumAendern} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.datumDialog = gewaehlteIds())} />
             <Knopf symbol={MapPinPlus} text={T.vonHand.ortFestlegen} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.ortDialog = gewaehlteIds())} />
@@ -886,8 +1039,12 @@
           {/if}
         {/if}
         {#if zustand.ansicht.art === "alle" && zielAlbum === null && !auswahlModus}
-          <Knopf symbol={ImagePlus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
-          <Knopf symbol={FolderPlus} text={T.knoepfe.ordnerHinzufuegen} onclick={ordnerWaehlen} deaktiviert={beschaeftigt} />
+          {#if zustand.handy}
+            <Knopf symbol={FolderCog} text={T.handy.ordnerWaehlen} onclick={handyFotosHolen} deaktiviert={beschaeftigt} />
+          {:else}
+            <Knopf symbol={ImagePlus} text={T.knoepfe.fotosHinzufuegen} art="haupt" onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
+            <Knopf symbol={FolderPlus} text={T.knoepfe.ordnerHinzufuegen} onclick={ordnerWaehlen} deaktiviert={beschaeftigt} />
+          {/if}
         {/if}
       </div>
     </header>
@@ -1013,12 +1170,23 @@
         <div class="leer">
           <Images size={96} aria-hidden={true} strokeWidth={1.5} />
           <h2>{T.leer.titel}</h2>
-          <p>{T.leer.text}</p>
-          <div class="leer-knoepfe">
-            <Knopf symbol={ImagePlus} text={T.knoepfe.fotosHinzufuegen} art="haupt" gross onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
-            <Knopf symbol={FolderPlus} text={T.knoepfe.ordnerHinzufuegen} gross onclick={ordnerWaehlen} deaktiviert={beschaeftigt} />
-          </div>
-          <p class="leise">{T.leer.ziehenHinweis}</p>
+          {#if zustand.handy}
+            <p>{T.leer.textHandy}</p>
+            <div class="leer-knoepfe">
+              {#if zustand.handy.erlaubnis === "keine"}
+                <Knopf symbol={Images} text={T.handy.freigeben} art="haupt" gross onclick={handyFotosHolen} />
+              {:else}
+                <Knopf symbol={FolderCog} text={T.handy.ordnerWaehlen} art="haupt" gross onclick={handyFotosHolen} />
+              {/if}
+            </div>
+          {:else}
+            <p>{T.leer.text}</p>
+            <div class="leer-knoepfe">
+              <Knopf symbol={ImagePlus} text={T.knoepfe.fotosHinzufuegen} art="haupt" gross onclick={fotosWaehlen} deaktiviert={beschaeftigt} />
+              <Knopf symbol={FolderPlus} text={T.knoepfe.ordnerHinzufuegen} gross onclick={ordnerWaehlen} deaktiviert={beschaeftigt} />
+            </div>
+            <p class="leise">{T.leer.ziehenHinweis}</p>
+          {/if}
         </div>
       {:else if zustand.brauchtAbfrage && !zustand.abfrageGeladen}
         <!-- lädt -->
@@ -1180,13 +1348,15 @@
     display: flex;
     height: 100%;
   }
+  /* Ränder für Uhrzeit-Leiste, Kamera-Aussparung und Gestenleiste des Handys (auf dem PC 0) */
   .leiste {
     width: var(--leiste-breite);
     flex: none;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 16px 12px;
+    padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    overflow-y: auto;
     background: var(--hg-flaeche);
     border-right: 2px solid var(--linie);
     min-height: 0;
@@ -1423,7 +1593,7 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
-    padding: 14px var(--rand);
+    padding: max(14px, env(safe-area-inset-top)) max(var(--rand), env(safe-area-inset-right)) 14px var(--rand);
     border-bottom: 2px solid var(--linie);
   }
   .titel {
@@ -1557,5 +1727,129 @@
   .ablegen-karte p {
     font-size: var(--schrift-gross);
     margin: 0;
+  }
+
+  /* ---------------- Handy hochkant (Grenze wie in lib/bildschirm.svelte.ts) ---------------- */
+  .unten,
+  .logo-schliessen {
+    display: none;
+  }
+  @media (max-width: 700px), (max-height: 500px) {
+    .fenster {
+      flex-direction: column;
+    }
+    .inhalt {
+      flex: 1;
+      min-height: 0;
+      /* Handy quer: Kamera-Aussparung links oder rechts freihalten (hochkant 0) */
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+    /* Leiste unten: 5 große Felder mit Symbol und Text */
+    .unten {
+      order: 1;
+      display: flex;
+      flex: none;
+      gap: 4px;
+      padding: 6px max(6px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+      background: var(--hg-flaeche);
+      border-top: 2px solid var(--linie);
+    }
+    .unten button {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      border: none;
+      border-radius: var(--rundung);
+      background: transparent;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .unten span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .unten button.aktiv {
+      background: var(--akzent);
+      color: var(--akzent-text);
+    }
+    /* „Mehr“: die Leiste mit allen Bereichen, Suche und Alben als ganze Seite über dem Inhalt */
+    .leiste {
+      display: none;
+    }
+    .leiste.offen {
+      display: flex;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: var(--unten-hoehe);
+      z-index: 30;
+      width: auto;
+      border-right: none;
+      padding-bottom: 16px;
+    }
+    .logo {
+      padding-bottom: 12px;
+    }
+    .logo-schliessen {
+      display: block;
+      margin-left: auto;
+      font-size: var(--schrift);
+    }
+    .kopf {
+      gap: 8px;
+      padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    }
+    .titel {
+      width: 100%;
+    }
+    h1 {
+      font-size: calc(22px * var(--schrift-faktor));
+    }
+    /* Knopfreihe: eine Zeile zum Wischen statt vieler Zeilen über den Fotos */
+    .aktionen {
+      width: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 8px;
+      scrollbar-width: none;
+    }
+    .aktionen > :global(*) {
+      flex: none;
+    }
+    .aktionen:empty {
+      display: none;
+    }
+    /* Text bleibt für Vorlesehilfen, ist aber nicht zu sehen */
+    .aktionen.nur-symbole :global(.knopf) {
+      position: relative;
+      min-width: 52px;
+      justify-content: center;
+      padding: 0 12px;
+    }
+    .aktionen.nur-symbole :global(.knopf > span) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .leer h2 {
+      font-size: calc(24px * var(--schrift-faktor));
+    }
+    .leer p {
+      font-size: var(--schrift);
+    }
   }
 </style>

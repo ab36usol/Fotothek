@@ -23,7 +23,15 @@
 
   $effect(() => {
     zustand.einstellungenLaden();
+    zustand.handyLaden();
   });
+
+  // Handy: Schritt 2 fragt nach der Erlaubnis für die Fotos (statt der Wege für den PC)
+  let freigabe = $state<"offen" | "laeuft" | "fertig" | "ohne">("offen");
+  async function freigeben() {
+    freigabe = "laeuft";
+    freigabe = (await zustand.handyFreigeben()) === "keine" ? "ohne" : "fertig";
+  }
 
   /** Schritt wechseln; der Tastatur-Fokus landet wieder auf dem Hauptknopf (Enter geht weiter) */
   async function gehe(n: number) {
@@ -37,7 +45,15 @@
     zustand.begruessung = false;
   }
 
-  const titel = $derived(schritt === 1 ? T.begruessung.titel1 : schritt === 2 ? T.begruessung.titel2 : T.begruessung.titel3);
+  const titel = $derived(
+    schritt === 1
+      ? T.begruessung.titel1
+      : schritt === 2
+        ? zustand.handy
+          ? T.handy.begruessungTitel
+          : T.begruessung.titel2
+        : T.begruessung.titel3,
+  );
 </script>
 
 <Dialog {titel} onabbrechen={fertig} breit>
@@ -45,6 +61,16 @@
   {#if schritt === 1}
     <div class="bild"><Images size={96} strokeWidth={1.5} aria-hidden={true} /></div>
     <p>{T.begruessung.text1}</p>
+  {:else if schritt === 2 && zustand.handy}
+    <p>{T.handy.begruessungText}</p>
+    {#if zustand.handy.erlaubnis !== "keine" && freigabe !== "ohne"}
+      <p class="hinweis"><Check size={28} aria-hidden={true} /><span>{T.handy.begruessungFertig}</span></p>
+    {:else}
+      {#if freigabe === "ohne"}
+        <p class="hinweis"><span>{T.handy.begruessungOhne}</span></p>
+      {/if}
+      <Knopf symbol={Images} text={T.handy.freigeben} art="haupt" deaktiviert={freigabe === "laeuft"} onclick={freigeben} />
+    {/if}
   {:else if schritt === 2}
     <ul class="wege">
       {#each T.begruessung.wege as w, i (w.titel)}
@@ -57,8 +83,12 @@
     </ul>
     <p class="hinweis"><ShieldCheck size={28} aria-hidden={true} /><span>{T.begruessung.text2}</span></p>
   {:else}
-    <p>{T.begruessung.text3}</p>
-    {#if zustand.einstellungen}
+    {#if zustand.handy}
+      <p>{T.begruessung.text3handy}</p>
+    {:else}
+      <p>{T.begruessung.text3}</p>
+    {/if}
+    {#if zustand.einstellungen && !zustand.handy}
       <p class="pfad"><HardDrive size={26} aria-hidden={true} /><span>{zustand.einstellungen.bibliothek}</span></p>
     {/if}
     <p>{T.begruessung.text3schrift}</p>

@@ -36,8 +36,7 @@
   import ZoomIn from "@lucide/svelte/icons/zoom-in";
   import ZoomOut from "@lucide/svelte/icons/zoom-out";
   import Shrink from "@lucide/svelte/icons/shrink";
-  import { onDestroy } from "svelte";
-  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { onDestroy, untrack } from "svelte";
   import { api, originalAdresse, vorschauAdresse, type FotoDetails, type FotoKurz } from "../lib/api";
   import { datumLang, dauerText } from "../lib/datum";
   import { T } from "../lib/texte";
@@ -241,19 +240,42 @@
   let vollbild = $state(false);
   /** Im Vollbild kurz sichtbare Steuerung (nach Mausbewegung oder Tippen) */
   let steuerung = $state(false);
+  /** Handy, Vollbild: Symbolleisten oben und unten (Doppeltippen ein/aus) – ohne die Ansicht mit Infos */
+  let leiste = $state(false);
   let steuerungTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function vollbildSetzen(an: boolean) {
     try {
-      await getCurrentWindow().setFullscreen(an);
+      await api.vollbild(an);
     } catch (e) {
       console.error(e);
     }
     vollbild = an;
     steuerung = false;
+    leiste = false;
     if (an) steuerungZeigen(3500); // anfangs kurz zeigen, wie man wieder herauskommt
     wurzel?.focus();
   }
+
+  // Handy (Wunsch des Nutzers): Fotos öffnen immer im Vollbild, hochkant wie quer. Die Ansicht mit Infos und Knöpfen
+  // gibt es nur hochkant – Finger zusammenziehen bei ganzem Foto; quer geht es von selbst wieder ins Vollbild.
+  const quer = window.matchMedia("(orientation: landscape)");
+  $effect(() => {
+    if (!zustand.handy) return;
+    untrack(() => vollbildSetzen(true));
+    const gedreht = () => untrack(() => quer.matches && !vollbild && vollbildSetzen(true));
+    quer.addEventListener("change", gedreht);
+    return () => quer.removeEventListener("change", gedreht);
+  });
+
+  // Handy gesperrt oder App kurz verlassen: Android blendet die Leisten wieder ein – beim Zurückkommen erneut ausblenden
+  $effect(() => {
+    const zurueckGekommen = () => {
+      if (vollbild && document.visibilityState === "visible") api.vollbild(true).catch(() => {});
+    };
+    document.addEventListener("visibilitychange", zurueckGekommen);
+    return () => document.removeEventListener("visibilitychange", zurueckGekommen);
+  });
 
   function steuerungZeigen(dauer = 2500) {
     if (!vollbild) return;
@@ -270,7 +292,7 @@
   // Beim Verlassen der Großansicht das Vollbild sicher beenden
   onDestroy(() => {
     clearTimeout(steuerungTimer);
-    if (vollbild) getCurrentWindow().setFullscreen(false).catch(() => {});
+    if (vollbild) api.vollbild(false).catch(() => {});
   });
 
   const album = $derived(zustand.aktuellesAlbum);
@@ -327,8 +349,9 @@
     else if (e.key === "ArrowLeft") zurueck();
     else if (e.key === "ArrowRight") weiter();
     else if (e.key === "Escape") {
-      if (vollbild) vollbildSetzen(false);
-      else onschliessen();
+      // Handy (Zurück-Taste): Vollbild ist dort der Normalfall – also gleich schließen
+      if (vollbild && !zustand.handy) vollbildSetzen(false);
+      else schliessen();
     } else if (e.key === "f" || e.key === "F" || e.key === "F11") vollbildSetzen(!vollbild);
     else if ((e.key === "i" || e.key === "I") && !vollbild) detailsUmschalten();
     else if (e.key === "h" || e.key === "H") herz();
@@ -341,7 +364,8 @@
 
   // Zeiger: Wischen (Finger), Verschieben (vergrößert, Maus oder Finger), Zwei-Finger-Zoom, Doppeltippen
   const zeiger = new Map<number, { x: number; y: number }>();
-  let pinch: { abstand: number; zoom: number } | null = null;
+  /** `verhaeltnis`: jetziger Fingerabstand zum Anfang (< 1 = Finger zusammengezogen) */
+  let pinch: { abstand: number; zoom: number; verhaeltnis: number } | null = null;
   let ziehen: { x: number; y: number; vx: number; vy: number; bewegt: boolean } | null = null;
   let zieht = $state(false);
   let startX: number | null = null;
@@ -358,7 +382,7 @@
     if (e.pointerType === "mouse" && e.button !== 0) return;
     zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (zeiger.size === 2) {
-      pinch = { abstand: Math.max(1, zweiZeiger().abstand), zoom };
+      pinch = { abstand: Math.max(1, zweiZeiger().abstand), zoom, verhaeltnis: 1 };
       startX = null;
       ziehen = null;
       zieht = false;
@@ -381,7 +405,8 @@
     zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && zeiger.size >= 2) {
       const z = zweiZeiger();
-      zoomSetzen((pinch.zoom * z.abstand) / pinch.abstand, z.x, z.y);
+      pinch.verhaeltnis = z.abstand / pinch.abstand;
+      zoomSetzen(pinch.zoom * pinch.verhaeltnis, z.x, z.y);
     } else if (ziehen) {
       const dx = e.clientX - ziehen.x;
       const dy = e.clientY - ziehen.y;
@@ -401,12 +426,14 @@
   }
 
   function tippen(e: PointerEvent) {
-    // Zweimal kurz tippen (Finger): vergrößern bzw. wieder ganzes Foto
+    // Zweimal kurz tippen (Finger): vergrößern bzw. wieder ganzes Foto.
+    // Handy im Vollbild (Wunsch des Nutzers): Symbolleisten ein-/ausblenden – vergrößert wird mit zwei Fingern.
     if (e.pointerType !== "mouse") {
       const jetzt = performance.now();
       if (jetzt - letztesTippen.zeit < 320 && Math.hypot(e.clientX - letztesTippen.x, e.clientY - letztesTippen.y) < 40) {
         letztesTippen.zeit = 0;
-        doppelt(e.clientX, e.clientY);
+        if (zustand.handy && vollbild) leiste = !leiste;
+        else doppelt(e.clientX, e.clientY);
         return;
       }
       letztesTippen = { zeit: jetzt, x: e.clientX, y: e.clientY };
@@ -417,6 +444,9 @@
   function zeigerHoch(e: PointerEvent) {
     if (!zeiger.delete(e.pointerId)) return;
     if (pinch) {
+      // Finger zusammenziehen, obwohl das ganze Foto schon zu sehen ist: Vollbild beenden (statt eines Knopfes);
+      // auf dem Handy nur hochkant – quer gibt es nur das Vollbild
+      if (vollbild && pinch.zoom <= 1 && pinch.verhaeltnis < 0.75 && !(zustand.handy && quer.matches)) vollbildSetzen(false);
       if (zeiger.size < 2) pinch = null;
       startX = null;
       return;
@@ -456,9 +486,11 @@
   }}
   class:vollbild
   class:steuerung
+  class:handy={zustand.handy}
+  class:leiste={zustand.handy && vollbild && leiste}
 >
   <div class="oben">
-    {#if vollbild}
+    {#if vollbild && !(zustand.handy && leiste)}
       <button type="button" class="knopf" onclick={() => vollbildSetzen(false)}>
         <Minimize size={28} aria-hidden={true} /><span>{T.knoepfe.vollbildBeenden}</span>
       </button>
@@ -468,15 +500,18 @@
         <button type="button" class="knopf" onclick={schliessen}>
           <X size={28} aria-hidden={true} /><span>{T.knoepfe.schliessen}</span>
         </button>
-        <button type="button" class="knopf" onclick={() => vollbildSetzen(true)}>
-          <Maximize size={26} aria-hidden={true} /><span>{T.knoepfe.vollbild}</span>
-        </button>
+        {#if !vollbild}
+          <button type="button" class="knopf" onclick={() => vollbildSetzen(true)}>
+            <Maximize size={26} aria-hidden={true} /><span>{T.knoepfe.vollbild}</span>
+          </button>
+        {/if}
         {#if !imPapierkorb && fotos.length > 1}
           <button type="button" class="knopf" onclick={() => zustand.diashowStarten(index)}>
             <Presentation size={26} aria-hidden={true} /><span>{T.diashow.abHier}</span>
           </button>
         {/if}
-        {#if !gezoomt && !istVideo}
+        <!-- Auf dem Handy vergrößert man mit zwei Fingern -->
+        {#if !gezoomt && !istVideo && !zustand.handy}
           <button type="button" class="knopf" title={T.grossansicht.zoomHinweis} onclick={() => zoomSetzen(SCHRITT)}>
             <ZoomIn size={26} aria-hidden={true} /><span>{T.grossansicht.vergroessern}</span>
           </button>
@@ -534,7 +569,8 @@
     onpointerup={zeigerHoch}
     onpointercancel={zeigerAbbrechen}
     ondblclick={(e) => {
-      if (!istVideo && !(e.target as HTMLElement).closest("button")) doppelt(e.clientX, e.clientY);
+      // Finger werden in tippen() behandelt (manche Handys melden Doppeltippen zusätzlich als Doppelklick)
+      if (!zustand.handy && !istVideo && !(e.target as HTMLElement).closest("button")) doppelt(e.clientX, e.clientY);
     }}
     role="presentation"
   >
@@ -585,14 +621,17 @@
       <div class="tag-banner" role="status">{tagBanner}</div>
     {/if}
 
-    <button type="button" class="pfeil links" onclick={zurueck} disabled={index === 0 && !randVor}>
-      <ChevronLeft size={40} aria-hidden={true} /><span>{index === 0 && randVor ? randVor : T.knoepfe.vorheriges}</span>
-    </button>
-    <button type="button" class="pfeil rechts" onclick={weiter} disabled={index >= fotos.length - 1 && !randNach}>
-      <span>{index >= fotos.length - 1 && randNach ? randNach : T.knoepfe.naechstes}</span><ChevronRight size={40} aria-hidden={true} />
-    </button>
+    <!-- Auf dem Handy wird gewischt – dort braucht es die Knöpfe nicht (Wunsch des Nutzers) -->
+    {#if !zustand.handy}
+      <button type="button" class="pfeil links" onclick={zurueck} disabled={index === 0 && !randVor}>
+        <ChevronLeft size={40} aria-hidden={true} /><span>{index === 0 && randVor ? randVor : T.knoepfe.vorheriges}</span>
+      </button>
+      <button type="button" class="pfeil rechts" onclick={weiter} disabled={index >= fotos.length - 1 && !randNach}>
+        <span>{index >= fotos.length - 1 && randNach ? randNach : T.knoepfe.naechstes}</span><ChevronRight size={40} aria-hidden={true} />
+      </button>
+    {/if}
 
-    {#if gezoomt}
+    {#if gezoomt && !zustand.handy}
       <div class="zoomleiste" role="group" aria-label={T.grossansicht.zoomBeschriftung}>
         <button type="button" class="knopf" onclick={() => zoomSetzen(zoom / SCHRITT)}>
           <ZoomOut size={24} aria-hidden={true} /><span>{T.grossansicht.kleiner}</span>
@@ -645,25 +684,26 @@
           </div>
         {/if}
         {#if kurzzeile(details.kamera)}
-          <div class="zeile leise">
+          <div class="zeile leise nebensache">
             <Camera size={26} aria-hidden={true} />
             <span>{kurzzeile(details.kamera)}</span>
           </div>
         {/if}
         {#if details.alben.length > 0}
-          <div class="zeile leise">
+          <div class="zeile leise nebensache">
             <BookImage size={26} aria-hidden={true} />
             <span>{T.grossansicht.inAlben} {details.alben.map((a) => a.name).join(" · ")}</span>
           </div>
         {/if}
         {#if details.schlagwoerter.length > 0}
-          <div class="zeile leise">
+          <div class="zeile leise nebensache">
             <Tag size={26} aria-hidden={true} />
             <span>{T.grossansicht.schlagwoerter}: {details.schlagwoerter.map((s) => s.name).join(" · ")}</span>
           </div>
         {/if}
       {/if}
     </div>
+    <div class="info-knoepfe">
     {#if !imPapierkorb}
       <button type="button" class="knopf" onclick={schlagwoerter}>
         <Tags size={26} aria-hidden={true} /><span>{T.knoepfe.schlagwoerter}</span>
@@ -672,15 +712,18 @@
         <ListPlus size={26} aria-hidden={true} /><span>{T.knoepfe.zuAlbum}</span>
       </button>
       <button type="button" class="knopf" onclick={() => foto && (zustand.weitergebenDialog = [foto.id])}>
-        <Share2 size={26} aria-hidden={true} /><span>{T.weitergeben.knopf}</span>
+        <Share2 size={26} aria-hidden={true} /><span>{zustand.handy ? T.weitergeben.knopfHandy : T.weitergeben.knopf}</span>
       </button>
       <button type="button" class="knopf" onclick={() => foto && (zustand.druckDialog = [foto.id])}>
         <Printer size={26} aria-hidden={true} /><span>{T.drucken.knopf}</span>
       </button>
     {/if}
-    <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
-      <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>
-    </button>
+    {#if !vollbild}
+      <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
+        <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>
+      </button>
+    {/if}
+    </div>
   </div>
 </div>
 
@@ -695,6 +738,8 @@
     color: #fff;
     outline: none;
     --linie: #6b7280;
+    /* Handy: Uhrzeit-Leiste, Kamera-Aussparung und Gestenleiste freihalten (auf dem PC 0) */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .oben {
     display: flex;
@@ -896,10 +941,140 @@
     justify-content: flex-end;
     margin-left: auto;
   }
+  .info-knoepfe {
+    display: contents;
+  }
+
+  /* ---- Handy hochkant: Knöpfe in je einer Reihe zum Wischen, das Foto bekommt den Platz ---- */
+  @media (max-width: 700px) {
+    .oben,
+    .info-knoepfe {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      scrollbar-width: none;
+      gap: 8px;
+    }
+    .oben {
+      padding: 8px 10px;
+    }
+    .gruppe {
+      flex-wrap: nowrap;
+      flex: none;
+      gap: 8px;
+    }
+    .rechts-oben {
+      margin-left: 0;
+    }
+    .knopf {
+      flex: none;
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+    .position {
+      white-space: nowrap;
+      padding-right: 8px;
+    }
+    .pfeil {
+      top: auto;
+      bottom: 10px;
+      transform: none;
+      min-height: 48px;
+      padding: 0 10px;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .links {
+      left: 10px;
+    }
+    .rechts {
+      right: 10px;
+    }
+    .bild {
+      width: 100%;
+    }
+    .info {
+      flex-direction: column;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding: 8px 10px 10px;
+    }
+    .info-text {
+      flex: none;
+    }
+    .nebensache {
+      display: none;
+    }
+    .mitte {
+      flex-direction: column;
+    }
+  }
 
   /* ---- Vollbild: nur das Foto, Knöpfe erscheinen kurz bei Mausbewegung/Tippen ---- */
   .vollbild .info {
     display: none;
+  }
+  /* Das Foto reicht bis an den Rand (auf dem Handy auch unter Kamera-Aussparung und Gestenleiste) */
+  .grossansicht.vollbild {
+    padding: 0;
+  }
+  /* Handy: im Vollbild weder Knöpfe noch Tipps – beenden mit Finger zusammenziehen oder Zurück (Wunsch des Nutzers) */
+  .vollbild.handy:not(.leiste) .oben {
+    display: none;
+  }
+  /* Handy, Vollbild nach Doppeltippen: Symbolleisten liegen über dem Foto (es behält seine Größe), ohne Infos */
+  .vollbild.leiste .oben {
+    opacity: 1;
+    pointer-events: auto;
+    padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 28px calc(16px + env(safe-area-inset-left));
+  }
+  .vollbild.leiste .info {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    min-height: 0;
+    border-top: none;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+    padding: 28px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+  /* … nur das Datum (Wunsch des Nutzers), keine weiteren Infos */
+  .vollbild.leiste .info-text {
+    flex: none;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  }
+  .vollbild.leiste .info-text > :not(:first-child),
+  .vollbild.leiste .info-text .zeile .leise {
+    display: none;
+  }
+  .vollbild.leiste .info-text .zeile span {
+    white-space: normal;
+  }
+  /* Handy, Ansicht mit Infos: nur Symbole (der Text bleibt für Vorlesehilfen), etwas Abstand zur Gestenleiste */
+  .handy .oben .knopf,
+  .handy .info-knoepfe .knopf {
+    position: relative;
+    min-width: 52px;
+    justify-content: center;
+    padding: 0 12px;
+  }
+  .handy .oben .knopf > span,
+  .handy .info-knoepfe .knopf > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .handy .oben .position {
+    display: none;
+  }
+  .grossansicht.handy:not(.vollbild) {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 14px);
   }
   .vollbild .oben {
     position: absolute;
@@ -908,7 +1083,7 @@
     right: 0;
     z-index: 2;
     background: linear-gradient(rgba(0, 0, 0, 0.7), transparent);
-    padding: 20px 24px 40px;
+    padding: calc(20px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 40px calc(24px + env(safe-area-inset-left));
   }
   .vollbild .oben,
   .vollbild .pfeil,

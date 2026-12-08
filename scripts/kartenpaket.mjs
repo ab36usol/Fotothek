@@ -9,7 +9,11 @@
 // Aufruf:
 //   node scripts/kartenpaket.mjs <Gegend> --quelle <Adresse der .pmtiles> --ziel <Ordner> [--maxzoom 14]
 //   node scripts/kartenpaket.mjs --pruefen <paket.pmtiles> --quelle <Adresse>   (Stichprobe gegen die Quelle)
-// Gegenden: Deutschland, Bayern, Österreich, Kroatien, Norditalien, Toskana
+// Gegenden: Deutschland, Süddeutschland (Bayern + Baden-Württemberg), Bayern, Österreich, Kroatien, Norditalien, Toskana
+//
+// --quelle darf auch eine Datei auf dem PC sein, z. B. ein vorhandenes größeres Kartenpaket: Dann wird die Gegend daraus
+// ausgeschnitten, ganz ohne Internet (Stand und Quelle werden aus dem Paket übernommen). Beispiel Handy-Karte:
+//   node scripts/kartenpaket.mjs Süddeutschland --quelle "<Ordner>/Deutschland.pmtiles" --ziel <Ordner>
 //
 // Paket = PMTiles v3 mit Vektorkacheln; Häuser und Geschäfte („buildings“, „pois“) weggelassen; in den Metadaten unter
 // „fotothek“: Art, Version, Name, Gebiet (Umriss), Stand, Stufe.
@@ -54,6 +58,19 @@ async function httpBereich(off, len) {
       await new Promise((ok) => setTimeout(ok, 2000 * (versuch + 1)));
     }
   }
+}
+/** Lesen aus der Quelle: Datei auf dem PC (ohne Internet) oder Adresse */
+const QUELLE_DATEI = existsSync(QUELLE);
+let quellDatei;
+function quellLeser() {
+  if (!QUELLE_DATEI) return httpBereich;
+  quellDatei ??= openSync(QUELLE, "r");
+  const lesen = dateiBereich(quellDatei);
+  return async (off, len) => {
+    const b = await lesen(off, len);
+    geladen += b.length;
+    return b;
+  };
 }
 function dateiBereich(fd) {
   return async (off, len) => {
@@ -160,10 +177,11 @@ function gegend(name) {
     "Österreich": () => land("AUT"),
     Kroatien: () => land("HRV"),
     Bayern: () => prov().filter((p) => p.properties.iso_3166_2 === "DE-BY"),
+    "Süddeutschland": () => prov().filter((p) => ["DE-BY", "DE-BW"].includes(p.properties.iso_3166_2)),
     Norditalien: () => prov().filter((p) => p.properties.adm0_a3 === "ITA" && NORDITALIEN.includes(p.properties.region)),
     Toskana: () => prov().filter((p) => p.properties.adm0_a3 === "ITA" && p.properties.region === "Toscana"),
   }[name];
-  if (!f) fehler(`Unbekannte Gegend „${name}“. Möglich: Deutschland, Bayern, Österreich, Kroatien, Norditalien, Toskana`);
+  if (!f) fehler(`Unbekannte Gegend „${name}“. Möglich: Deutschland, Süddeutschland, Bayern, Österreich, Kroatien, Norditalien, Toskana`);
   return f();
 }
 const ringe = (f) => (f.geometry.type === "Polygon" ? f.geometry.coordinates : f.geometry.coordinates.flat());
@@ -331,7 +349,7 @@ if (args.includes("--pruefen")) {
   const datei = opt("--pruefen");
   const fd = openSync(datei, "r");
   const paket = await oeffnen(dateiBereich(fd));
-  const quelle = await oeffnen(httpBereich);
+  const quelle = await oeffnen(quellLeser());
   const meta = await paket.metadaten();
   console.log("Paket:", meta.fotothek?.name, "| Stand", meta.fotothek?.stand, "| Zoom", paket.h.minZoom, "–", paket.h.maxZoom);
   const ids = [];
@@ -362,16 +380,17 @@ if (!ZIEL) fehler("Bitte --ziel <Ordner> angeben.");
 const MAX_ZOOM = Number(opt("--maxzoom", "14"));
 
 const features = gegend(NAME);
-const quelle = await oeffnen(httpBereich);
+const quelle = await oeffnen(quellLeser());
 if (quelle.h.art !== 1) fehler("Die Quelle enthält keine Vektorkacheln.");
 const qMeta = await quelle.metadaten();
-console.log(`Quelle: Protomaps ${qMeta.version ?? "?"}, Zoom ${quelle.h.minZoom}–${quelle.h.maxZoom}`);
+console.log(`Quelle: ${QUELLE_DATEI ? `Datei (${qMeta.fotothek?.name ?? "?"}), ` : ""}Protomaps ${qMeta.version ?? "?"}, Zoom ${quelle.h.minZoom}–${quelle.h.maxZoom}`);
 
 // 1. Welche Kacheln?
 const ids = [];
 for (let z = MIN_ZOOM; z <= Math.min(MAX_ZOOM, quelle.h.maxZoom); z++) for (const id of kacheln(features, z)) ids.push(id);
 ids.sort((a, b) => a - b);
 const gefunden = await quelle.suchen(ids);
+if (gefunden.length < ids.length) console.log(`Hinweis: ${ids.length - gefunden.length} Kacheln gibt es in der Quelle nicht (Rand der Quelle).`);
 console.log(`${NAME}: ${gefunden.length} Kacheln (Zoom ${MIN_ZOOM}–${MAX_ZOOM}), Verzeichnis geladen (${(geladen / 1e6).toFixed(1)} MB)`);
 
 // 2. Inhalte in Reihenfolge der Quelle laden (zusammenhängende Bereiche in einem Rutsch)
@@ -401,7 +420,8 @@ let fertig = 0;
 let ladeIndex = 0;
 const unterwegs = new Map();
 const PARALLEL = 6;
-const laden = (i) => httpBereich(quelle.h.dataOff + gruppen[i].start, gruppen[i].ende - gruppen[i].start);
+const lesen = quellLeser();
+const laden = (i) => lesen(quelle.h.dataOff + gruppen[i].start, gruppen[i].ende - gruppen[i].start);
 const zeit0 = Date.now();
 for (let i = 0; i < gruppen.length; i++) {
   while (ladeIndex < gruppen.length && ladeIndex < i + PARALLEL) {
@@ -460,7 +480,8 @@ const { wurzel, blaetter } = verzeichnisse(eintraege);
 
 // 4. Metadaten
 const g = grenzen(features);
-const stand = (QUELLE.match(/(\d{4})(\d{2})(\d{2})\.pmtiles/) ?? []).slice(1).join("-") || new Date().toISOString().slice(0, 10);
+const stand =
+  qMeta.fotothek?.stand ?? ((QUELLE.match(/(\d{4})(\d{2})(\d{2})\.pmtiles/) ?? []).slice(1).join("-") || new Date().toISOString().slice(0, 10));
 const meta = {
   name: `Fotothek-Karte ${NAME}`,
   type: "baselayer",
@@ -476,7 +497,7 @@ const meta = {
     name: NAME,
     stufe: "genau",
     stand,
-    quelle: `Protomaps Basemap ${qMeta.version ?? ""}`.trim(),
+    quelle: qMeta.fotothek?.quelle ?? `Protomaps Basemap ${qMeta.version ?? ""}`.trim(),
     lizenz: "Kartendaten © OpenStreetMap-Mitwirkende, Lizenz ODbL",
     grenzen: [g.lMin, g.bMin, g.lMax, g.bMax],
     gebiet: umriss(features),

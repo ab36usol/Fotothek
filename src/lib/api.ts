@@ -205,6 +205,29 @@ export interface KartenPaket {
   gebiet: { type: "MultiPolygon"; coordinates: number[][][][] };
 }
 
+/** Etappe Ü: was eine Angaben-Datei enthält bzw. was die Übernahme ändert */
+export interface AngabenWeitergegeben {
+  fotos: number;
+  alben: number;
+}
+
+export interface AngabenUebernahme {
+  fotos_in_datei: number;
+  fotos_gefunden: number;
+  alben_neu: number;
+  alben_ergaenzt: number;
+  album_fotos: number;
+  herzen: number;
+  schlagwoerter_neu: number;
+  schlagwort_vergaben: number;
+  schlagwort_fotos: number;
+  beschreibungen: number;
+  daten: number;
+  orte: number;
+  bearbeitungen: number;
+  sonstiges: number;
+}
+
 export interface KartenUebernahme {
   hinzugefuegt: string[];
   ersetzt: string[];
@@ -377,6 +400,9 @@ export interface Speicherplatz {
   gesamt: number;
   fotos: SpeicherTeil;
   videos: SpeicherTeil;
+  /** Handy: Fotos und Videos an Ort und Stelle (nicht in `gesamt`, ohne Papierkorb) */
+  handy_fotos: SpeicherTeil;
+  handy_videos: SpeicherTeil;
   papierkorb: SpeicherTeil;
   vorschau: number;
   daten: number;
@@ -433,6 +459,36 @@ export interface OrdnerAlbenErgebnis {
   album: number | null;
   alben_neu: number;
   fotos: number;
+}
+
+/** Fotos auf dem Handy (nur Android) */
+export type HandyErlaubnis = "alle" | "teilweise" | "keine";
+
+export interface HandyInfo {
+  erlaubnis: HandyErlaubnis;
+  /** Gewählte Ordner; `null`, solange noch nie gewählt wurde */
+  ordner: string[] | null;
+  /** Ordner, deren neue Fotos von selbst in ein Album kommen */
+  ordner_alben: { ordner: string; album: number; erstellt_am: string; unteralben: boolean }[];
+}
+
+export interface HandyOrdner {
+  pfad: string;
+  /** Name laut Android, z. B. „Camera“ */
+  name: string;
+  anzahl: number;
+}
+
+export interface HandyAbgleich {
+  neu: number;
+  wiedergefunden: number;
+  aufgefrischt: number;
+  aufgefrischte: number[];
+  fehlen: number;
+  beschaedigt: number;
+  nicht_lesbar: number;
+  /** Fotos, die von selbst in das Album ihres Ordners gekommen sind */
+  in_alben: number;
 }
 
 export interface HinzufuegenFortschritt {
@@ -524,6 +580,17 @@ export const api = {
   bibliothekOeffnen: (ordner: string) => invoke<void>("bibliothek_oeffnen", { ordner }),
   neuStarten: () => invoke<void>("neu_starten"),
   startInfo: () => invoke<StartInfo>("start_info"),
+  /** Gewähltes App-Symbol – nur auf dem Handy, auf dem PC `null` */
+  appSymbolLesen: () => invoke<string | null>("app_symbol_lesen"),
+  appSymbolSetzen: (name: string) => invoke<void>("app_symbol_setzen", { name }),
+  /** `null` auf dem PC */
+  handyInfo: () => invoke<HandyInfo | null>("handy_info"),
+  handyErlaubnisErfragen: () => invoke<HandyErlaubnis>("handy_erlaubnis_erfragen"),
+  handyEinstellungenOeffnen: () => invoke<void>("handy_einstellungen_oeffnen"),
+  handyOrdnerListe: () => invoke<HandyOrdner[]>("handy_ordner_liste"),
+  handyOrdnerSetzen: (ordner: string[]) => invoke<void>("handy_ordner_setzen", { ordner }),
+  handyOrdnerInAlben: (ordner: string[], plan: OrdnerAlben) => invoke<OrdnerAlbenErgebnis>("handy_ordner_in_alben", { ordner, plan }),
+  handyAbgleichen: () => invoke<HandyAbgleich>("handy_abgleichen"),
   alleFotos: () => invoke<FotoKurz[]>("alle_fotos"),
   fotoDetails: (id: number) => invoke<FotoDetails>("foto_details", { id }),
   alleKameradaten: (id: number) => invoke<Feld[]>("alle_kameradaten", { id }),
@@ -538,9 +605,16 @@ export const api = {
   musik: () => invoke<string | null>("musik"),
   weitergeben: (fotos: number[], ziel: string, weitergabe: { groesse: number; mit_ort: boolean }) =>
     invoke<WeitergabeErgebnis>("weitergeben", { fotos, ziel, weitergabe }),
+  /** Handy: vorbereitete Druckseiten mit dem Druckdienst von Android drucken (kehrt zurück, wenn Android fertig ist) */
+  handyDrucken: (titel: string) => invoke<void>("handy_drucken", { titel }),
+  /** Handy: Kopien anlegen und „Teilen“ von Android öffnen */
+  teilen: (fotos: number[], weitergabe: { groesse: number; mit_ort: boolean }, titel: string) =>
+    invoke<WeitergabeErgebnis>("teilen", { fotos, weitergabe, titel }),
   ordnerZeigen: (pfad: string) => invoke<void>("ordner_zeigen", { pfad }),
   videoMitWindows: (id: number) => invoke<void>("video_mit_windows", { id }),
   speicherplatz: () => invoke<Speicherplatz>("speicherplatz"),
+  /** Vollbild: am PC das Fenster, auf dem Handy ohne Uhrzeit- und Gestenleiste */
+  vollbild: (an: boolean) => invoke<void>("vollbild", { an }),
   reisen: () => invoke<Reise[]>("reisen"),
   reiseAblehnen: (schluessel: string) => invoke<void>("reise_ablehnen", { schluessel }),
   speicherkartenBeobachten: () => invoke<void>("speicherkarten_beobachten"),
@@ -595,6 +669,15 @@ export const api = {
   karte: () => invoke<KartenDaten>("karte"),
   kartenpakete: () => invoke<KartenPaket[]>("kartenpakete"),
   kartenpaketeHinzufuegen: (pfade: string[]) => invoke<KartenUebernahme>("kartenpakete_hinzufuegen", { pfade }),
+  /** Handy: Dateiauswahl von Android, Karten kopieren und übernehmen (alles leer, wenn nichts gewählt wurde) */
+  handyKartenHolen: () => invoke<KartenUebernahme>("handy_karten_holen"),
+  angabenWeitergeben: (ziel: string) => invoke<AngabenWeitergegeben>("angaben_weitergeben", { ziel }),
+  handyAngabenWeitergeben: () => invoke<AngabenWeitergegeben | null>("handy_angaben_weitergeben"),
+  /** PC: Datei aus der Dateiauswahl; Handy: null → Dateiauswahl von Android. null = nichts gewählt */
+  angabenLesen: (datei: string | null) => invoke<AngabenUebernahme | null>("angaben_lesen", { datei }),
+  angabenUebernehmen: () => invoke<AngabenUebernahme>("angaben_uebernehmen"),
+  angabenVerwerfen: () => invoke<void>("angaben_verwerfen"),
+  angabenRueckgaengig: () => invoke<void>("angaben_rueckgaengig"),
   kartenpaketEntfernen: (datei: string) => invoke<string>("kartenpaket_entfernen", { datei }),
   kartenpaketZurueckholen: (datei: string) => invoke<void>("kartenpaket_zurueckholen", { datei }),
   kartenpaketeEntfernt: () => invoke<EntfernteKarte[]>("kartenpakete_entfernt"),

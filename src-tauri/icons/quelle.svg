@@ -1,20 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+  <!-- Fotothek-Symbol „Sofortbild mit Herz“ (Wahl des Nutzers, 7.12.2026).
+       Aus dieser Datei erzeugt `npx tauri icon src-tauri/icons/quelle.svg` alle PC-Größen.
+       Das Handy-Symbol (Android, rund) steht als eigene Vektor-Grafik in
+       src-tauri/gen/android/app/src/main/res/drawable/ic_launcher_*.xml – beide gleich halten. -->
   <defs>
-    <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2f74e0"/>
-      <stop offset="1" stop-color="#0a4fbf"/>
+    <linearGradient id="grund" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#19a7b8"/>
+      <stop offset="1" stop-color="#1557c6"/>
     </linearGradient>
-    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#bfe0ff"/>
-      <stop offset="1" stop-color="#eef7ff"/>
+    <linearGradient id="abend" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb36b"/>
+      <stop offset=".6" stop-color="#ff7a59"/>
+      <stop offset="1" stop-color="#d9507a"/>
     </linearGradient>
   </defs>
-  <rect x="32" y="32" width="960" height="960" rx="200" fill="url(#hg)"/>
-  <!-- hinteres Foto -->
-  <rect x="250" y="190" width="560" height="460" rx="40" fill="#ffffff" opacity="0.55" transform="rotate(-8 530 420)"/>
-  <!-- vorderes Foto -->
-  <rect x="200" y="300" width="624" height="500" rx="44" fill="#ffffff"/>
-  <rect x="236" y="336" width="552" height="428" rx="24" fill="url(#himmel)"/>
-  <circle cx="660" cy="450" r="58" fill="#ffb300"/>
-  <path d="M236 700 L410 500 L540 640 L620 560 L788 730 L788 740 Q788 764 764 764 L260 764 Q236 764 236 740 Z" fill="#2e9b4f"/>
+  <rect x="3.4" y="3.4" width="101.2" height="101.2" rx="22" fill="url(#grund)"/>
+  <g transform="translate(54 54) scale(1.18) translate(-54 -54) rotate(-6 54 54)">
+    <rect x="31" y="24" width="46" height="58" rx="3" fill="#0b3a6e" opacity=".3" transform="translate(2 2.5)"/>
+    <rect x="31" y="24" width="46" height="58" rx="3" fill="#fff"/>
+    <rect x="35" y="28" width="38" height="38" rx="1.5" fill="url(#abend)"/>
+    <circle cx="54" cy="52" r="7" fill="#ffe08a"/>
+    <rect x="35" y="55" width="38" height="11" fill="#3d4f9a"/>
+    <rect x="35" y="55" width="38" height="2" fill="#ffd27a" opacity=".7"/>
+    <path d="M54 78.5 C47.5 74 47 70.6 49.6 69.6 C51.4 68.9 53 70 54 71.4 C55 70 56.6 68.9 58.4 69.6 C61 70.6 60.5 74 54 78.5 Z" fill="#e5484d"/>
+  </g>
 </svg>

@@ -1,6 +1,7 @@
 <script lang="ts">
   // Einstellungen: Aussehen, Speicherort, Sicherung, Detailkarten, Hilfe.
   import Monitor from "@lucide/svelte/icons/monitor";
+  import Smartphone from "@lucide/svelte/icons/smartphone";
   import Sun from "@lucide/svelte/icons/sun";
   import Moon from "@lucide/svelte/icons/moon";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
@@ -16,10 +17,20 @@
   import ChartPie from "@lucide/svelte/icons/chart-pie";
   import Info from "@lucide/svelte/icons/info";
   import EyeOff from "@lucide/svelte/icons/eye-off";
-  import { open } from "@tauri-apps/plugin-dialog";
+  import Images from "@lucide/svelte/icons/images";
+  import Folder from "@lucide/svelte/icons/folder";
+  import FolderCog from "@lucide/svelte/icons/folder-cog";
+  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
+  import Settings from "@lucide/svelte/icons/settings";
+  import FileUp from "@lucide/svelte/icons/file-up";
+  import FileDown from "@lucide/svelte/icons/file-down";
+  import { open, save } from "@tauri-apps/plugin-dialog";
   import Knopf from "./Knopf.svelte";
   import SchriftWahl from "./SchriftWahl.svelte";
   import Wahlen from "./Wahlen.svelte";
+  import AppSymbolBild from "./AppSymbolBild.svelte";
+  import { ordnerName } from "../lib/handy";
+  import { api } from "../lib/api";
   import { aussehen, THEMEN } from "../lib/aussehen.svelte";
   import { zustand } from "../lib/zustand.svelte";
   import { T } from "../lib/texte";
@@ -31,7 +42,46 @@
     zustand.detailkartenLaden();
   });
 
+  // App-Symbol: nur auf dem Handy wählbar (auf dem PC liefert die Abfrage null → Abschnitt bleibt verborgen)
+  const APP_SYMBOLE = ["Sofortbild", "Fotostapel"] as const;
+  let appSymbol = $state<string | null>(null);
+  $effect(() => {
+    api.appSymbolLesen().then((s) => (appSymbol = s)).catch(() => (appSymbol = null));
+  });
+
+  async function appSymbolWaehlen(name: string) {
+    if (name === appSymbol) return;
+    try {
+      await api.appSymbolSetzen(name);
+      appSymbol = name;
+      zustand.melden([T.einstellungen.appSymbolGewechselt], "info", 10000);
+    } catch (e) {
+      zustand.fehlerMelden(e);
+    }
+  }
+
+  // Fotos auf dem Handy: Lehnt man ab, fragt Android irgendwann nicht mehr – dann helfen nur die Handy-Einstellungen
+  let handyAbgelehnt = $state(false);
+  $effect(() => {
+    zustand.handyLaden();
+  });
+
+  async function handyFreigeben() {
+    const vorher = zustand.handy?.erlaubnis;
+    const erlaubnis = await zustand.handyFreigeben();
+    handyAbgelehnt = erlaubnis === vorher && erlaubnis !== "alle";
+  }
+
+  async function handyEinstellungen() {
+    try {
+      await api.handyEinstellungenOeffnen();
+    } catch (e) {
+      zustand.fehlerMelden(e);
+    }
+  }
+
   async function karteWaehlen() {
+    if (zustand.handy) return zustand.kartenVomHandy();
     const auswahl = await open({
       title: T.detailkarten.waehlen,
       multiple: true,
@@ -49,6 +99,30 @@
       defaultPath: zustand.einstellungen?.sicherung_ziel ?? undefined,
     });
     if (typeof ziel === "string") await zustand.sicherungErstellen(ziel);
+  }
+
+  // Etappe Ü: am PC die Dateiauswahl von Windows, auf dem Handy die von Android (in Rust/Kotlin)
+  async function angabenWeitergeben() {
+    if (zustand.handy) return zustand.angabenWeitergeben();
+    const heute = new Date();
+    const zwei = (n: number) => String(n).padStart(2, "0");
+    const ziel = await save({
+      title: T.abgleich.speichernTitel,
+      defaultPath: `Fotothek-Angaben-${heute.getFullYear()}-${zwei(heute.getMonth() + 1)}-${zwei(heute.getDate())}.fotothek`,
+      filters: [{ name: T.abgleich.filter, extensions: ["fotothek"] }],
+    });
+    if (typeof ziel === "string") await zustand.angabenWeitergeben(ziel);
+  }
+
+  async function angabenUebernehmen() {
+    if (zustand.handy) return zustand.angabenUebernehmen();
+    const datei = await open({
+      title: T.abgleich.waehlenTitel,
+      multiple: false,
+      directory: false,
+      filters: [{ name: T.abgleich.filter, extensions: ["fotothek"] }],
+    });
+    if (typeof datei === "string") await zustand.angabenUebernehmen(datei);
   }
 
   async function ortWaehlen() {
@@ -70,20 +144,85 @@
       <p class="leise">{T.einstellungen.farbenText}</p>
       <Wahlen beschriftung={T.einstellungen.farben} werte={THEMEN} gewaehlt={aussehen.thema} waehlen={(t) => aussehen.themaSetzen(t)}>
         {#snippet inhalt(t)}
-          {@const Symbol = THEMA_SYMBOL[t]}
+          {@const Symbol = t === "system" && zustand.handy ? Smartphone : THEMA_SYMBOL[t]}
           <Symbol size={26} aria-hidden={true} />
           <span class="text">
-            <span class="name">{T.einstellungen.themen[t]}</span>
-            <span class="info">{T.einstellungen.themenInfo[t]}</span>
+            <span class="name">{t === "system" && zustand.handy ? T.einstellungen.themaSystemHandy : T.einstellungen.themen[t]}</span>
+            <span class="info">{t === "system" && zustand.handy ? T.einstellungen.themaSystemHandyInfo : T.einstellungen.themenInfo[t]}</span>
           </span>
         {/snippet}
       </Wahlen>
     </section>
 
+    {#if appSymbol}
+      <section>
+        <h2>{T.einstellungen.appSymbol}</h2>
+        <p class="leise">{T.einstellungen.appSymbolText}</p>
+        <Wahlen beschriftung={T.einstellungen.appSymbol} werte={APP_SYMBOLE} gewaehlt={appSymbol} waehlen={appSymbolWaehlen}>
+          {#snippet inhalt(n)}
+            <AppSymbolBild name={n} groesse={48} />
+            <span class="text">
+              <span class="name">{T.einstellungen.appSymbole[n]}</span>
+              <span class="info">{T.einstellungen.appSymbolInfo[n]}</span>
+            </span>
+          {/snippet}
+        </Wahlen>
+      </section>
+    {/if}
+
+    {#if zustand.handy}
+      {@const h = zustand.handy}
+      <section>
+        <h2>{T.handy.titel}</h2>
+        <p class="leise">{T.handy.text}</p>
+        {#if h.erlaubnis !== "alle"}
+          <p class="hinweis">{h.erlaubnis === "keine" ? T.handy.keineErlaubnis : T.handy.teilweise}</p>
+          {#if handyAbgelehnt}
+            <p class="hinweis">{T.handy.abgelehnt}</p>
+          {/if}
+          <div class="reihe">
+            <Knopf
+              symbol={Images}
+              text={h.erlaubnis === "keine" ? T.handy.freigeben : T.handy.allesFreigeben}
+              art="haupt"
+              onclick={handyFreigeben}
+            />
+            {#if handyAbgelehnt}
+              <Knopf symbol={Settings} text={T.handy.handyEinstellungen} onclick={handyEinstellungen} />
+            {/if}
+          </div>
+        {/if}
+        {#if h.erlaubnis !== "keine"}
+          {#if h.ordner && h.ordner.length > 0}
+            <p>{T.handy.gewaehlt}</p>
+            <ul class="handy-ordner">
+              {#each h.ordner as o (o)}
+                <li><Folder size={26} aria-hidden={true} /><span>{ordnerName(o)}</span></li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="hinweis">{T.handy.keineOrdner}</p>
+          {/if}
+          <div class="reihe">
+            <Knopf symbol={FolderCog} text={T.handy.ordnerWaehlen} onclick={() => (zustand.handyOrdnerDialog = true)} />
+            <Knopf
+              symbol={RefreshCw}
+              text={zustand.handyLaeuft ? T.fortschritt.handySuchen : T.handy.jetztSehen}
+              deaktiviert={!h.ordner?.length || zustand.hinzufuegen !== null || zustand.sicherung !== null}
+              onclick={() => zustand.handyAbgleichen(true)}
+            />
+          </div>
+        {/if}
+      </section>
+    {/if}
+
+    <!-- Handy: kein Speicherort-Wechsel; die Sicherung (nur die Angaben) kommt mit Etappe Ü -->
     <section>
-      <h2>{T.einstellungen.speicherort}</h2>
+      <h2>{zustand.handy ? T.navigation.speicherplatz : T.einstellungen.speicherort}</h2>
+      {#if !zustand.handy}
       <p class="leise">{T.einstellungen.speicherortText}</p>
-      {#if zustand.einstellungen}
+      {/if}
+      {#if zustand.einstellungen && !zustand.handy}
         <p class="pfad"><HardDrive size={26} aria-hidden={true} /><span>{zustand.einstellungen.bibliothek}</span></p>
         <p class="leise">{T.speicherort.erklaerung}</p>
         {#if zustand.einstellungen.vorgegeben}
@@ -96,10 +235,11 @@
           onclick={ortWaehlen}
         />
       {/if}
-      <p class="leise abstand">{T.einstellungen.speicherplatzText}</p>
+      <p class="leise abstand">{zustand.handy ? T.einstellungen.speicherplatzTextHandy : T.einstellungen.speicherplatzText}</p>
       <Knopf symbol={ChartPie} text={T.einstellungen.speicherplatzKnopf} onclick={() => zustand.zeigen({ art: "speicher" })} />
     </section>
 
+    {#if !zustand.handy}
     <section>
       <h2>{T.sicherung.titel}</h2>
       <p class="leise">{T.sicherung.text}</p>
@@ -128,10 +268,23 @@
         onclick={sichern}
       />
     </section>
+    {/if}
+
+    <section>
+      <h2>{T.abgleich.titel}</h2>
+      <p class="leise">{zustand.handy ? T.abgleich.textHandy : T.abgleich.text}</p>
+      {#if zustand.angabenArbeit}
+        <p class="hinweis" role="status">{T.abgleich.laeuft}</p>
+      {/if}
+      <div class="reihe">
+        <Knopf symbol={FileUp} text={T.abgleich.weitergeben} deaktiviert={zustand.angabenArbeit} onclick={angabenWeitergeben} />
+        <Knopf symbol={FileDown} text={T.abgleich.uebernehmen} deaktiviert={zustand.angabenArbeit} onclick={angabenUebernehmen} />
+      </div>
+    </section>
 
     <section>
       <h2>{T.detailkarten.titel}</h2>
-      <p class="leise">{T.detailkarten.text}</p>
+      <p class="leise">{zustand.handy ? T.detailkarten.textHandy : T.detailkarten.text}</p>
       {#if zustand.kartenPakete.length === 0}
         <p><strong>{T.detailkarten.keine}</strong></p>
       {:else}
@@ -163,7 +316,7 @@
 
       {#if zustand.kartenEntfernt.length > 0}
         <h3>{T.detailkarten.entfernteTitel}</h3>
-        <p class="leise">{T.detailkarten.entfernteText}</p>
+        <p class="leise">{zustand.handy ? T.detailkarten.entfernteTextHandy : T.detailkarten.entfernteText}</p>
         <ul class="karten">
           {#each zustand.kartenEntfernt as k (k.datei)}
             <li class="entfernt">
@@ -186,7 +339,21 @@
 
     <section>
       <h2>{T.einstellungen.hinweise}</h2>
-      <p class="leise">{T.einstellungen.kartenHinweisInfo}</p>
+      <p class="leise">{T.einstellungen.hinweiseInfo}</p>
+      <Wahlen
+        beschriftung={T.einstellungen.hinweiseBeschriftung}
+        werte={[true, false]}
+        gewaehlt={aussehen.hinweise}
+        waehlen={(w) => aussehen.hinweiseSetzen(w)}
+      >
+        {#snippet inhalt(wert)}
+          {@const Symbol = wert ? Info : EyeOff}
+          <Symbol size={26} aria-hidden={true} />
+          <span class="name">{wert ? T.einstellungen.hinweiseAn : T.einstellungen.hinweiseAus}</span>
+        {/snippet}
+      </Wahlen>
+      {#if aussehen.hinweise}
+      <p class="leise abstand">{T.einstellungen.kartenHinweisInfo}</p>
       <Wahlen
         beschriftung={T.einstellungen.kartenHinweis}
         werte={[true, false]}
@@ -199,6 +366,7 @@
           <span class="name">{wert ? T.einstellungen.kartenHinweisAn : T.einstellungen.kartenHinweisAus}</span>
         {/snippet}
       </Wahlen>
+      {/if}
     </section>
 
     <section>
@@ -333,5 +501,29 @@
     border-radius: 12px;
     background: var(--akzent-hell);
     font-weight: 700;
+  }
+  .reihe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .handy-ordner {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .handy-ordner li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+  }
+  .handy-ordner :global(svg) {
+    flex: none;
+    color: var(--akzent);
   }
 </style>

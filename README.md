@@ -2,7 +2,7 @@
 
 [![Prüfung](https://github.com/ab36usol/Fotothek/actions/workflows/pruefung.yml/badge.svg)](https://github.com/ab36usol/Fotothek/actions/workflows/pruefung.yml)
 
-**Fotos einfach in Alben verwalten – ein Windows-Programm für Menschen mit wenig Computererfahrung, komplett ohne Internet.**
+**Fotos einfach in Alben verwalten – ein Programm für Windows und Android-Handys, für Menschen mit wenig Computererfahrung, komplett ohne Internet.**
 
 ![Übersicht „Alle Fotos“](docs/bilder/01-uebersicht.png)
 
@@ -13,12 +13,13 @@
   - Große Schrift, jeder Knopf mit Symbol *und* Text, alles auf Deutsch.
   - Die Fotothek baut **nie** eine Verbindung ins Internet auf. Das prüft ein eigenes Skript bei jedem Bau.
   - Originale werden nie verändert, und kein Absturz kann Fotos zerstören.
+  - Dieselbe Fotothek gibt es als **Handy-App für Android**. Alben und Herzen lassen sich vom PC aufs Handy übertragen (und zurück).
 - **Womit gebaut?** Tauri 2 (Rust) und Svelte 5 (TypeScript), SQLite.
-  - Rund 11.000 Zeilen Rust und 17.500 Zeilen Svelte/TypeScript.
-  - 169 automatische Tests.
+  - Rund 13.200 Zeilen Rust, 19.300 Zeilen Svelte/TypeScript und 700 Zeilen Kotlin (Handy).
+  - 188 automatische Tests.
 - **Wie entstanden?** Konzept, Anforderungen und Entscheidungen stammen von mir. Den Code habe ich mit **Claude Code** als KI-Werkzeug umgesetzt – siehe [Entstehung und Arbeitsweise mit KI](#entstehung-und-arbeitsweise-mit-ki).
 
-> **In English:** Fotothek is a Windows photo manager for people with little computer experience. It is German-only, fully offline (enforced by an automated check), and never modifies original files. Built with Tauri 2 (Rust), Svelte 5 and SQLite, with 169 automated tests. I designed it and developed it with the AI coding tool Claude Code; the section on AI below explains how I worked and where the AI got things wrong.
+> **In English:** Fotothek is a photo manager for Windows and Android, made for people with little computer experience. It is German-only, fully offline (enforced by an automated check; the Android app has no internet permission), and never modifies original files. Albums and favourites can be transferred between PC and phone as a file. Built with Tauri 2 (Rust), Svelte 5 and SQLite, with 188 automated tests. I designed it and developed it with the AI coding tool Claude Code; the section on AI below explains how I worked and where the AI got things wrong.
 
 **Weitere Dokumente:**
 - [ANLEITUNG.md](ANLEITUNG.md) – bebilderte Bedienungsanleitung
@@ -52,6 +53,8 @@
 | **iPhone und Videos** | HEIC-Fotos sowie MOV/MP4-Videos mit Datum, Ort und Länge. Abspielen in der Großansicht. |
 | **Weitergeben** | Kopien für E-Mail (klein, mittel, voll; den Ort nur auf Wunsch). Drucken mit 1, 2, 4 oder 12 Fotos je Seite. |
 | **Sicher aufbewahren** | Papierkorb mit „Rückgängig“, Sicherung auf USB-Stick mit einem Klick, Umzug an einen anderen Ort, Übersicht über den Speicherplatz. |
+| **Auf dem Handy** | Android-App mit derselben Oberfläche, bedient mit Gesten (Wischen, zwei Finger, Doppeltippen). Sie zeigt die Fotos dort, wo sie liegen (Kamera, WhatsApp …), ohne sie zu kopieren oder zu verändern. Ganze Ordner werden auf Wunsch zu Alben, die mitwachsen. |
+| **PC und Handy abgleichen** | Alben, Herzen, Schlagwörter, Beschreibungen und Bearbeitungen als kleine Datei weitergeben und auf dem anderen Gerät übernehmen – ohne Internet. Nichts wird überschrieben, alles wird zusammengeführt, und es gibt „Rückgängig“. |
 | **Bedienung** | Maus, Tastatur und Touch. Schrift normal/groß/sehr groß, hell/dunkel. Jede wichtige Aktion in höchstens zwei Klicks. |
 
 ---
@@ -193,7 +196,7 @@ Die KI hat den Code nach meinen Vorgaben geschrieben.
 
 ### Werkzeuge
 
-Entwickelt habe ich mit **Claude Code** und dem Modell **Claude Opus 5.5**. Die Entwicklung lief vom 3. bis 7. Dezember 2026 in rund 60 Commits.
+Entwickelt habe ich mit **Claude Code** und dem Modell **Claude Opus 5.5**. Die Entwicklung lief vom 3. bis 8. Dezember 2026 in rund 100 Commits (davon rund 35 für die Handy-App).
 
 ### Arbeitsweise
 
@@ -204,9 +207,9 @@ Entwickelt habe ich mit **Claude Code** und dem Modell **Claude Opus 5.5**. Die 
 
 ### Wie die Ergebnisse geprüft wurden
 
-- **Selbst ausprobiert:** Ich habe jede Etappe in der Entwicklerversion mit meiner eigenen Fotosammlung getestet und Fehler gemeldet.
+- **Selbst ausprobiert:** Ich habe jede Etappe in der Entwicklerversion mit meiner eigenen Fotosammlung getestet und Fehler gemeldet. Die Handy-App lief dabei auf meinem Pixel 8a.
 - **Automatische Tests:**
-  - 169 Tests im Rust-Kern, mit selbst erzeugten Testbildern und -videos.
+  - 188 Tests im Rust-Kern, mit selbst erzeugten Testbildern und -videos.
   - Typprüfung der Oberfläche (`svelte-check`) und `cargo clippy` ohne Warnungen.
   - Die Datenschutz-Prüfung.
   - Alles läuft lokal vor jedem Commit und noch einmal auf GitHub nach jedem Push (siehe unten).
@@ -215,7 +218,9 @@ Entwickelt habe ich mit **Claude Code** und dem Modell **Claude Opus 5.5**. Die 
   2. die Datenschutz-Prüfung,
   3. Clippy (Warnungen gelten als Fehler),
   4. alle Tests,
-  5. auf `main` zum Schluss der Bau des Installationsprogramms, das dort zum Herunterladen bereitliegt.
+  5. zum Schluss der Bau des Installationsprogramms, das dort zum Herunterladen bereitliegt.
+
+  Für die Handy-App läuft parallel auf einem Linux-Rechner: Clippy fürs Handy, Bau der App und die Datenschutz-Prüfung des fertigen App-Manifests (keine Internet-Erlaubnis).
 
   Schlägt ein Schritt fehl, wird das Abzeichen oben rot.
 - **Bildschirm-Prüfung:** Neue Ansichten hat die KI mit Testdaten in einem unsichtbaren Browser geöffnet, Bildschirmfotos gemacht und diese begutachtet. So sind einige Darstellungsfehler aufgefallen, bevor ich sie gesehen habe.
@@ -235,12 +240,14 @@ Entwickelt habe ich mit **Claude Code** und dem Modell **Claude Opus 5.5**. Die 
   - Beim Springen an den Anfang war die Monatsüberschrift abgeschnitten.
   - Der Fokusrahmen eines Eingabefelds wurde seitlich abgeschnitten.
   - Kleine Fotos füllten die Großansicht nicht aus.
+- **Abgeschnittenes Datum auf dem Handy.** In der Leiste über dem Vollbild war das Datum zuerst abgeschnitten („12:10 U…“). Jetzt bricht es bei Bedarf in eine zweite Zeile um.
 - **Verzerrte Video-Vorschau.** Das Standbild eines iPhone-Videos war zuerst zerhackt. Windows änderte nach dem ersten Bild noch die Bildgröße, und die Zeilenlänge wurde zu früh abgefragt.
 
 **Technik:** Hier gab es weniger Probleme. Sie ließen sich gezielt beheben.
 
 - **Absturz bei unvollständigen Videos:** Windows Media Foundation stürzte bei unvollständigen Videodateien ab. Jetzt wird die Datei vorher geprüft.
 - **Doppelter Code:** Beim Aufräumen fanden sich mehrere Stellen, die die KI kopiert statt wiederverwendet hatte. Eine davon war ernst: Das Speichern von Bildern stand dreimal im Code, und eine Kopie verstieß gegen die eigene Sicherheitsregel (Zwischendateien nie überschreiben). Jetzt gibt es dafür nur noch eine Funktion.
+- **Falsche Zeitform:** Nach dem Übernehmen von Angaben hieß es noch „wird ergänzt“ statt „wurde ergänzt“. Kleinigkeit, aber für die Zielgruppe verwirrend.
 - **Werkzeugfehler:** Beim automatischen Ändern von Dateien gingen einige Male Sonderzeichen (Backslashes, Tabulatoren) kaputt. Das fiel bei Typprüfung, Tests oder beim Durchsehen auf und wurde korrigiert.
 
 ---
@@ -255,16 +262,18 @@ cd src-tauri; cargo run --example beispielbibliothek -- C:\Temp\Beispiel; cd .. 
 $env:FOTOTHEK_BIBLIOTHEK = "C:\Temp\Beispiel"; npm run tauri dev                  # mit dieser Bibliothek starten
 ```
 
-Tests: `cd src-tauri; cargo test` · Installationsprogramm: `npm run tauri build` (ohne Adminrechte installierbar). Mehr in [docs/TECHNIK.md](docs/TECHNIK.md#selbst-bauen).
+Tests: `cd src-tauri; cargo test` · Installationsprogramm: `npm run tauri build` (ohne Adminrechte installierbar) · Handy-App: `npx tauri android build --target aarch64 --apk` (braucht JDK 17 und das Android-SDK mit NDK). Mehr in [docs/TECHNIK.md](docs/TECHNIK.md#selbst-bauen).
 
 ---
 
 ## Stand und Grenzen
 
-**Fertig:** alle Etappen aus [PLAN.md](PLAN.md), von den Grundfunktionen bis zu Karte, Videos und Speicherplatz.
+**Fertig:** alle Etappen aus [PLAN.md](PLAN.md), von den Grundfunktionen bis zu Karte, Videos und Speicherplatz, dazu die Handy-App und der Abgleich zwischen PC und Handy.
 
 **Ehrliche Grenzen:**
-- Nur für Windows 10/11. HEIC-Fotos und HEVC-Videos brauchen die kostenlosen Erweiterungen aus dem Microsoft Store.
+- Am PC nur für Windows 10/11. HEIC-Fotos und HEVC-Videos brauchen die kostenlosen Erweiterungen aus dem Microsoft Store.
+- Die Handy-App gibt es nur für Android (ab Version 7) und nicht im Play Store. Man installiert sie als Datei und muss dafür „Unbekannte Apps zulassen“. Getestet ist sie bisher nur auf einem Pixel 8a.
+- Beim Deinstallieren der Handy-App löscht Android ihre Alben und Herzen mit, wenn man „App-Daten behalten“ nicht anhakt (die Fotos selbst bleiben). Vorher am besten die Angaben weitergeben.
 - Getestet auf wenigen Rechnern; das Abspielen aller Videoformate in WebView2 ist noch nicht überall erprobt.
 - Das Installationsprogramm ist nicht digital signiert. Windows SmartScreen warnt deshalb beim ersten Start.
 - Der Code ist durchgehend deutsch benannt (`fotos_hinzufuegen`, `Papierkorb`), passend zur Oberfläche und Zielgruppe.

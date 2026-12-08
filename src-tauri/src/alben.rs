@@ -253,8 +253,12 @@ impl Bibliothek {
     /// Beim Start: Alben, die beim letzten Mal gelöscht (und nicht zurückgeholt) wurden, endgültig entfernen.
     /// Die Fotos bleiben – es verschwinden nur die Verweise.
     pub fn geloeschte_alben_entfernen(&self) -> Ergebnis<usize> {
-        let db = self.db();
-        Ok(db.execute("DELETE FROM alben WHERE geloescht_am IS NOT NULL", [])?)
+        let n = self.db().execute("DELETE FROM alben WHERE geloescht_am IS NOT NULL", [])?;
+        if n > 0 {
+            // Handy-Ordner, die zu einem dieser Alben gehörten, wachsen nicht mehr mit
+            self.ordner_alben_aufraeumen()?;
+        }
+        Ok(n)
     }
 
     /// Alle sichtbaren Alben (Reihenfolge legt die Oberfläche fest).

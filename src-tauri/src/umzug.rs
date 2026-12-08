@@ -164,7 +164,10 @@ fn umziehen_innen(bib: &Bibliothek, ordner: &Path, melden: &mut impl FnMut(usize
     melden(0, gesamt);
     for (i, e) in eintraege.iter().enumerate() {
         let quelle = bib.absolut(&e.datei);
-        if !sicherer_relativer_pfad(&e.datei) || !quelle.is_file() {
+        if crate::an_ort::ist_an_ort(&e.datei) {
+            // Handy-Foto an Ort und Stelle: bleibt, wo es ist (die neue Bibliothek merkt sich denselben Ort)
+            vorschau_mitnehmen(&bib.vorschau_pfad(&e.sha256), &vorschau_im(ordner, &e.sha256));
+        } else if !sicherer_relativer_pfad(&e.datei) || !quelle.is_file() {
             protokoll::schreiben(&format!("Umzug: Datei fehlt oder unerwarteter Ablageort: {}", e.datei));
             erg.fehlgeschlagen += 1;
         } else {
