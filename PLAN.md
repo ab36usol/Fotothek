@@ -329,6 +329,11 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       Großansicht wie unter Windows drehen). Pixel als Rohdaten über eine Datei im Cache der App (sofort gelöscht).
       `wic.rs`/`video.rs` binden es als `innen` ein – Aufrufer unverändert. Länge der Videos liest `video.rs`
       ohnehin selbst. Früher übergangene Handy-Dateien werden einmalig neu gelesen (`handy_leser`-Stand 2).
+- [x] **Nachtrag Ordner-Alben wachsen mit** ✅ (Wunsch des Nutzers, 8.12.2026): Wird ein Handy-Ordner zum Album, merkt
+      sich die Fotothek die Verbindung (`handy_ordner_alben`, mit Anlegezeit des Albums gegen wiederverwendete Nummern).
+      Neue oder hierher verschobene Fotos kommen beim Durchsehen von selbst hinein (auch Unteralben); von Hand
+      herausgenommene nicht zurück. Gewählte Ordner lassen sich in der Ordnerwahl nachträglich zum Album machen
+      („Als Album“); dort steht dann „Album … – wächst mit“. Ordner abgewählt / Album endgültig gelöscht → Verbindung weg.
 - [ ] **A6 Weitergeben, Drucken, Sicherung, Karten:**
       - Weitergeben über „Teilen“ von Android (WhatsApp, E-Mail …), weiterhin mit Größe und „Ort mitgeben“.
       - Drucken über den Druckdienst von Android.

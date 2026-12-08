@@ -167,7 +167,7 @@ export const T = {
     uebernehmen: "Übernehmen",
     /** Ordner, dessen neue Fotos von selbst in ein Album kommen */
     alsAlbum: "Als Album",
-    imAlbum: (name: string) => `Album „${name}“ – neue Fotos kommen von selbst hinein`,
+    imAlbum: (name: string) => `Album „${name}“ – wächst mit`,
     alsAlbumTitel: (name: string) => `„${name}“ als Album`,
     alsAlbumText: "Neue Fotos aus diesem Ordner kommen dann von selbst in das Album.",
     einsortieren: "Einsortieren",
