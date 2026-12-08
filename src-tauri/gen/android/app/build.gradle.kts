@@ -14,8 +14,30 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// Eigener Schlüssel (A8): liegt NIE im Git, sondern standardmäßig in %USERPROFILE%\.fotothek-schluessel\
+// (anderer Ort: Umgebungsvariable FOTOTHEK_SCHLUESSEL = Pfad zu schluessel.properties).
+// Unterschreibt fertige UND Entwickler-Fassung – so lassen sich beide gegenseitig ersetzen, ohne die App zu löschen.
+// Ohne die Datei (z. B. auf GitHub) bleibt es beim üblichen Entwickler-Schlüssel; die fertige Fassung ist dann unsigniert.
+val schluessel = Properties().apply {
+    val datei = file(System.getenv("FOTOTHEK_SCHLUESSEL")
+        ?: "${System.getProperty("user.home")}/.fotothek-schluessel/schluessel.properties")
+    if (datei.exists()) {
+        datei.inputStream().use { load(it) }
+    }
+}
+
 android {
     compileSdk = 37
+    if (!schluessel.isEmpty) {
+        signingConfigs {
+            create("eigen") {
+                storeFile = file(schluessel.getProperty("storeFile"))
+                storePassword = schluessel.getProperty("storePassword")
+                keyAlias = schluessel.getProperty("keyAlias")
+                keyPassword = schluessel.getProperty("keyPassword")
+            }
+        }
+    }
     namespace = "de.fotothek.app"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
@@ -30,6 +52,7 @@ android {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isDebuggable = true
             isJniDebuggable = true
+            if (!schluessel.isEmpty) signingConfig = signingConfigs.getByName("eigen")
             isMinifyEnabled = false
             packaging {
                 jniLibs.keepDebugSymbols.add("*/arm64-v8a/*.so")
@@ -39,6 +62,7 @@ android {
             }
         }
         getByName("release") {
+            if (!schluessel.isEmpty) signingConfig = signingConfigs.getByName("eigen")
             optimization {
                enable = true
             }
