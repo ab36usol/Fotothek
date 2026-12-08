@@ -2,12 +2,13 @@
 #  1. Oberfläche: Svelte-/TypeScript-Prüfung, Bau
 #  2. Datenschutz-Prüfung (keine Netzwerk-Bibliotheken, keine Internet-Adressen, strenge CSP …)
 #  3. Rust: Clippy ohne Warnungen, alle Tests
-#  4. Installationsprogramm bauen und zum Herunterladen anhängen (nur auf main)
+#  4. Installationsprogramm bauen und zum Herunterladen anhängen (nicht bei Pull-Anfragen)
+#  5. Handy-App (Linux): Clippy fürs Handy, App bauen, Manifest der fertigen App prüfen, App zum Herunterladen
 name: Prüfung
 
 on:
   push:
-    branches: [main]
+    branches: [main, android]
   pull_request:
   workflow_dispatch:
 
@@ -103,5 +104,80 @@ jobs:
         with:
           name: Fotothek-Installationsprogramm
           path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  # Läuft auf Linux (zählt bei GitHub nur einfach, Windows doppelt). Netzwerk gibt es hier nur für die Bauwerkzeuge
+  # (Gradle, Rust-Pakete) – die fertige App selbst hat keine Internet-Erlaubnis (prüft der letzte Schritt).
+  android:
+    name: Handy-App (Android) bauen und prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: |
+            src-tauri/gen/android/*.gradle*
+            src-tauri/gen/android/**/*.gradle*
+            src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Rust (stable) mit Handy-Ziel und Clippy
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add clippy
+          rustup target add aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # NDK aus dem Linux-Abbild von GitHub; Mindestversion Android 7 (API 24) wie in build.gradle.kts
+      - name: Android-Werkzeuge
+        run: |
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "Android-NDK: $ANDROID_NDK_LATEST_HOME"
+
+      - name: Pakete installieren
+        run: npm ci
+
+      - name: Clippy fürs Handy (keine Warnungen erlaubt)
+        working-directory: src-tauri
+        run: |
+          WERKZEUG="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$WERKZEUG/aarch64-linux-android24-clang"
+          export AR_aarch64_linux_android="$WERKZEUG/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$WERKZEUG/aarch64-linux-android24-clang"
+          cargo clippy --target aarch64-linux-android --lib --locked -- -D warnings
+
+      # Führt vorher selbst Bau der Oberfläche und Datenschutz-Prüfung aus (beforeBuildCommand)
+      - name: Handy-App bauen
+        run: npx tauri android build --debug --target aarch64 --apk --ci
+
+      # Die Entwickler-Fassung darf für „tauri dev“ ins Netz – geprüft wird das Manifest der fertigen App
+      - name: Manifest der fertigen App zusammensetzen
+        working-directory: src-tauri/gen/android
+        run: ./gradlew --no-daemon :app:processUniversalReleaseMainManifest
+
+      - name: Datenschutz-Prüfung mit fertigem Manifest
+        run: node scripts/datenschutz-pruefung.mjs --android-manifest-pflicht
+
+      # Zum Ausprobieren: mit dem Entwickler-Schlüssel von GitHub unterschrieben – lässt sich nicht über eine
+      # selbst gebaute Fassung installieren (dafür kommt in A8 die unterschriebene App)
+      - name: Handy-App anhängen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fotothek-Handy-Probe
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
           if-no-files-found: error
           retention-days: 14

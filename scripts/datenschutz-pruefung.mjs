@@ -307,7 +307,11 @@ pruefung("I) Android: keine Internet-Erlaubnis in der fertigen App, Fotos nur le
     if (internet.test(text)) probleme.push(`${rel(d)}: Netzwerk-Erlaubnis in der fertigen App`);
     if (schreiben.test(text)) probleme.push(`${rel(d)}: Erlaubnis, Dateien auf dem Handy zu verändern`);
   }
-  if (gebaut.length === 0) hinweise.push("fertige Android-App noch nicht gebaut – zusammengesetztes Manifest nicht geprüft");
+  if (gebaut.length === 0) {
+    // Auf GitHub (--android-manifest-pflicht) muss das Manifest der fertigen App geprüft werden
+    if (process.argv.includes("--android-manifest-pflicht")) probleme.push("Manifest der fertigen Android-App fehlt – nicht geprüft");
+    else hinweise.push("fertige Android-App noch nicht gebaut – zusammengesetztes Manifest nicht geprüft");
+  } else hinweise.push(`Manifest der fertigen App geprüft (${gebaut.length})`);
   // Rust-Abhängigkeiten fürs Handy
   const cargo = cargoBefehl();
   const ausgabe = execFileSync(
