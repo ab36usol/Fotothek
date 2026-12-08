@@ -7,6 +7,7 @@ Dieses Dokument ist für Entwicklerinnen und Entwickler. Die einfache Übersicht
 - [Architektur](#architektur)
 - [Wie die Fotothek speichert](#wie-die-fotothek-speichert)
 - [Abläufe im Detail](#abläufe-im-detail)
+- [Handy-App (Android)](#handy-app-android)
 - [Datenschutz technisch abgesichert](#datenschutz-technisch-abgesichert)
 - [Tests](#tests)
 - [Selbst bauen](#selbst-bauen)
@@ -17,7 +18,7 @@ Dieses Dokument ist für Entwicklerinnen und Entwickler. Die einfache Übersicht
 
 ## Architektur
 
-Fotothek ist eine [Tauri 2](https://tauri.app)-Anwendung. Die Programmlogik ist in **Rust** geschrieben, die Oberfläche in **Svelte 5 + TypeScript**. Angezeigt wird sie von WebView2, das in Windows bereits enthalten ist.
+Fotothek ist eine [Tauri 2](https://tauri.app)-Anwendung. Die Programmlogik ist in **Rust** geschrieben, die Oberfläche in **Svelte 5 + TypeScript**. Angezeigt wird sie von WebView2, das in Windows bereits enthalten ist. Derselbe Kern und dieselbe Oberfläche laufen auch als **Handy-App für Android** (System-WebView); die Unterschiede stehen unter [Handy-App (Android)](#handy-app-android).
 
 ```mermaid
 flowchart LR
@@ -77,6 +78,9 @@ flowchart LR
 | `orte.rs`, `von_hand.rs` | Ort aus GPS ohne Internet (mitgeliefertes Verzeichnis mit rund 160.000 Orten); Datum und Ort von Hand |
 | `kartenpakete.rs` | Detailkarten: PMTiles-Dateien direkt lesen (Kopf, Verzeichnisse, Kacheln) |
 | `papierkorb.rs` | In den Papierkorb, zurückholen, leeren |
+| `uebertragen.rs` | Angaben (Alben, Herzen, Schlagwörter, Beschreibung, Datum/Ort von Hand, Bearbeitung) als `.fotothek`-Datei weitergeben und zusammenführen |
+| `an_ort.rs` | Handy: Fotos „an Ort und Stelle“ – gewählte Ordner abgleichen, nur lesen; Ordner-Alben, die mitwachsen |
+| `handy.rs`, `handy_bilder.rs`, `app_symbol.rs` | Handy: Brücke zu den Kotlin-Teilen (Erlaubnis, Ordner, Teilen, Drucken, Dateiauswahl, Vollbild, HEIC/Video-Standbild über Android, App-Symbol) |
 | `sicherung.rs`, `umzug.rs`, `weitergeben.rs` | Sicherung auf externe Laufwerke, Umzug der Bibliothek, Kopien zum Weitergeben |
 | `speicher.rs` | Speicherplatz-Übersicht: Dateien zählen, Verknüpfungen erkennen, Datenbank je Bereich (`dbstat`), freier Platz |
 | `fehler.rs` | Ein Fehlertyp für alles. An die Oberfläche geht nur eine **Kennung** (z. B. `platte_voll`), die dort in einen freundlichen Text übersetzt wird |
@@ -96,7 +100,7 @@ flowchart LR
 
 ### Berechtigungen
 
-Die Oberfläche darf nur das Nötigste ([capabilities/standard.json](../src-tauri/capabilities/standard.json)): Ereignisse empfangen, die Windows-Dateiauswahl öffnen und Vollbild schalten. Alles andere geht über die eigenen, eng gefassten Befehle des Kerns.
+Die Oberfläche darf nur das Nötigste ([capabilities/standard.json](../src-tauri/capabilities/standard.json)): Ereignisse empfangen, die Dateiauswahl und „Speichern unter“ öffnen. Alles andere geht über die eigenen, eng gefassten Befehle des Kerns.
 
 ---
 
@@ -188,9 +192,27 @@ Ein eigener Hintergrund-Dienst schläft, bis er geweckt wird. Dann erzeugt er fe
 
 Ordner wählen → **leer**: Umzug dorthin · **nicht leer**: Unterordner `Fotothek` · **enthält schon eine Fotothek oder Sicherung**: diese öffnen. Beim Umzug gelten dieselben Regeln wie beim Hinzufügen (Verknüpfung oder geprüfte Kopie). Der alte Ordner bleibt unverändert; schlägt etwas fehl, wird der neue Ordner wieder aufgeräumt.
 
+### Angaben zwischen Geräten übertragen
+
+`uebertragen.rs` schreibt eine `.fotothek`-Datei (JSON mit Formatversion): je Foto der SHA-256 und seine Angaben, dazu Alben (Weg aus Namen, eigene Reihenfolge, Titelbild als SHA-256) und den Schlagwort-Baum. Keine Pfade, keine Fotos, nichts aus dem Papierkorb.
+
+Beim Übernehmen werden Fotos am SHA-256 erkannt. Zusammengeführt wird, nie blind überschrieben: Alben mit gleichem Namen am gleichen Platz werden zusammengelegt, Herzen und Schlagwörter addiert. Bei Beschreibung, Datum/Ort von Hand und Bearbeitung gewinnt die jüngere Änderung (`beschreibung_am`, `datum_am` seit Migration 14, `gesetzt_am`, `geaendert_am`). Die Vorschau führt dieselbe Zusammenführung in einer Transaktion aus und rollt sie zurück – sie zeigt also genau, was passieren würde. Für „Rückgängig“ merkt sich der Kern den Stand vorher. Zweimal dieselbe Datei ändert beim zweiten Mal nichts.
+
 ### Gemeinsame Sperre
 
 Hinzufügen, Sicherung, Umzug und Papierkorb-Leeren laufen nie gleichzeitig. Ein gemeinsamer Mutex im Kern stellt das sicher; die Oberfläche sperrt die passenden Knöpfe und zeigt, was gerade läuft.
+
+---
+
+## Handy-App (Android)
+
+Die Handy-App ist dieselbe Tauri-Anwendung (Zweig `android`, Projekt in `src-tauri/gen/android/`). Unterschiede zum PC:
+
+- **Fotos an Ort und Stelle:** Die Fotothek kopiert auf dem Handy nichts. Sie liest die gewählten Ordner (Kamera, WhatsApp …) und trägt die Fotos mit absolutem Pfad ein (`fundstellen`, Migration 13). Die Dateien werden nie verändert, verschoben oder gelöscht; „Papierkorb leeren“ blendet sie nur dauerhaft aus (`ausgeblendet`). Die Bibliothek (Datenbank, Vorschaubilder, Detailkarten) liegt im App-Ordner `Android/data/de.fotothek.app/files/Pictures/Fotothek`.
+- **Kotlin-Teile** (`gen/android/app/src/main/java/de/fotothek/app/`): `FotosPlugin.kt` (Erlaubnis, Ordner über MediaStore, Teilen über FileProvider, Drucken über den Druckdienst, Dateiauswahl und „Speichern unter“, Vollbild), `BilderPlugin.kt` (HEIC über BitmapFactory, Video-Standbild über MediaMetadataRetriever), `SymbolPlugin.kt` (App-Symbol über `activity-alias`).
+- **Oberfläche:** dieselben Svelte-Komponenten; `zustand.handy` schaltet auf Gesten (Wischen, zwei Finger, Doppeltippen) und knopfarme Ansichten um.
+- **Erlaubnisse:** nur Fotos/Videos lesen und Aufnahmeort (`ACCESS_MEDIA_LOCATION`). Keine Internet-Erlaubnis in der fertigen App; WebView mit ausgeschaltetem Safe Browsing und ohne Nutzungsstatistik; `allowBackup="false"` (keine automatische Sicherung bei Google), `hasFragileUserData` (Android bietet beim Deinstallieren an, die Daten zu behalten). Die Entwickler-Fassung darf für `tauri dev` ins Netz – geprüft wird deshalb das Manifest der fertigen App (Prüfung I).
+- **Unterschrift:** eigener Schlüssel, der nie im Git liegt (`%USERPROFILE%\.fotothek-schluessel\`, siehe `app/build.gradle.kts`). Er unterschreibt fertige und Entwickler-Fassung, damit sich beide gegenseitig ersetzen können. Fehlt er (z. B. auf GitHub), wird mit dem üblichen Entwickler-Schlüssel gebaut.
 
 ---
 
@@ -208,6 +230,7 @@ Ein Prüfskript ([scripts/datenschutz-pruefung.mjs](../scripts/datenschutz-pruef
 | **F** | Frontend-Quelltext: keine externen Adressen |
 | **G** | Fertig gebaute Oberfläche (`dist/`): keine externen Adressen |
 | **H** | Installationsprogramm: ohne Adminrechte, keine Download-Erweiterungen, Prüfung im Bau verankert |
+| **I** | Handy-App: keine Netzwerk- oder Schreib-Erlaubnis in den Manifesten und im fertig zusammengesetzten Manifest, Safe Browsing und WebView-Statistik aus, keine Cloud-Sicherung (`allowBackup`), keine weiteren Netzwerk-Crates für `aarch64-linux-android` |
 
 [DATENSCHUTZ.md](../DATENSCHUTZ.md) beschreibt Schritt für Schritt, wie man der Fotothek per Windows-Firewall jeden Netzwerkzugang sperrt. Sie funktioniert danach unverändert.
 
@@ -215,7 +238,7 @@ Ein Prüfskript ([scripts/datenschutz-pruefung.mjs](../scripts/datenschutz-pruef
 
 ## Tests
 
-**169 automatische Tests** (`cd src-tauri && cargo test`). Die Testbilder und -videos (JPG mit und ohne EXIF, PNG, WebP, GIF, MOV, absichtlich kaputte Dateien, winzige Kartenpakete) werden in den Tests selbst erzeugt. Es liegen keine Fremdfotos im Repository.
+**188 automatische Tests** (`cd src-tauri && cargo test`). Die Testbilder und -videos (JPG mit und ohne EXIF, PNG, WebP, GIF, MOV, absichtlich kaputte Dateien, winzige Kartenpakete) werden in den Tests selbst erzeugt. Es liegen keine Fremdfotos im Repository.
 
 | Testdatei | Schwerpunkt |
 |---|---|
@@ -232,13 +255,16 @@ Ein Prüfskript ([scripts/datenschutz-pruefung.mjs](../scripts/datenschutz-pruef
 | `sicherung.rs`, `umzug.rs` | Vollständig und wieder öffenbar, nur Neues, beschädigte Kopie wird erneuert; Umzug mit Verknüpfung und Kopie |
 | `kartenpakete.rs` | PMTiles lesen (selbst gebaute Mini-Dateien) |
 | `speicher.rs` | Summen stimmen, Jahre und Herkunft, geteilter Platz, Datenbank-Bereiche |
+| `an_ort.rs` | Handy: Fotos an Ort und Stelle, Wiederfinden nach Umbenennen, Ausblenden, Ordner-Alben wachsen mit |
+| `uebertragen.rs` | Angaben PC → Handy mit Unteralben, Reihenfolge, Schlagwort-Baum; Konflikte (jüngere gewinnt); doppeltes Einlesen; Rückgängig; kaputte, fremde und neuere Dateien |
 
-Dazu kommen `npm run check` (Svelte- und TypeScript-Prüfung), `cargo clippy` und die Datenschutz-Prüfung. Die Prüfungen laufen lokal vor jedem Commit und auf GitHub nach jedem Push ([.github/workflows/pruefung.yml](../.github/workflows/pruefung.yml), Windows-Rechner):
+Dazu kommen `npm run check` (Svelte- und TypeScript-Prüfung), `cargo clippy` und die Datenschutz-Prüfung. Die Prüfungen laufen lokal vor jedem Commit und auf GitHub nach jedem Push ([.github/workflows/pruefung.yml](../.github/workflows/pruefung.yml), Windows-Rechner; die Handy-App auf einem Linux-Rechner):
 
 ```mermaid
 flowchart LR
     P["Push / Pull-Anfrage"] --> A["svelte-check"] --> B["Oberfläche bauen"] --> C["Datenschutz-Prüfung"] --> D["cargo clippy<br/>-D warnings"] --> E["cargo test"]
-    E -->|"nur main"| F["Installationsprogramm bauen<br/>(zum Herunterladen angehängt)"]
+    E -->|"nicht bei Pull-Anfragen"| F["Installationsprogramm bauen<br/>(zum Herunterladen angehängt)"]
+    P --> G["Linux: cargo clippy fürs Handy"] --> H["Handy-App bauen"] --> I["Manifest der fertigen App<br/>+ Datenschutz-Prüfung"]
 ```
 
 Die Zeitzone des Prüfrechners wird auf Deutschland gestellt, weil Kalender und „Heute vor X Jahren“ mit Kalendertagen rechnen.
@@ -277,6 +303,15 @@ cargo run --example demofotos -- C:\Temp\Demo                # 3 Fotos mit volle
 cargo run --example testbibliothek -- C:\Temp\Viele 20000    # Lasttest mit 20.000 Fotos
 ```
 
+**Handy-App (Android):** zusätzlich JDK 17, Android-SDK mit NDK, Rust-Ziel `aarch64-linux-android`; Umgebungsvariablen `JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`.
+
+```powershell
+npx tauri android build --target aarch64 --apk           # fertige App (mit eigenem Schlüssel unterschrieben)
+# → src-tauri\gen\android\app\build\outputs\apk\universal\release\app-universal-release.apk
+npx tauri android build --debug --target aarch64 --apk   # Entwickler-Fassung (WebView-Entwicklerwerkzeuge an)
+adb install -r <apk>                                      # aufs angeschlossene Handy
+```
+
 Das Installationsprogramm (NSIS) installiert **ohne Administratorrechte** nach `%LOCALAPPDATA%\Fotothek`, legt Startmenü-Eintrag und Desktop-Verknüpfung an und spricht verständliches Deutsch ([German.nsh](../src-tauri/windows/German.nsh)). Die Deinstallation lässt den Fotos-Ordner immer unangetastet.
 
 ---
@@ -290,11 +325,12 @@ Das Installationsprogramm (NSIS) installiert **ohne Administratorrechte** nach `
 │   └── lib/                    zustand, api, texte, aussehen, bearbeitung, bildlage, kartengruppen …
 ├── src-tauri/                  Kern (Rust)
 │   ├── src/                    Module (siehe Architektur)
-│   │   └── db/migrationen/     SQL-Migrationen 0001 … 0012
+│   │   └── db/migrationen/     SQL-Migrationen 0001 … 0014
 │   ├── daten/orte.tsv          Ortsverzeichnis (GeoNames, deutsche Namen)
 │   ├── tests/                  Integrationstests
 │   ├── examples/               Erzeuger für Beispiel- und Testbibliotheken
 │   ├── capabilities/           Tauri-Berechtigungen
+│   ├── gen/android/            Handy-App: Gradle-Projekt, Manifest, Kotlin-Teile, Symbole
 │   ├── windows/German.nsh      Texte des Installationsprogramms
 │   └── tauri.conf.json         Fenster, CSP, Installationsprogramm
 ├── public/karte/               Übersichtskarte (Natural Earth, GeoJSON)
@@ -312,7 +348,7 @@ Der Code ist durchgehend deutsch benannt (`fotos_hinzufuegen`, `Bibliothek`, `Pa
 
 ## Datenquellen und Bausteine
 
-**Bausteine:** Tauri 2 · Svelte 5 · TypeScript · Vite · MapLibre GL JS · rusqlite (SQLite) · image · jpeg-decoder · kamadak-exif · sha2 · rayon · walkdir · chrono · windows-rs (WIC, Media Foundation) · Lucide-Symbole · Schrift Atkinson Hyperlegible (SIL Open Font License)
+**Bausteine:** Tauri 2 · Svelte 5 · TypeScript · Vite · MapLibre GL JS · rusqlite (SQLite) · image · jpeg-decoder · kamadak-exif · sha2 · rayon · walkdir · chrono · windows-rs (WIC, Media Foundation) · libc (Android) · Lucide-Symbole · Schrift Atkinson Hyperlegible (SIL Open Font License)
 
 - **Karte:** [Natural Earth](https://www.naturalearthdata.com/) (gemeinfrei) – Länder, Regionen, Küsten, Seen, Flüsse, große Straßen; aufbereitet mit `scripts/karte-vorbereiten.mjs`. Dargestellt mit [MapLibre GL JS](https://maplibre.org/) (BSD-Lizenz).
 - **Detailkarten (optional, nicht im Programm):** Kartendaten © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, Lizenz [ODbL](https://opendatacommons.org/licenses/odbl/); Vektorkacheln aus der [Protomaps](https://protomaps.com/)-Basiskarte, ausgeschnitten mit `scripts/kartenpaket.mjs`.

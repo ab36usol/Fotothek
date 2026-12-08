@@ -294,6 +294,9 @@ pruefung("I) Android: keine Internet-Erlaubnis in der fertigen App, Fotos nur le
   if (!/android\.webkit\.WebView\.MetricsOptOut"\s+android:value="true"/.test(haupt)) {
     probleme.push("AndroidManifest.xml: Nutzungsstatistik der WebView ist nicht ausgeschaltet");
   }
+  // Keine Cloud: sonst sichert Android die App-Daten automatisch bei Google
+  const ohneCloud = /<application\b[^>]*android:allowBackup="false"/;
+  if (!ohneCloud.test(haupt)) probleme.push("AndroidManifest.xml: automatische Sicherung in die Cloud ist nicht ausgeschaltet (allowBackup)");
   const gradle = readFileSync(join(ANDROID, "build.gradle.kts"), "utf8");
   if (!/defaultConfig\s*\{[^}]*manifestPlaceholders\["usesCleartextTraffic"\]\s*=\s*"false"/.test(gradle)) {
     probleme.push("build.gradle.kts: usesCleartextTraffic ist für die fertige App nicht ausgeschaltet");
@@ -306,6 +309,7 @@ pruefung("I) Android: keine Internet-Erlaubnis in der fertigen App, Fotos nur le
     const text = readFileSync(d, "utf8");
     if (internet.test(text)) probleme.push(`${rel(d)}: Netzwerk-Erlaubnis in der fertigen App`);
     if (schreiben.test(text)) probleme.push(`${rel(d)}: Erlaubnis, Dateien auf dem Handy zu verändern`);
+    if (!ohneCloud.test(text)) probleme.push(`${rel(d)}: automatische Sicherung in die Cloud in der fertigen App nicht ausgeschaltet`);
   }
   if (gebaut.length === 0) {
     // Auf GitHub (--android-manifest-pflicht) muss das Manifest der fertigen App geprüft werden

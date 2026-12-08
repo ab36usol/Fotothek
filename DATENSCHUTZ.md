@@ -6,6 +6,7 @@
 - **Ihre Fotos bleiben auf Ihrem Computer.** Niemand außer Ihnen sieht sie – auch nicht die Hersteller der Fotothek.
 - **Keine Werbung, keine Statistiken, keine Konten, keine Cloud.**
 - **Ihre Originale werden nie verändert, verschoben oder gelöscht.**
+- Das gilt genauso für die **Handy-App**: Sie hat nicht einmal die Erlaubnis, ins Internet zu gehen (siehe [Auf dem Handy](#auf-dem-handy-android)).
 
 ---
 
@@ -44,6 +45,28 @@ Ihre Fotos und Ihr Fotothek-Ordner bleiben **immer** erhalten. Das Deinstallatio
 
 ---
 
+## Angaben an ein anderes Gerät weitergeben
+
+Mit **Einstellungen → Mit anderem Gerät abgleichen** entsteht eine kleine Datei (Endung `.fotothek`). Sie enthält Ihre Alben (Namen und welche Fotos darin sind), Herzen, Schlagwörter, Beschreibungen, von Hand geänderte Daten und Orte sowie Bearbeitungen. **Die Fotos selbst sind nicht darin**, auch keine Ordnernamen Ihres Computers; jedes Foto wird nur an seinem „Fingerabdruck“ erkannt. Fotos im Papierkorb werden nicht mitgegeben.
+
+Die Datei geht nur dorthin, wo Sie sie hinlegen (USB-Stick, Kabel, Download-Ordner des Handys). Behandeln Sie sie wie ein privates Fotoalbum: Wer sie hat, sieht zwar keine Fotos, aber zum Beispiel Ihre Albennamen und Beschreibungen.
+
+---
+
+## Auf dem Handy (Android)
+
+Die Handy-App ist dieselbe Fotothek mit denselben Regeln. Zusätzlich gilt:
+
+- **Keine Internet-Erlaubnis.** Android fragt jede App, was sie darf. Die Fotothek bittet nur darum, **Fotos und Videos zu lesen** und den **Aufnahmeort** in Fotos zu sehen. Die Erlaubnis für das Internet fehlt ganz – Android selbst verhindert also jede Verbindung. Sie können das nachsehen: lange auf das Fotothek-Symbol tippen → **App-Info** → **Berechtigungen**.
+- **Nur lesen.** Die App liest Ihre Fotos dort, wo sie liegen (Kamera, WhatsApp …). Sie kopiert, verschiebt, verändert oder löscht sie nie. „Papierkorb leeren“ blendet ein Foto in der Fotothek nur dauerhaft aus; in der Galerie des Handys bleibt es.
+- **Was sie speichert:** Alben, Herzen, Schlagwörter, Vorschaubilder und Detailkarten im eigenen App-Ordner des Handys (`Android/data/de.fotothek.app`). Andere Apps haben darauf keinen Zugriff.
+- **Keine Sicherung in die Cloud.** Viele Apps lässt Android ihre Daten automatisch bei Google sichern. Das ist für die Fotothek ausgeschaltet.
+- **Beim Deinstallieren** fragt Android, ob die App-Daten behalten werden sollen. Verneinen Sie, sind Alben, Herzen und Schlagwörter weg – Ihre Fotos bleiben in jedem Fall. Sicherer ist, die Angaben vorher weiterzugeben (siehe oben).
+- **Anzeige:** Die App benutzt die Anzeige von Android („Android System WebView“). Die Fotothek schaltet dort die Online-Prüfung von Internetseiten (Safe Browsing) und das Senden von Nutzungsstatistiken ab. Was Android und Google sonst über das Handy erfassen, richtet sich nach Ihren Handy-Einstellungen; darauf hat die Fotothek keinen Einfluss.
+- **Teilen und Drucken** übergeben ein Foto an die App bzw. den Drucker, den Sie auswählen. Erst diese App kann es weiterschicken.
+
+---
+
 ## Wie wir sicherstellen, dass nichts ins Internet geht
 
 Bevor ein Installationsprogramm gebaut wird, prüft ein Prüfprogramm automatisch, dass:
@@ -51,7 +74,8 @@ Bevor ein Installationsprogramm gebaut wird, prüft ein Prüfprogramm automatisc
 - im Programm keine Bausteine für Internetverbindungen enthalten sind (keine „Browser-Funktionen“, keine Update-Funktion, keine Absturzberichte),
 - die Anzeige der Fotothek nur Dinge vom eigenen Computer laden darf (eine strenge Sperrliste verbietet alle Adressen im Internet),
 - alle Schriften und Symbole im Programm mitgeliefert werden (nichts wird nachgeladen),
-- das Installationsprogramm ohne Administratorrechte auskommt und nichts herunterlädt.
+- das Installationsprogramm ohne Administratorrechte auskommt und nichts herunterlädt,
+- die Handy-App keine Internet-Erlaubnis bekommt (geprüft an der fertig gebauten App).
 
 Ist auch nur einer dieser Punkte nicht erfüllt, wird kein Installationsprogramm gebaut.
 
@@ -109,6 +133,8 @@ Die Fotothek verbietet dieser Anzeige ausdrücklich, irgendetwas aus dem Interne
   - F: externe Adressen im Frontend-Quelltext
   - G: externe Adressen in `dist/`
   - H: Installer-Einstellungen
+  - I: Handy-App – Erlaubnisse in den Manifesten und im fertig zusammengesetzten Manifest (kein `INTERNET`, keine Schreib-Erlaubnis), Safe Browsing und WebView-Statistik aus, `allowBackup="false"` (keine Sicherung bei Google), Netzwerk-Bibliotheken für `aarch64-linux-android`. Mit `--android-manifest-pflicht` (so auf GitHub) ist das fertige Manifest Pflicht.
 - Die Prüfung läuft beim Bauen des Installationsprogramms automatisch mit (`beforeBuildCommand`). Ist sie nicht grün, bricht der Bau ab.
 - Content-Security-Policy: `src-tauri/tauri.conf.json`. Erlaubt sind nur die eigene Oberfläche, das interne Bildprotokoll `foto:` und die interne Programmschnittstelle `ipc:`.
+- Die **Entwickler-Fassung** der Handy-App (`--debug`) darf ins Netz, damit `tauri dev` die Oberfläche vom Entwickler-Rechner laden kann. Diese Erlaubnis steht nur in `src/debug/AndroidManifest.xml` und landet nie in der fertigen App.
 - Einmalig beim ersten Bauen lädt das Tauri-Werkzeug auf dem **Entwickler-Rechner** das Paketprogramm NSIS herunter. Das betrifft nur den Bau, nicht das fertige Programm.

@@ -360,6 +360,12 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       („Unbekannte Apps zulassen“) – vorerst kein Play Store.
       README, ANLEITUNG (Handy-Abschnitt), TECHNIK, DATENSCHUTZ und CLAUDE.md
       („Windows- und Android-Programm“) ergänzen. Danach: Zusammenführen mit `main` – nur mit OK des Nutzers.
+      *(Stand 8.12.2026: Schlüssel in `%USERPROFILE%\.fotothek-schluessel\`, unterschreibt fertige und
+      Entwickler-Fassung; fertige App gebaut (keine Internet-Erlaubnis). Neu: `allowBackup="false"` (keine
+      Sicherung bei Google, Prüfung I) und `hasFragileUserData` (Android bietet beim Deinstallieren an, die
+      Daten zu behalten – noch nicht ausprobiert). Dokumente ergänzt. Offen: Handy einmalig auf die selbst
+      unterschriebene App umstellen (Deinstallieren nötig, Daten vorher sichern und zurückspielen), fertige
+      App (R8-Verkleinerung) auf dem Handy ausprobieren, Zusammenführen mit `main`.)*
 
 - [x] **Nachtrag App-Symbol** ✅ (Wunsch des Nutzers, 7.12.2026): neues Symbol „Sofortbild mit Herz“ für PC und Handy
       (aus 6 Vorschlägen gewählt); auf dem Handy in den Einstellungen umschaltbar zwischen „Sofortbild“ und „Fotostapel“

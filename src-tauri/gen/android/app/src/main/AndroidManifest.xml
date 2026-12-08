@@ -11,7 +11,11 @@
     <!-- Sonst entfernt Android die Aufnahmeorte aus den Fotos (Karte) -->
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
 
+    <!-- Datenschutz: allowBackup aus – sonst sichert Android App-Daten (z. B. Einstellungen) in die Google-Cloud.
+         hasFragileUserData: Android fragt beim Deinstallieren, ob die App-Daten (Alben, Herzen …) bleiben sollen. -->
     <application
+        android:allowBackup="false"
+        android:hasFragileUserData="true"
         android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
