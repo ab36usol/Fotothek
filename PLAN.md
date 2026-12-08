@@ -346,7 +346,9 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       - ✅ Detailkarten: „Karte hinzufügen“ öffnet die Dateiauswahl von Android; Android kopiert direkt als
         `.eingang-….neu` in den Kartenordner (Platz vorher geprüft, 500 MB Reserve), `eingang_uebernehmen` prüft und
         benennt um. Kleinere Regionspakete nur bei Bedarf (Deutschland ≈ 2,1 GB).
-      - Offen: auf dem Handy ausprobieren – Karte über „Downloads“ hinzufügen.
+      - Auf dem Handy des Nutzers (8.12.2026): Süddeutschland (0,70 GB, mit dem Werkzeug ohne Internet aus der
+        Deutschland-Karte ausgeschnitten), Norditalien, Österreich, Kroatien. Offen: „Karte hinzufügen“ über
+        „Downloads“ selbst ausprobieren (Toskana liegt dort bereit).
 - [ ] **A7 Prüfung auf GitHub:**
       Workflow auch für den Zweig `android`; zusätzlicher Job auf Linux (zählt nur einfach, nicht doppelt wie Windows):
       Rust-Ziele, NDK, Clippy für Android, APK bauen, Datenschutz-Prüfung des Manifests, APK zum Herunterladen.
