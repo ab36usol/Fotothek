@@ -1027,6 +1027,13 @@ export const T = {
       n === 1 ? "1 Foto konnte nicht kopiert werden. Vielleicht ist die Datei beschädigt." : `${n.toLocaleString("de-DE")} Fotos konnten nicht kopiert werden. Vielleicht sind die Dateien beschädigt.`,
     fertigHinweis: "Diese Kopien können Sie jetzt verschicken oder auf einen USB-Stick ziehen.",
     ordnerZeigen: "Ordner öffnen",
+    /** Handy: über „Teilen“ von Android */
+    knopfHandy: "Teilen",
+    titelHandy: (n: number) => (n === 1 ? "Foto teilen" : `${n.toLocaleString("de-DE")} Fotos teilen`),
+    hinweisHandy:
+      "Danach wählen Sie, wohin – zum Beispiel WhatsApp oder E-Mail. Bearbeitungen sind dabei, die Fotos selbst bleiben unverändert.",
+    startenHandy: "Teilen",
+    teilenMit: "Teilen mit …",
   },
 
   reisen: {

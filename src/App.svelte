@@ -926,9 +926,14 @@
             />
             <Knopf symbol={Tags} text={T.knoepfe.schlagwoerter} deaktiviert={auswahlAnzahl === 0} onclick={schlagwoerterFuerAuswahl} />
             <Knopf symbol={Presentation} text={T.diashow.starten} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.diashowStarten(0, gewaehlteIds())} />
-            <!-- Weitergeben und Drucken folgen auf dem Handy in Etappe A6 (Teilen über Android) -->
+            <Knopf
+              symbol={Share2}
+              text={zustand.handy ? T.weitergeben.knopfHandy : T.weitergeben.knopf}
+              deaktiviert={auswahlAnzahl === 0}
+              onclick={() => (zustand.weitergebenDialog = gewaehlteIds())}
+            />
+            <!-- Drucken folgt auf dem Handy in Etappe A6 (Druckdienst von Android) -->
             {#if !zustand.handy}
-              <Knopf symbol={Share2} text={T.weitergeben.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.weitergebenDialog = gewaehlteIds())} />
               <Knopf symbol={Printer} text={T.drucken.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.druckDialog = gewaehlteIds())} />
             {/if}
             <Knopf symbol={CalendarClock} text={T.vonHand.datumAendern} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.datumDialog = gewaehlteIds())} />

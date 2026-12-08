@@ -94,6 +94,20 @@ pub async fn einstellungen_oeffnen<R: Runtime>(app: &AppHandle<R>) -> Result<(),
     }
 }
 
+/// Fertige Kopien über „Teilen“ von Android anbieten (die gewählte App verschickt sie, nicht die Fotothek).
+pub async fn teilen<R: Runtime>(app: &AppHandle<R>, dateien: Vec<String>, titel: &str) -> Result<(), Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        let _: serde_json::Value = aufrufen(app, "teilen", serde_json::json!({ "dateien": dateien, "titel": titel })).await?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, dateien, titel);
+        Err(nur_handy())
+    }
+}
+
 /// Alle Ordner mit Fotos oder Videos, die meisten zuerst.
 pub async fn ordner<R: Runtime>(app: &AppHandle<R>) -> Result<Vec<HandyOrdner>, Fehler> {
     #[cfg(target_os = "android")]

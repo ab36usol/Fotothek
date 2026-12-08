@@ -783,17 +783,49 @@ async fn weitergeben(
     weitergabe: weitergeben::Weitergabe,
 ) -> Result<weitergeben::WeitergabeErgebnis, Fehler> {
     let bib = zustand.kern()?.bib.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut zuletzt = Instant::now() - Duration::from_secs(1);
-        bib.weitergeben(&fotos, Path::new(&ziel), weitergabe, |erledigt, gesamt| {
-            if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
-                zuletzt = Instant::now();
-                let _ = app.emit("weitergabe-fortschritt", WeitergabeFortschritt { erledigt, gesamt });
-            }
-        })
+    tauri::async_runtime::spawn_blocking(move || bib.weitergeben(&fotos, Path::new(&ziel), weitergabe, weitergabe_melder(app)))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
+/// Fortschritt beim Weitergeben an die Oberfläche (höchstens alle 100 ms)
+fn weitergabe_melder(app: AppHandle) -> impl FnMut(usize, usize) {
+    let mut zuletzt = Instant::now() - Duration::from_secs(1);
+    move |erledigt, gesamt| {
+        if zuletzt.elapsed() >= Duration::from_millis(100) || erledigt == gesamt {
+            zuletzt = Instant::now();
+            let _ = app.emit("weitergabe-fortschritt", WeitergabeFortschritt { erledigt, gesamt });
+        }
+    }
+}
+
+/// Handy: Kopien wie beim Weitergeben anlegen (im Teilen-Ordner der App) und über „Teilen“ von Android anbieten.
+/// Die Kopien vom letzten Mal werden vorher gelöscht – nur dieser eigene Ordner der App, nie Fotos.
+#[tauri::command]
+async fn teilen(
+    app: AppHandle,
+    zustand: State<'_, Zustand>,
+    fotos: Vec<i64>,
+    weitergabe: weitergeben::Weitergabe,
+    titel: String,
+) -> Result<weitergeben::WeitergabeErgebnis, Fehler> {
+    let bib = zustand.kern()?.bib.clone();
+    let ordner = app.path().app_cache_dir().map_err(|e| Fehler::Sonstiges(e.to_string()))?.join("teilen");
+    let melder = weitergabe_melder(app.clone());
+    let erg = tauri::async_runtime::spawn_blocking(move || {
+        let _ = std::fs::remove_dir_all(&ordner);
+        std::fs::create_dir_all(&ordner)?;
+        bib.weitergeben(&fotos, &ordner, weitergabe, melder)
     })
     .await
-    .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+    .map_err(|e| Fehler::Sonstiges(e.to_string()))??;
+    if erg.fertig > 0 {
+        let mut dateien: Vec<String> =
+            std::fs::read_dir(&erg.ordner)?.flatten().map(|e| e.path().to_string_lossy().into_owned()).collect();
+        dateien.sort();
+        handy::teilen(&app, dateien, &titel).await?;
+    }
+    Ok(erg)
 }
 
 /// Vorschläge: erkannte Reisen (neueste zuerst)
@@ -1222,6 +1254,7 @@ pub fn run() {
             musik,
             musik_setzen,
             weitergeben,
+            teilen,
             ordner_zeigen,
             video_mit_windows,
             speicherplatz,

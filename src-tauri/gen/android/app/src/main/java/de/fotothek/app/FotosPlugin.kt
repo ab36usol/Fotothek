@@ -7,6 +7,7 @@ package de.fotothek.app
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -14,6 +15,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -27,6 +29,13 @@ import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
+
+@InvokeArg
+class TeilenAuftrag {
+  /** Fertige Kopien im Teilen-Ordner der App (Cache/teilen) */
+  var dateien: Array<String> = arrayOf()
+  var titel: String = ""
+}
 
 @InvokeArg
 class VollbildWahl {
@@ -109,6 +118,46 @@ class FotosPlugin(private val activity: Activity) : Plugin(activity) {
         leisten.show(WindowInsetsCompat.Type.systemBars())
       }
       invoke.resolve()
+    }
+  }
+
+  /**
+   * Kopien über „Teilen“ von Android weitergeben (WhatsApp, E-Mail, Drucken …). Die Fotothek selbst schickt nichts ab –
+   * das macht die App, die der Nutzer wählt. Freigegeben werden nur Dateien im Teilen-Ordner der App (siehe file_paths.xml),
+   * und nur zum Lesen.
+   */
+  @Command
+  fun teilen(invoke: Invoke) {
+    val a = invoke.parseArgs(TeilenAuftrag::class.java)
+    val ordner = File(activity.cacheDir, "teilen").canonicalFile
+    val dateien = a.dateien.map { File(it).canonicalFile }
+    if (dateien.isEmpty() || dateien.any { !it.path.startsWith(ordner.path + File.separator) || !it.isFile }) {
+      invoke.reject("Nur Dateien aus dem Teilen-Ordner")
+      return
+    }
+    val adressen = ArrayList(dateien.map { FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", it) })
+    val videos = dateien.count { it.extension.lowercase() in setOf("mp4", "mov") }
+    val art = when (videos) {
+      0 -> "image/*"
+      dateien.size -> "video/*"
+      else -> "*/*"
+    }
+    val absicht = if (adressen.size == 1) {
+      Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, adressen[0])
+    } else {
+      Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, adressen)
+    }
+    absicht.type = art
+    absicht.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    // Damit die gewählte App alle Dateien lesen darf (nicht nur die erste)
+    absicht.clipData = ClipData.newRawUri("", adressen[0]).apply { adressen.drop(1).forEach { addItem(ClipData.Item(it)) } }
+    activity.runOnUiThread {
+      try {
+        activity.startActivity(Intent.createChooser(absicht, a.titel))
+        invoke.resolve()
+      } catch (e: Exception) {
+        invoke.reject(e.message ?: "Teilen nicht möglich")
+      }
     }
   }
 
