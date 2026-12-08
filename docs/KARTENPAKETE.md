@@ -27,7 +27,13 @@ Dafür braucht man Node.js (wie für die Entwicklung) und die Grenzen der Gegend
    ```powershell
    node scripts/kartenpaket.mjs Deutschland --quelle https://build.protomaps.com/20261206.pmtiles --ziel "D:\Bilder\Fotothek\Fotothek Karten"
    ```
-   Möglich sind `Deutschland`, `Bayern`, `Österreich`, `Kroatien`, `Norditalien` und `Toskana`. Weitere Gegenden trägt man in `scripts/kartenpaket.mjs` bei `gegend()` ein, als Land oder als Regionen aus Natural Earth.
+   Möglich sind `Deutschland`, `Süddeutschland` (Bayern und Baden-Württemberg), `Bayern`, `Österreich`, `Kroatien`, `Norditalien` und `Toskana`. Weitere Gegenden trägt man in `scripts/kartenpaket.mjs` bei `gegend()` ein, als Land oder als Regionen aus Natural Earth.
+
+   **Kleinere Karte aus einer vorhandenen größeren, ohne Internet** (zum Beispiel fürs Handy): Als `--quelle` darf auch eine Kartendatei auf dem PC stehen. Dann schneidet das Werkzeug die Gegend daraus aus und übernimmt Stand und Quelle. Süddeutschland aus der Deutschland-Karte hat 0,70 GB und braucht etwa eine Minute:
+   ```powershell
+   node scripts/kartenpaket.mjs Süddeutschland --quelle "D:\Bilder\Fotothek\Fotothek Karten\Deutschland.pmtiles" --ziel "<Ordner>"
+   ```
+   Auch `--pruefen` geht mit einer Datei als Quelle.
    Das Werkzeug lädt nur die Kartenstücke der Gegend, bei Deutschland etwa 2,5 GB in rund 15 Minuten. Die fertige Datei entsteht erst ganz am Ende. Bis dahin heißt sie `….pmtiles.teil`.
 3. Prüfen. Mit derselben Quelle vergleicht das Werkzeug alle Kartenstücke und eine Stichprobe mit dem Original:
    ```powershell
