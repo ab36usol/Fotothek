@@ -79,6 +79,7 @@
   }
 
   async function karteWaehlen() {
+    if (zustand.handy) return zustand.kartenVomHandy();
     const auswahl = await open({
       title: T.detailkarten.waehlen,
       multiple: true,
@@ -189,7 +190,7 @@
       </section>
     {/if}
 
-    <!-- Handy: Speicherort ändern, Sicherung und Detailkarten folgen in Etappe A6 (Android-Auswahlfenster) -->
+    <!-- Handy: kein Speicherort-Wechsel; die Sicherung (nur die Angaben) kommt mit Etappe Ü -->
     <section>
       <h2>{zustand.handy ? T.navigation.speicherplatz : T.einstellungen.speicherort}</h2>
       {#if !zustand.handy}
@@ -241,10 +242,11 @@
         onclick={sichern}
       />
     </section>
+    {/if}
 
     <section>
       <h2>{T.detailkarten.titel}</h2>
-      <p class="leise">{T.detailkarten.text}</p>
+      <p class="leise">{zustand.handy ? T.detailkarten.textHandy : T.detailkarten.text}</p>
       {#if zustand.kartenPakete.length === 0}
         <p><strong>{T.detailkarten.keine}</strong></p>
       {:else}
@@ -276,7 +278,7 @@
 
       {#if zustand.kartenEntfernt.length > 0}
         <h3>{T.detailkarten.entfernteTitel}</h3>
-        <p class="leise">{T.detailkarten.entfernteText}</p>
+        <p class="leise">{zustand.handy ? T.detailkarten.entfernteTextHandy : T.detailkarten.entfernteText}</p>
         <ul class="karten">
           {#each zustand.kartenEntfernt as k (k.datei)}
             <li class="entfernt">
@@ -296,7 +298,6 @@
         </ul>
       {/if}
     </section>
-    {/if}
 
     <section>
       <h2>{T.einstellungen.hinweise}</h2>

@@ -341,6 +341,11 @@ export const T = {
     zurueck: (n: string) => `Die Detailkarte „${n}“ ist wieder da.`,
     entfernteTitel: "Entfernte Karten",
     entfernteText: "Diese Karten werden nicht mehr angezeigt, belegen aber noch Platz auf der Festplatte.",
+    /** Handy */
+    textHandy:
+      "Mit einer Detailkarte zeigt die Karte jede Straße mit Namen. Detailkarten sind große Dateien (Deutschland etwa 2 GB). Kopieren Sie die Datei zum Beispiel per Kabel vom PC in „Downloads“ und wählen Sie sie dann hier aus.",
+    entfernteTextHandy: "Diese Karten werden nicht mehr angezeigt, belegen aber noch Platz auf dem Handy.",
+    platzHandy: "Auf dem Handy ist nicht genug Platz für diese Karte. Löschen Sie Dinge, die Sie nicht mehr brauchen, oder wählen Sie eine kleinere Karte.",
     zurueckholen: "Zurückholen",
     zurueckholenName: (n: string) => `Detailkarte ${n} zurückholen`,
     loeschen: "Endgültig löschen",

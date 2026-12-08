@@ -20,6 +20,7 @@ import {
   type KalenderTag,
   type KartenDaten,
   type KartenPaket,
+  type KartenUebernahme,
   type EntfernteKarte,
   type OrdnerAlben,
   type OrdnerInfo,
@@ -564,20 +565,40 @@ class Zustand {
     }
     this.kartenArbeit = true;
     try {
-      const e = await api.kartenpaketeHinzufuegen(pfade);
-      await this.detailkartenGeaendert();
-      const zeilen: string[] = [];
-      if (e.hinzugefuegt.length) zeilen.push(T.detailkarten.hinzugefuegt(e.hinzugefuegt));
-      if (e.ersetzt.length) zeilen.push(T.detailkarten.ersetzt(e.ersetzt));
-      if (e.schon_da.length) zeilen.push(T.detailkarten.schonDa(e.schon_da));
-      if (e.unpassend.length) zeilen.push(T.detailkarten.unpassend(e.unpassend));
-      const gut = e.hinzugefuegt.length + e.ersetzt.length > 0;
-      this.melden(zeilen, e.unpassend.length ? "warnung" : gut ? "erfolg" : "info", e.unpassend.length ? 0 : 8000);
+      await this.kartenErgebnisMelden(await api.kartenpaketeHinzufuegen(pfade));
     } catch (e) {
       this.melden([this.ortFehler(e)], "warnung", 0);
     } finally {
       this.kartenArbeit = false;
     }
+  }
+
+  /** Handy: Karten über die Dateiauswahl von Android holen (z. B. aus „Downloads“ oder von einem USB-Stick) */
+  async kartenVomHandy() {
+    if (this.kartenArbeit) {
+      this.melden([T.detailkarten.laeuft], "info", 5000);
+      return;
+    }
+    this.kartenArbeit = true;
+    try {
+      const e = await api.handyKartenHolen();
+      if (e.hinzugefuegt.length + e.ersetzt.length + e.schon_da.length + e.unpassend.length > 0) await this.kartenErgebnisMelden(e);
+    } catch (e) {
+      this.melden([kennung(e) === "platte_voll" ? T.detailkarten.platzHandy : this.ortFehler(e)], "warnung", 0);
+    } finally {
+      this.kartenArbeit = false;
+    }
+  }
+
+  private async kartenErgebnisMelden(e: KartenUebernahme) {
+    await this.detailkartenGeaendert();
+    const zeilen: string[] = [];
+    if (e.hinzugefuegt.length) zeilen.push(T.detailkarten.hinzugefuegt(e.hinzugefuegt));
+    if (e.ersetzt.length) zeilen.push(T.detailkarten.ersetzt(e.ersetzt));
+    if (e.schon_da.length) zeilen.push(T.detailkarten.schonDa(e.schon_da));
+    if (e.unpassend.length) zeilen.push(T.detailkarten.unpassend(e.unpassend));
+    const gut = e.hinzugefuegt.length + e.ersetzt.length > 0;
+    this.melden(zeilen, e.unpassend.length ? "warnung" : gut ? "erfolg" : "info", e.unpassend.length ? 0 : 8000);
   }
 
   async karteEntfernen(p: KartenPaket) {

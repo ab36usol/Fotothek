@@ -988,6 +988,18 @@ async fn kartenpakete_hinzufuegen(zustand: State<'_, Zustand>, pfade: Vec<String
         .map_err(|e| Fehler::Sonstiges(e.to_string()))?
 }
 
+/// Handy: Detailkarten über die Dateiauswahl von Android holen und übernehmen
+#[tauri::command]
+async fn handy_karten_holen(app: AppHandle, zustand: State<'_, Zustand>) -> Result<kartenpakete::Uebernahme, Fehler> {
+    let kern = zustand.kern()?;
+    let (karten, bib) = (kern.karten.clone(), kern.bib.clone());
+    let ordner = kartenpakete::Kartenpakete::ordner(bib.wurzel());
+    let eingang = handy::karten_holen(&app, &ordner).await?;
+    tauri::async_runtime::spawn_blocking(move || karten.eingang_uebernehmen(bib.wurzel(), &eingang))
+        .await
+        .map_err(|e| Fehler::Sonstiges(e.to_string()))?
+}
+
 #[tauri::command]
 fn kartenpaket_entfernen(zustand: State<'_, Zustand>, datei: String) -> Result<String, Fehler> {
     let kern = zustand.kern()?;
@@ -1309,6 +1321,7 @@ pub fn run() {
             karte,
             kartenpakete,
             kartenpakete_hinzufuegen,
+            handy_karten_holen,
             kartenpaket_entfernen,
             kartenpaket_zurueckholen,
             kartenpakete_entfernt,

@@ -4,6 +4,7 @@
 //! Auf dem PC liefert `erlaubnis` `None` – dort gibt es diesen Teil der Oberfläche nicht.
 
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{AppHandle, Runtime};
 
@@ -90,6 +91,39 @@ pub async fn einstellungen_oeffnen<R: Runtime>(app: &AppHandle<R>) -> Result<(),
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
+        Err(nur_handy())
+    }
+}
+
+/// Detailkarten über die Dateiauswahl von Android holen: Android kopiert sie nach `ziel` (Kartenordner).
+/// Rückgabe: (kopierte Datei, Name der gewählten Datei); leer, wenn nichts gewählt wurde.
+pub async fn karten_holen<R: Runtime>(app: &AppHandle<R>, ziel: &Path) -> Result<Vec<(PathBuf, String)>, Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        #[derive(Deserialize)]
+        struct Datei {
+            pfad: PathBuf,
+            name: String,
+        }
+        #[derive(Deserialize)]
+        struct Antwort {
+            dateien: Vec<Datei>,
+        }
+        use tauri::Manager;
+        let griff = app.state::<Fotos<R>>();
+        let a: Antwort = griff
+            .0
+            .run_mobile_plugin_async("kartenHolen", serde_json::json!({ "ziel": ziel }))
+            .await
+            .map_err(|e| {
+                let text = e.to_string();
+                if text.contains("platz:") { Fehler::PlatteVoll } else { Fehler::Sonstiges(text) }
+            })?;
+        Ok(a.dateien.into_iter().map(|d| (d.pfad, d.name)).collect())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, ziel);
         Err(nur_handy())
     }
 }

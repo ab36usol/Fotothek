@@ -22,6 +22,9 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 import android.webkit.WebView
 import android.provider.MediaStore
+import android.provider.OpenableColumns
+import androidx.activity.result.ActivityResult
+import app.tauri.annotation.ActivityCallback
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -44,6 +47,12 @@ class TeilenAuftrag {
   /** Fertige Kopien im Teilen-Ordner der App (Cache/teilen) */
   var dateien: Array<String> = arrayOf()
   var titel: String = ""
+}
+
+@InvokeArg
+class KartenAuftrag {
+  /** Kartenordner der Fotothek – dorthin wird kopiert (als „.eingang-….neu“, Rust prüft und benennt um) */
+  var ziel: String = ""
 }
 
 @InvokeArg
@@ -136,6 +145,80 @@ class FotosPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   private var fenster: WebView? = null
+
+  /**
+   * Detailkarten vom Handy übernehmen: Android-Dateiauswahl (Downloads, USB-Stick …), dann die gewählten Dateien
+   * in den Kartenordner der Fotothek kopieren. Die gewählten Dateien selbst werden nur gelesen.
+   * Antwort: { dateien: [{ pfad, name }] } – leer, wenn nichts gewählt wurde. Zu wenig Platz → Fehler „platz: …“.
+   */
+  @Command
+  fun kartenHolen(invoke: Invoke) {
+    val auswahl = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+      addCategory(Intent.CATEGORY_OPENABLE)
+      type = "*/*"
+      putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+    }
+    startActivityForResult(invoke, auswahl, "kartenGewaehlt")
+  }
+
+  @ActivityCallback
+  fun kartenGewaehlt(invoke: Invoke, result: ActivityResult) {
+    val leer = JSObject().apply { put("dateien", JSArray()) }
+    val daten = result.data
+    if (result.resultCode != Activity.RESULT_OK || daten == null) {
+      invoke.resolve(leer)
+      return
+    }
+    val adressen = mutableListOf<Uri>()
+    val clip = daten.clipData
+    if (clip != null) for (i in 0 until clip.itemCount) adressen.add(clip.getItemAt(i).uri) else daten.data?.let { adressen.add(it) }
+    val ziel = File(invoke.parseArgs(KartenAuftrag::class.java).ziel)
+    // Kopieren dauert bei großen Karten eine Weile – nicht im Haupt-Thread
+    Thread {
+      val fertig = JSArray()
+      val angelegt = mutableListOf<File>()
+      try {
+        ziel.mkdirs()
+        val angaben = adressen.map { adresse ->
+          var name = "Karte"
+          var groesse = -1L
+          activity.contentResolver.query(adresse, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+              name = c.getString(0) ?: name
+              if (!c.isNull(1)) groesse = c.getLong(1)
+            }
+          }
+          Triple(adresse, name, groesse)
+        }
+        // Platz vorher prüfen (mit 500 MB Reserve fürs Handy)
+        val noetig = angaben.sumOf { maxOf(it.third, 0L) }
+        if (noetig + 500L * 1024 * 1024 > ziel.usableSpace) {
+          invoke.reject("platz: $noetig")
+          return@Thread
+        }
+        for ((adresse, name, groesse) in angaben) {
+          val datei = File(ziel, ".eingang-${java.util.UUID.randomUUID()}.neu")
+          angelegt.add(datei)
+          val geschrieben = activity.contentResolver.openInputStream(adresse)?.use { ein ->
+            java.io.FileOutputStream(datei).use { aus ->
+              val n = ein.copyTo(aus, 1 shl 20)
+              aus.fd.sync()
+              n
+            }
+          } ?: throw IllegalStateException("Datei nicht lesbar")
+          if (groesse >= 0 && geschrieben != groesse) throw IllegalStateException("Kopie unvollständig")
+          fertig.put(JSObject().apply {
+            put("pfad", datei.absolutePath)
+            put("name", name)
+          })
+        }
+        invoke.resolve(JSObject().apply { put("dateien", fertig) })
+      } catch (e: Throwable) {
+        angelegt.forEach { it.delete() }
+        invoke.reject(e.message ?: "Karte nicht übernommen")
+      }
+    }.start()
+  }
 
   override fun load(webView: WebView) {
     fenster = webView

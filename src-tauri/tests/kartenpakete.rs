@@ -309,3 +309,43 @@ fn echtes_paket() {
         }
     }
 }
+
+/// Handy: Android hat die gewählten Dateien schon in den Kartenordner kopiert – nur noch prüfen und umbenennen
+#[test]
+fn handy_eingang_wird_uebernommen() {
+    let bib = tempfile::tempdir().unwrap();
+    let k = Kartenpakete::default();
+    let ordner = bib.path().join(ORDNER);
+    std::fs::create_dir_all(&ordner).unwrap();
+    k.laden(bib.path());
+    let eingang = |n: &str| ordner.join(format!(".eingang-{n}.neu"));
+
+    paket_datei(&eingang("a"), "Kroatien", "2026-12-06", b"alt");
+    std::fs::write(eingang("b"), b"kein Paket").unwrap();
+    let e = k
+        .eingang_uebernehmen(bib.path(), &[(eingang("a"), "kroatien.pmtiles".into()), (eingang("b"), "urlaub.jpg".into())])
+        .unwrap();
+    assert_eq!(e.hinzugefuegt, ["Kroatien"]);
+    assert_eq!(e.unpassend, ["urlaub.jpg"], "der Name der gewählten Datei, nicht der Eingangsname");
+    assert_eq!(namen(&k), ["Kroatien"]);
+
+    // Dieselbe noch einmal → schon da, Eingang wieder weg
+    paket_datei(&eingang("c"), "Kroatien", "2026-12-06", b"alt");
+    let e = k.eingang_uebernehmen(bib.path(), &[(eingang("c"), "kroatien.pmtiles".into())]).unwrap();
+    assert_eq!(e.schon_da, ["Kroatien"]);
+    // Neuere Fassung → ersetzt
+    paket_datei(&eingang("d"), "Kroatien", "2027-01-15", b"neu und laenger");
+    let e = k.eingang_uebernehmen(bib.path(), &[(eingang("d"), "kroatien2.pmtiles".into())]).unwrap();
+    assert_eq!(e.ersetzt, ["Kroatien"]);
+    assert_eq!(k.liste()[0].stand, "2027-01-15");
+
+    // Dateien außerhalb des Eingangs werden nie angefasst (nur gelöscht, wenn es eigene Eingangsdateien sind)
+    let fremd = bib.path().join("fremd.pmtiles");
+    paket_datei(&fremd, "Toskana", "2026-12-06", b"x");
+    let e = k.eingang_uebernehmen(bib.path(), &[(fremd.clone(), "fremd.pmtiles".into())]).unwrap();
+    assert!(e.hinzugefuegt.is_empty());
+    assert!(fremd.is_file(), "fremde Datei bleibt unberührt");
+    // Keine Reste im Kartenordner
+    let reste: Vec<_> = std::fs::read_dir(&ordner).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name()).collect();
+    assert_eq!(reste, ["Kroatien.pmtiles"], "{reste:?}");
+}

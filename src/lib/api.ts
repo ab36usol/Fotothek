@@ -646,6 +646,8 @@ export const api = {
   karte: () => invoke<KartenDaten>("karte"),
   kartenpakete: () => invoke<KartenPaket[]>("kartenpakete"),
   kartenpaketeHinzufuegen: (pfade: string[]) => invoke<KartenUebernahme>("kartenpakete_hinzufuegen", { pfade }),
+  /** Handy: Dateiauswahl von Android, Karten kopieren und übernehmen (alles leer, wenn nichts gewählt wurde) */
+  handyKartenHolen: () => invoke<KartenUebernahme>("handy_karten_holen"),
   kartenpaketEntfernen: (datei: string) => invoke<string>("kartenpaket_entfernen", { datei }),
   kartenpaketZurueckholen: (datei: string) => invoke<void>("kartenpaket_zurueckholen", { datei }),
   kartenpaketeEntfernt: () => invoke<EntfernteKarte[]>("kartenpakete_entfernt"),
