@@ -932,10 +932,7 @@
               deaktiviert={auswahlAnzahl === 0}
               onclick={() => (zustand.weitergebenDialog = gewaehlteIds())}
             />
-            <!-- Drucken folgt auf dem Handy in Etappe A6 (Druckdienst von Android) -->
-            {#if !zustand.handy}
-              <Knopf symbol={Printer} text={T.drucken.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.druckDialog = gewaehlteIds())} />
-            {/if}
+            <Knopf symbol={Printer} text={T.drucken.knopf} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.druckDialog = gewaehlteIds())} />
             <Knopf symbol={CalendarClock} text={T.vonHand.datumAendern} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.datumDialog = gewaehlteIds())} />
             <Knopf symbol={MapPinPlus} text={T.vonHand.ortFestlegen} deaktiviert={auswahlAnzahl === 0} onclick={() => (zustand.ortDialog = gewaehlteIds())} />
             <Knopf symbol={Trash} text={T.knoepfe.inPapierkorb} deaktiviert={auswahlAnzahl === 0} onclick={() => zustand.inPapierkorb(gewaehlteIds())} />

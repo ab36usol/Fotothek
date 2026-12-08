@@ -1067,6 +1067,8 @@ export const T = {
 
   drucken: {
     knopf: "Drucken",
+    /** Name des Druckauftrags (Handy: erscheint im Druckdienst von Android) */
+    auftrag: "Fotos aus der Fotothek",
     titel: (n: number) => (n === 1 ? "Foto drucken" : `${n.toLocaleString("de-DE")} Fotos drucken`),
     anordnung: "Wie viele Fotos auf eine Seite?",
     eins: "1 Foto je Seite",

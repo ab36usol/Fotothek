@@ -705,12 +705,9 @@
       <button type="button" class="knopf" onclick={() => foto && (zustand.weitergebenDialog = [foto.id])}>
         <Share2 size={26} aria-hidden={true} /><span>{zustand.handy ? T.weitergeben.knopfHandy : T.weitergeben.knopf}</span>
       </button>
-      <!-- Drucken folgt auf dem Handy in Etappe A6 (Druckdienst von Android) -->
-      {#if !zustand.handy}
-        <button type="button" class="knopf" onclick={() => foto && (zustand.druckDialog = [foto.id])}>
-          <Printer size={26} aria-hidden={true} /><span>{T.drucken.knopf}</span>
-        </button>
-      {/if}
+      <button type="button" class="knopf" onclick={() => foto && (zustand.druckDialog = [foto.id])}>
+        <Printer size={26} aria-hidden={true} /><span>{T.drucken.knopf}</span>
+      </button>
     {/if}
     <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
       <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>

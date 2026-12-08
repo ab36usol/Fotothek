@@ -94,6 +94,20 @@ pub async fn einstellungen_oeffnen<R: Runtime>(app: &AppHandle<R>) -> Result<(),
     }
 }
 
+/// Die vorbereiteten Druckseiten mit dem Druckdienst von Android drucken; kehrt zurück, wenn Android fertig ist.
+pub async fn drucken<R: Runtime>(app: &AppHandle<R>, titel: &str) -> Result<(), Fehler> {
+    #[cfg(target_os = "android")]
+    {
+        let _: serde_json::Value = aufrufen(app, "drucken", serde_json::json!({ "titel": titel })).await?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, titel);
+        Err(nur_handy())
+    }
+}
+
 /// Fertige Kopien über „Teilen“ von Android anbieten (die gewählte App verschickt sie, nicht die Fotothek).
 pub async fn teilen<R: Runtime>(app: &AppHandle<R>, dateien: Vec<String>, titel: &str) -> Result<(), Fehler> {
     #[cfg(target_os = "android")]

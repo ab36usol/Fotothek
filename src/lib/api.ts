@@ -582,6 +582,8 @@ export const api = {
   musik: () => invoke<string | null>("musik"),
   weitergeben: (fotos: number[], ziel: string, weitergabe: { groesse: number; mit_ort: boolean }) =>
     invoke<WeitergabeErgebnis>("weitergeben", { fotos, ziel, weitergabe }),
+  /** Handy: vorbereitete Druckseiten mit dem Druckdienst von Android drucken (kehrt zurück, wenn Android fertig ist) */
+  handyDrucken: (titel: string) => invoke<void>("handy_drucken", { titel }),
   /** Handy: Kopien anlegen und „Teilen“ von Android öffnen */
   teilen: (fotos: number[], weitergabe: { groesse: number; mit_ort: boolean }, titel: string) =>
     invoke<WeitergabeErgebnis>("teilen", { fotos, weitergabe, titel }),

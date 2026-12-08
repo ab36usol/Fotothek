@@ -788,6 +788,12 @@ async fn weitergeben(
         .map_err(|e| Fehler::Sonstiges(e.to_string()))?
 }
 
+/// Handy: die vorbereiteten Druckseiten mit dem Druckdienst von Android drucken (am PC: `window.print()`)
+#[tauri::command]
+async fn handy_drucken(app: AppHandle, titel: String) -> Result<(), Fehler> {
+    handy::drucken(&app, &titel).await
+}
+
 /// Fortschritt beim Weitergeben an die Oberfläche (höchstens alle 100 ms)
 fn weitergabe_melder(app: AppHandle) -> impl FnMut(usize, usize) {
     let mut zuletzt = Instant::now() - Duration::from_secs(1);
@@ -1255,6 +1261,7 @@ pub fn run() {
             musik_setzen,
             weitergeben,
             teilen,
+            handy_drucken,
             ordner_zeigen,
             video_mit_windows,
             speicherplatz,

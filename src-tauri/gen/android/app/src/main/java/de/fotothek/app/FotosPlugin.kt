@@ -8,10 +8,19 @@ package de.fotothek.app
 import android.Manifest
 import android.app.Activity
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintManager
+import android.webkit.WebView
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.ContextCompat
@@ -34,6 +43,11 @@ import java.io.File
 class TeilenAuftrag {
   /** Fertige Kopien im Teilen-Ordner der App (Cache/teilen) */
   var dateien: Array<String> = arrayOf()
+  var titel: String = ""
+}
+
+@InvokeArg
+class DruckAuftrag {
   var titel: String = ""
 }
 
@@ -118,6 +132,50 @@ class FotosPlugin(private val activity: Activity) : Plugin(activity) {
         leisten.show(WindowInsetsCompat.Type.systemBars())
       }
       invoke.resolve()
+    }
+  }
+
+  private var fenster: WebView? = null
+
+  override fun load(webView: WebView) {
+    fenster = webView
+  }
+
+  /**
+   * Die vorbereiteten Druckseiten (DruckDialog.svelte, CSS für den Druck) mit dem Druckdienst von Android drucken –
+   * wie `window.print()` am PC. Die Antwort kommt erst, wenn Android fertig ist (gedruckt oder abgebrochen), damit die
+   * Seiten bis dahin stehen bleiben. Gedruckt wird über die Drucker, die auf dem Handy eingerichtet sind, oder als PDF.
+   */
+  @Command
+  fun drucken(invoke: Invoke) {
+    val a = invoke.parseArgs(DruckAuftrag::class.java)
+    activity.runOnUiThread {
+      val webView = fenster
+      if (webView == null) {
+        invoke.reject("Kein Fenster")
+        return@runOnUiThread
+      }
+      val innen = webView.createPrintDocumentAdapter(a.titel)
+      val adapter = object : PrintDocumentAdapter() {
+        override fun onStart() = innen.onStart()
+        override fun onLayout(
+          alt: PrintAttributes?, neu: PrintAttributes?, abbruch: CancellationSignal?,
+          antwort: LayoutResultCallback?, extras: Bundle?,
+        ) = innen.onLayout(alt, neu, abbruch, antwort, extras)
+        override fun onWrite(
+          seiten: Array<out PageRange>?, ziel: ParcelFileDescriptor?, abbruch: CancellationSignal?, antwort: WriteResultCallback?,
+        ) = innen.onWrite(seiten, ziel, abbruch, antwort)
+        override fun onFinish() {
+          innen.onFinish()
+          invoke.resolve()
+        }
+      }
+      try {
+        val dienst = activity.getSystemService(Context.PRINT_SERVICE) as PrintManager
+        dienst.print(a.titel, adapter, PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
+      } catch (e: Exception) {
+        invoke.reject(e.message ?: "Drucken nicht möglich")
+      }
     }
   }
 
