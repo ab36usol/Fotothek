@@ -933,6 +933,10 @@ export const T = {
     frei: (frei: string, gesamt: string) => `Noch ${frei} von ${gesamt} frei`,
     knapp: "Der Platz auf dieser Festplatte wird knapp. Leeren Sie den Papierkorb oder wählen Sie in den Einstellungen einen anderen Speicherort.",
     laufwerkBeschriftung: (frei: string, gesamt: string) => `Belegter Platz auf der Festplatte: noch ${frei} von ${gesamt} frei`,
+    /** Handy */
+    laufwerkHandy: "Speicher des Handys",
+    knappHandy: "Der Speicher des Handys wird knapp. Leeren Sie den Papierkorb oder löschen Sie Fotos und Apps, die Sie nicht mehr brauchen.",
+    laufwerkBeschriftungHandy: (frei: string, gesamt: string) => `Belegter Speicher auf dem Handy: noch ${frei} von ${gesamt} frei`,
     wofuerTitel: "Wofür der Platz gebraucht wird",
     bereiche: {
       fotos: "Fotos",

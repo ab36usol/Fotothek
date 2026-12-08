@@ -315,7 +315,20 @@ fn laufwerk(wurzel: &Path) -> Option<Laufwerk> {
     Some(Laufwerk { name, frei, gesamt })
 }
 
-#[cfg(not(windows))]
+/// Handy: freier und gesamter Platz im Speicher des Handys (der Name wird in der Oberfläche gesetzt)
+#[cfg(target_os = "android")]
+fn laufwerk(wurzel: &Path) -> Option<Laufwerk> {
+    use std::os::unix::ffi::OsStrExt;
+    let pfad = std::ffi::CString::new(wurzel.as_os_str().as_bytes()).ok()?;
+    let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statvfs(pfad.as_ptr(), &mut s) } != 0 {
+        return None;
+    }
+    let block = s.f_frsize as u64;
+    Some(Laufwerk { name: String::new(), frei: s.f_bavail as u64 * block, gesamt: s.f_blocks as u64 * block })
+}
+
+#[cfg(not(any(windows, target_os = "android")))]
 fn laufwerk(_wurzel: &Path) -> Option<Laufwerk> {
     None
 }

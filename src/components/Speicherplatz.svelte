@@ -144,8 +144,8 @@
           {@const l = d.laufwerk}
           <div class="laufwerk">
             <p class="zeile">
-              <HardDrive size={26} aria-hidden={true} />
-              <span><strong>{S.laufwerk(l.name)}</strong> – {S.frei(dateigroesse(l.frei), dateigroesse(l.gesamt))}</span>
+              {#if zustand.handy}<Smartphone size={26} aria-hidden={true} />{:else}<HardDrive size={26} aria-hidden={true} />{/if}
+              <span><strong>{zustand.handy ? S.laufwerkHandy : S.laufwerk(l.name)}</strong> – {S.frei(dateigroesse(l.frei), dateigroesse(l.gesamt))}</span>
             </p>
             <div
               class="meter"
@@ -154,12 +154,12 @@
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(belegtAnteil * 100)}
-              aria-label={S.laufwerkBeschriftung(dateigroesse(l.frei), dateigroesse(l.gesamt))}
+              aria-label={(zustand.handy ? S.laufwerkBeschriftungHandy : S.laufwerkBeschriftung)(dateigroesse(l.frei), dateigroesse(l.gesamt))}
             >
               <div class="fuellung" style:width="{Math.max(1, belegtAnteil * 100)}%"></div>
             </div>
             {#if knapp}
-              <p class="hinweis warnung"><TriangleAlert size={26} aria-hidden={true} /><span>{S.knapp}</span></p>
+              <p class="hinweis warnung"><TriangleAlert size={26} aria-hidden={true} /><span>{zustand.handy ? S.knappHandy : S.knapp}</span></p>
             {/if}
           </div>
         {/if}
