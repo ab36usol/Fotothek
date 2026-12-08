@@ -240,6 +240,8 @@
   let vollbild = $state(false);
   /** Im Vollbild kurz sichtbare Steuerung (nach Mausbewegung oder Tippen) */
   let steuerung = $state(false);
+  /** Handy, Vollbild: Symbolleisten oben und unten (Doppeltippen ein/aus) – ohne die Ansicht mit Infos */
+  let leiste = $state(false);
   let steuerungTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function vollbildSetzen(an: boolean) {
@@ -250,6 +252,7 @@
     }
     vollbild = an;
     steuerung = false;
+    leiste = false;
     if (an) steuerungZeigen(3500); // anfangs kurz zeigen, wie man wieder herauskommt
     wurzel?.focus();
   }
@@ -423,12 +426,14 @@
   }
 
   function tippen(e: PointerEvent) {
-    // Zweimal kurz tippen (Finger): vergrößern bzw. wieder ganzes Foto
+    // Zweimal kurz tippen (Finger): vergrößern bzw. wieder ganzes Foto.
+    // Handy im Vollbild (Wunsch des Nutzers): Symbolleisten ein-/ausblenden – vergrößert wird mit zwei Fingern.
     if (e.pointerType !== "mouse") {
       const jetzt = performance.now();
       if (jetzt - letztesTippen.zeit < 320 && Math.hypot(e.clientX - letztesTippen.x, e.clientY - letztesTippen.y) < 40) {
         letztesTippen.zeit = 0;
-        doppelt(e.clientX, e.clientY);
+        if (zustand.handy && vollbild) leiste = !leiste;
+        else doppelt(e.clientX, e.clientY);
         return;
       }
       letztesTippen = { zeit: jetzt, x: e.clientX, y: e.clientY };
@@ -482,9 +487,10 @@
   class:vollbild
   class:steuerung
   class:handy={zustand.handy}
+  class:leiste={zustand.handy && vollbild && leiste}
 >
   <div class="oben">
-    {#if vollbild}
+    {#if vollbild && !(zustand.handy && leiste)}
       <button type="button" class="knopf" onclick={() => vollbildSetzen(false)}>
         <Minimize size={28} aria-hidden={true} /><span>{T.knoepfe.vollbildBeenden}</span>
       </button>
@@ -494,9 +500,11 @@
         <button type="button" class="knopf" onclick={schliessen}>
           <X size={28} aria-hidden={true} /><span>{T.knoepfe.schliessen}</span>
         </button>
-        <button type="button" class="knopf" onclick={() => vollbildSetzen(true)}>
-          <Maximize size={26} aria-hidden={true} /><span>{T.knoepfe.vollbild}</span>
-        </button>
+        {#if !vollbild}
+          <button type="button" class="knopf" onclick={() => vollbildSetzen(true)}>
+            <Maximize size={26} aria-hidden={true} /><span>{T.knoepfe.vollbild}</span>
+          </button>
+        {/if}
         {#if !imPapierkorb && fotos.length > 1}
           <button type="button" class="knopf" onclick={() => zustand.diashowStarten(index)}>
             <Presentation size={26} aria-hidden={true} /><span>{T.diashow.abHier}</span>
@@ -561,7 +569,8 @@
     onpointerup={zeigerHoch}
     onpointercancel={zeigerAbbrechen}
     ondblclick={(e) => {
-      if (!istVideo && !(e.target as HTMLElement).closest("button")) doppelt(e.clientX, e.clientY);
+      // Finger werden in tippen() behandelt (manche Handys melden Doppeltippen zusätzlich als Doppelklick)
+      if (!zustand.handy && !istVideo && !(e.target as HTMLElement).closest("button")) doppelt(e.clientX, e.clientY);
     }}
     role="presentation"
   >
@@ -709,9 +718,11 @@
         <Printer size={26} aria-hidden={true} /><span>{T.drucken.knopf}</span>
       </button>
     {/if}
-    <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
-      <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>
-    </button>
+    {#if !vollbild}
+      <button type="button" class="knopf" aria-pressed={detailsOffen} onclick={detailsUmschalten}>
+        <Info size={26} aria-hidden={true} /><span>{detailsOffen ? T.knoepfe.detailsSchliessen : T.knoepfe.details}</span>
+      </button>
+    {/if}
     </div>
   </div>
 </div>
@@ -1009,7 +1020,28 @@
     padding: 0;
   }
   /* Handy: im Vollbild weder Knöpfe noch Tipps – beenden mit Finger zusammenziehen oder Zurück (Wunsch des Nutzers) */
-  .vollbild.handy .oben {
+  .vollbild.handy:not(.leiste) .oben {
+    display: none;
+  }
+  /* Handy, Vollbild nach Doppeltippen: Symbolleisten liegen über dem Foto (es behält seine Größe), ohne Infos */
+  .vollbild.leiste .oben {
+    opacity: 1;
+    pointer-events: auto;
+    padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 28px calc(16px + env(safe-area-inset-left));
+  }
+  .vollbild.leiste .info {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    min-height: 0;
+    border-top: none;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+    padding: 28px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+  .vollbild.leiste .info-text {
     display: none;
   }
   /* Handy, Ansicht mit Infos: nur Symbole (der Text bleibt für Vorlesehilfen), etwas Abstand zur Gestenleiste */

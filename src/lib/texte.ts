@@ -1096,7 +1096,8 @@ export const T = {
 
   beschreibung: {
     titel: "Beschreibung",
-    platzhalter: "Was ist auf dem Foto? Zum Beispiel: Omas 80. Geburtstag im Garten",
+    /** Leer (Wunsch des Nutzers, 8.12.2026): ein Beispieltext sah aus wie eine echte Beschreibung */
+    platzhalter: "",
     hinweis: "Ihre Beschreibung wird auch bei der Suche gefunden.",
     speichern: "Beschreibung speichern",
     verwerfen: "Verwerfen",
