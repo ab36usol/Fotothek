@@ -355,7 +355,7 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       Umgesetzt: NDK aus dem GitHub-Abbild, Manifest der fertigen App über `:app:processUniversalReleaseMainManifest`
       (ohne ganze Release-App), Datenschutz-Prüfung mit `--android-manifest-pflicht`; Download „Fotothek-Handy-Probe“ ist
       mit dem Entwickler-Schlüssel von GitHub unterschrieben (nicht über die eigene Fassung installierbar – Schlüssel in A8).
-- [ ] **A8 Installieren und Dokumente:**
+- [x] **A8 Installieren und Dokumente** ✅:
       Signierte APK mit eigenem Schlüssel (sicher aufbewahren, nie ins Git); Installation per Datei
       („Unbekannte Apps zulassen“) – vorerst kein Play Store.
       README, ANLEITUNG (Handy-Abschnitt), TECHNIK, DATENSCHUTZ und CLAUDE.md
@@ -365,7 +365,7 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       Sicherung bei Google, Prüfung I) und `hasFragileUserData` (Android bietet beim Deinstallieren an, die
       Daten zu behalten – noch nicht ausprobiert). Dokumente ergänzt. Handy auf die selbst unterschriebene
       fertige App umgestellt (neu installiert ohne alte Daten – Wunsch des Nutzers, er überträgt die Angaben vom PC);
-      startet ohne Absturz, ohne Internet, ohne Cloud-Sicherung. Offen: Zusammenführen mit `main`.)*
+      startet ohne Absturz, ohne Internet, ohne Cloud-Sicherung. Mit OK des Nutzers am 8.12.2026 mit `main` zusammengeführt.)*
 
 - [x] **Nachtrag App-Symbol** ✅ (Wunsch des Nutzers, 7.12.2026): neues Symbol „Sofortbild mit Herz“ für PC und Handy
       (aus 6 Vorschlägen gewählt); auf dem Handy in den Einstellungen umschaltbar zwischen „Sofortbild“ und „Fotostapel“

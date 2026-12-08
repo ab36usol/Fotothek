@@ -206,7 +206,7 @@ Hinzufügen, Sicherung, Umzug und Papierkorb-Leeren laufen nie gleichzeitig. Ein
 
 ## Handy-App (Android)
 
-Die Handy-App ist dieselbe Tauri-Anwendung (Zweig `android`, Projekt in `src-tauri/gen/android/`). Unterschiede zum PC:
+Die Handy-App ist dieselbe Tauri-Anwendung (Projekt in `src-tauri/gen/android/`). Unterschiede zum PC:
 
 - **Fotos an Ort und Stelle:** Die Fotothek kopiert auf dem Handy nichts. Sie liest die gewählten Ordner (Kamera, WhatsApp …) und trägt die Fotos mit absolutem Pfad ein (`fundstellen`, Migration 13). Die Dateien werden nie verändert, verschoben oder gelöscht; „Papierkorb leeren“ blendet sie nur dauerhaft aus (`ausgeblendet`). Die Bibliothek (Datenbank, Vorschaubilder, Detailkarten) liegt im App-Ordner `Android/data/de.fotothek.app/files/Pictures/Fotothek`.
 - **Kotlin-Teile** (`gen/android/app/src/main/java/de/fotothek/app/`): `FotosPlugin.kt` (Erlaubnis, Ordner über MediaStore, Teilen über FileProvider, Drucken über den Druckdienst, Dateiauswahl und „Speichern unter“, Vollbild), `BilderPlugin.kt` (HEIC über BitmapFactory, Video-Standbild über MediaMetadataRetriever), `SymbolPlugin.kt` (App-Symbol über `activity-alias`).
