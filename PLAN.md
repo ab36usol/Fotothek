@@ -349,9 +349,12 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       - Auf dem Handy des Nutzers (8.12.2026): Süddeutschland (0,70 GB, mit dem Werkzeug ohne Internet aus der
         Deutschland-Karte ausgeschnitten), Norditalien, Österreich, Kroatien. Offen: „Karte hinzufügen“ über
         „Downloads“ selbst ausprobieren (Toskana liegt dort bereit).
-- [ ] **A7 Prüfung auf GitHub:**
+- [x] **A7 Prüfung auf GitHub:** ✅ (8.12.2026, erster Lauf grün: Windows 3 + 9 min, Handy 10 min)
       Workflow auch für den Zweig `android`; zusätzlicher Job auf Linux (zählt nur einfach, nicht doppelt wie Windows):
       Rust-Ziele, NDK, Clippy für Android, APK bauen, Datenschutz-Prüfung des Manifests, APK zum Herunterladen.
+      Umgesetzt: NDK aus dem GitHub-Abbild, Manifest der fertigen App über `:app:processUniversalReleaseMainManifest`
+      (ohne ganze Release-App), Datenschutz-Prüfung mit `--android-manifest-pflicht`; Download „Fotothek-Handy-Probe“ ist
+      mit dem Entwickler-Schlüssel von GitHub unterschrieben (nicht über die eigene Fassung installierbar – Schlüssel in A8).
 - [ ] **A8 Installieren und Dokumente:**
       Signierte APK mit eigenem Schlüssel (sicher aufbewahren, nie ins Git); Installation per Datei
       („Unbekannte Apps zulassen“) – vorerst kein Play Store.
