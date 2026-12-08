@@ -1046,8 +1046,12 @@
     flex: none;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
   }
-  .vollbild.leiste .info-text > :not(:first-child) {
+  .vollbild.leiste .info-text > :not(:first-child),
+  .vollbild.leiste .info-text .zeile .leise {
     display: none;
+  }
+  .vollbild.leiste .info-text .zeile span {
+    white-space: normal;
   }
   /* Handy, Ansicht mit Infos: nur Symbole (der Text bleibt für Vorlesehilfen), etwas Abstand zur Gestenleiste */
   .handy .oben .knopf,

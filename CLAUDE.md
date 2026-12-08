@@ -69,6 +69,7 @@ Diese Regeln gelten in jeder Sitzung. Bei Konflikten haben sie Vorrang vor Beque
 - Bilder für die Oberfläche nur über das Protokoll `foto` (`v-<id>` Vorschau, `o-<id>` großes Bild – bearbeitet, falls bearbeitet –, `u-<id>` unbearbeitet fürs Bearbeiten), nie über Dateipfade. Nach dem Bearbeiten `bildGeaendert(id)` aufrufen (hängt `?s=…` an, die Antworten sind „immutable“).
 - Bearbeiten ohne Originalverlust (`bearbeitung.rs`, `src/lib/bearbeitung.ts`): Farbmatrix in Rust und TypeScript immer gleich halten.
 - Gemeinsame Bausteine nutzen statt Code zu kopieren: `Knopf`, `Wahlen` (große Auswahlknöpfe), `Balken` (Fortschritt), `Kuchen` (Ring-Diagramm), `src/lib/bildlage.ts` (Fotos in Zielgröße zeichnen – nie per CSS strecken, sonst Querstreifen), `vorschau::jpeg_speichern` (absturzsicheres JPEG-Speichern).
+- Angaben zwischen Geräten (Etappe Ü, `uebertragen.rs`): `.fotothek`-Datei (JSON, `FORMAT`), Fotos am SHA-256 erkannt. Neue Angaben (z. B. neue Spalten) dort ergänzen; Format nur abwärtsverträglich erweitern (neue Felder mit `#[serde(default)]`), `FORMAT` nur bei Unverträglichem erhöhen. Neue Änderungs-Funktionen setzen den Zeitpunkt (`…_am`), damit „die jüngere Änderung gewinnt“.
 - README ist die Übersicht für Besucher (einfach, ehrlich, mit Abschnitt zur Arbeit mit KI); Technik-Details stehen in `docs/TECHNIK.md`.
 
 ## Befehle

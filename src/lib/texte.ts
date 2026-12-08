@@ -463,11 +463,15 @@ export const T = {
       daten: number;
       orte: number;
       bearbeitungen: number;
-    }) => {
+    }, fertig = false) => {
       const z: string[] = [];
       if (e.alben_neu) z.push(e.alben_neu === 1 ? "1 neues Album" : `${e.alben_neu.toLocaleString("de-DE")} neue Alben`);
       if (e.alben_ergaenzt)
-        z.push(e.alben_ergaenzt === 1 ? "1 vorhandenes Album wird ergänzt" : `${e.alben_ergaenzt.toLocaleString("de-DE")} vorhandene Alben werden ergänzt`);
+        z.push(
+          e.alben_ergaenzt === 1
+            ? `1 vorhandenes Album ${fertig ? "wurde" : "wird"} ergänzt`
+            : `${e.alben_ergaenzt.toLocaleString("de-DE")} vorhandene Alben ${fertig ? "wurden" : "werden"} ergänzt`,
+        );
       if (e.album_fotos) z.push(`${mehrzahl(e.album_fotos, "Foto", "Fotos")} in Alben`);
       if (e.herzen) z.push(mehrzahl(e.herzen, "Herz", "Herzen"));
       if (e.schlagwort_fotos) z.push(`Schlagwörter für ${mehrzahl(e.schlagwort_fotos, "Foto", "Fotos")}`);

@@ -372,12 +372,12 @@ Alben, Herzen, Schlagwörter usw. von einer Fotothek in eine andere bringen – 
 Gilt für PC und Handy in alle Richtungen (Handy → PC, PC → Handy, PC → PC, Handy → Handy). Nach A6 (braucht dessen
 Ordnerwahl/„Teilen“ auf dem Handy); auf `android` bauen, damit beide Fassungen es gleich haben.
 
-- [ ] **Ü1 Angaben speichern („Angaben weitergeben“):** eine kleine Datei (z. B. `Fotothek-Angaben-2026-12-07.fotothek`,
+- [x] **Ü1 Angaben speichern („Angaben weitergeben“):** eine kleine Datei (z. B. `Fotothek-Angaben-2026-12-07.fotothek`,
       innen JSON, mit Formatversion) – keine Fotos, keine Dateipfade, keine Vorschaubilder. Je Foto der Fingerabdruck
       des Inhalts (SHA-256) plus: Herz, Schlagwörter (mit Ober-/Unter-Schlagwort), Alben (mit Unteralben und
       Reihenfolge), Beschreibung, Datum und Ort von Hand, Bearbeitung, jeweils mit Zeitpunkt der letzten Änderung.
       Am PC: Ordner/USB-Stick wählen; am Handy: Ordnerwahl von Android oder „Teilen“ (z. B. per Kabel auf den PC).
-- [ ] **Ü2 Angaben einlesen – zusammenführen, nie überschreiben:**
+- [x] **Ü2 Angaben einlesen – zusammenführen, nie überschreiben:**
       - Fotos werden am Inhalt erkannt (gleicher Fingerabdruck), egal wo und unter welchem Namen sie liegen.
         Angaben zu Fotos, die es hier nicht gibt, werden übersprungen (verschickte, verkleinerte Kopien sind
         andere Fotos – ehrlich in der Meldung sagen).
@@ -390,10 +390,16 @@ Ordnerwahl/„Teilen“ auf dem Handy); auf `android` bauen, damit beide Fassung
       - Alles in einer Transaktion; vorher kurze Rückfrage mit Vorschau („Für 1.230 Ihrer Fotos sind Angaben
         dabei: 3 neue Alben, 85 Herzen …“), danach freundliche Zusammenfassung; „Rückgängig“ für ein paar Sekunden
         (Stand vorher merken). Zweimal dieselbe Datei einlesen ändert nichts mehr.
-- [ ] **Ü3 Oberfläche und Tests:** in den Einstellungen ein Bereich „Mit anderem Gerät abgleichen“ mit zwei großen
+- [x] **Ü3 Oberfläche und Tests:** in den Einstellungen ein Bereich „Mit anderem Gerät abgleichen“ mit zwei großen
       Knöpfen „Angaben weitergeben“ / „Angaben übernehmen“; Texte in `texte.ts`. Tests mit selbst erzeugten
       Testbildern: zwei Bibliotheken, gleiche Fotos an verschiedenen Orten, Konflikte, doppeltes Einlesen,
       kaputte/fremde Datei, Datei aus neuerer Fotothek-Version (freundlich ablehnen).
+
+- **Stand 8.12.2026 ✅:** `uebertragen.rs` (Format 1, JSON), Migration 14 (`beschreibung_am`, `datum_am`), Vorschau = dieselbe
+      Zusammenführung mit Rollback, „Rückgängig“ über den gemerkten Stand; PC: „Speichern unter“/Dateiauswahl von Windows,
+      Handy: „Speichern unter“ und Dateiauswahl von Android (`FotosPlugin.kt`); 4 Tests. Die Angaben der PC-Fotothek des
+      Nutzers (nur aus einer Kopie der Datenbank gelesen) sind auf seinem Handy übernommen: 5.725 von 9.244 Fotos dort
+      vorhanden, 17 neue Alben, 4 ergänzt, 3 Herzen, Schlagwörter für 315 Fotos.
 
 ## Später (nur vorbereitet)
 Ähnliche Fotos.

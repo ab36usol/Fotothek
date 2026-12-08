@@ -668,7 +668,7 @@ class Zustand {
         return;
       }
       await this.nachAngaben();
-      this.melden([T.abgleich.fertig, ...T.abgleich.zeilen(e)], "erfolg", RUECKGAENGIG_MS, {
+      this.melden([T.abgleich.fertig, ...T.abgleich.zeilen(e, true)], "erfolg", RUECKGAENGIG_MS, {
         text: T.knoepfe.rueckgaengig,
         ausfuehren: async () => {
           try {
