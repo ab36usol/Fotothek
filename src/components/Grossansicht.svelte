@@ -1041,7 +1041,12 @@
     background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
     padding: 28px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   }
+  /* … nur das Datum (Wunsch des Nutzers), keine weiteren Infos */
   .vollbild.leiste .info-text {
+    flex: none;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  }
+  .vollbild.leiste .info-text > :not(:first-child) {
     display: none;
   }
   /* Handy, Ansicht mit Infos: nur Symbole (der Text bleibt für Vorlesehilfen), etwas Abstand zur Gestenleiste */
