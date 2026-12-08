@@ -335,12 +335,18 @@ Ziel: **ein Projekt für Windows und Android** – neue Funktionen nur einmal ba
       herausgenommene nicht zurück. Gewählte Ordner lassen sich in der Ordnerwahl nachträglich zum Album machen
       („Als Album“); dort steht dann „Album … – wächst mit“. Ordner abgewählt / Album endgültig gelöscht → Verbindung weg.
 - [ ] **A6 Weitergeben, Drucken, Sicherung, Karten:**
-      - Weitergeben über „Teilen“ von Android (WhatsApp, E-Mail …), weiterhin mit Größe und „Ort mitgeben“.
-      - Drucken über den Druckdienst von Android.
-      - Sicherung auf Speicherkarte/USB-Stick über die Ordnerwahl.
+      - ✅ Weitergeben über „Teilen“ von Android: Kopien wie am PC (Größe, Bearbeitung, Ort nur auf Wunsch) im
+        Teilen-Ordner der App (Cache/teilen, beim nächsten Teilen geleert), FileProvider nur für diesen Ordner.
+      - ✅ Drucken über den Druckdienst von Android (`FotosPlugin.drucken`, WebView-Druckadapter): dieselben Druckseiten
+        wie am PC; die Antwort kommt erst, wenn Android fertig ist.
+      - Sicherung auf dem Handy: *Entscheidung des Nutzers (8.12.2026): nur die Angaben, keine Fotos* – das ist die
+        Datei aus Etappe Ü; wird dort gebaut (Speichern über „Speichern unter“ von Android, Zurückholen = Einlesen).
       - Speicherkarten-Erkennung und Bibliotheks-Umzug entfallen auf dem Handy.
-      - Speicherplatz-Seite: freier Platz auf dem Handy anzeigen (Handy-Fotos werden seit A4b schon extra gezählt).
-      - Detailkarten: kleinere Kartenpakete fürs Handy (Region statt ganz Deutschland), Hinweis auf die Größe.
+      - ✅ Speicherplatz-Seite: freier Speicher des Handys (statvfs).
+      - ✅ Detailkarten: „Karte hinzufügen“ öffnet die Dateiauswahl von Android; Android kopiert direkt als
+        `.eingang-….neu` in den Kartenordner (Platz vorher geprüft, 500 MB Reserve), `eingang_uebernehmen` prüft und
+        benennt um. Kleinere Regionspakete nur bei Bedarf (Deutschland ≈ 2,1 GB).
+      - Offen: auf dem Handy ausprobieren – Karte über „Downloads“ hinzufügen.
 - [ ] **A7 Prüfung auf GitHub:**
       Workflow auch für den Zweig `android`; zusätzlicher Job auf Linux (zählt nur einfach, nicht doppelt wie Windows):
       Rust-Ziele, NDK, Clippy für Android, APK bauen, Datenschutz-Prüfung des Manifests, APK zum Herunterladen.
